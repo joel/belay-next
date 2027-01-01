@@ -6,7 +6,13 @@ RSpec.describe "A check by a plugin", :docker do
     skip "#{world.driver.name} has no plugins" unless world.driver.plugins?
     image = ENV["BELAY_PLUGIN_IMAGE"] or skip "BELAY_PLUGIN_IMAGE has to name a local image of Belay"
     world.daemon.load(image)
-    an_adopted_service(:watched_by_a_plugin) { expect(belay.command("plugin", "add", "numbers", "--yes").status).to eq 0 }
+    an_adopted_service(:watched_by_a_plugin) { add_the_plugin }
+  end
+
+  def add_the_plugin
+    belay.write_settings # they say where the state is
+    answer = belay.command("plugin", "add", "numbers", "--yes")
+    expect(answer.status).to eq(0), answer.said
   end
 
   it "brings the old version back when the new one lost something that only the plugin sees" do

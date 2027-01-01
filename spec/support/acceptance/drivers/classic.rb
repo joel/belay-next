@@ -24,13 +24,13 @@ module Acceptance
         "F12" => Weakness.new("only 25 versions are kept, so it can jump over a major one", /"release" => "3\.2\d\.0"/),
         "F14" => Weakness.new("its refusals and the settings also stand in the way of a rescue", /refused|notes|no answer/),
         "F16" => Weakness.new("a drill counts for ever, whatever changes", /expected true\s+got false/),
-        "F17" => Weakness.new("an edit that was never applied goes in with the next update", /expected: "refused"\s+got: "ok"/),
         "F24" => Weakness.new("a rebuild is not looked for while something newer waits", /"release" => "2\.0\.0"/),
         "F31" => Weakness.new("a second engine takes over from the first", /expected nil to match/),
         "F37" => Weakness.new("a check that can never work looks like a slow start", /not healthy after/),
         "N1" => Weakness.new("there is no file that says an update has begun", /ended before it came to this moment/),
         "N2" => Weakness.new("without its database it does not know what it has to finish", /no answer/),
-        "N3" => Weakness.new("Docker starts a service at boot that was stopped on purpose", /expected: value != "always"/)
+        "N3" => Weakness.new("Docker starts a service at boot that was stopped on purpose", /expected: value != "always"/),
+        "N4" => Weakness.new("of two images that belong together it asks for the first one only", /expected: nil\s+got: .*"release" => "1\.1\.0"/m)
       }.freeze
 
       ACTIONS = {"service" => "detail", "go_back" => "rollback"}.freeze

@@ -19,8 +19,9 @@ bundle exec rspec --tag docker spec/acceptance/update_spec.rb:6  # one scenario,
 | --- | --- |
 | `BELAY_COMMAND` | the program to test, instead of `bin/belay` |
 | `BELAY_GENERATION=classic` | test the first generation |
-| `BELAY_CLASSIC` | then needed: the folder of a checkout of it, version 0.1.2 |
+| `BELAY_CLASSIC` | the folder of a checkout of it, version 0.1.2. Needed for that, and for `moving_spec.rb`; without it, that file is skipped |
 | `BELAY_CLASSIC_PYTHON` | a Python with PyYAML, when the checkout has no `.venv` |
+| `BELAY_PLUGIN_IMAGE` | a local image of Belay, in which plugins run; without it, `plugin_spec.rb` is skipped |
 
 Only `install_spec.rb` needs the internet. The images of the suite (`docker:29-dind`, `registry:2`, `busybox:1.36` and the helper of Belay) are downloaded once and stay.
 
@@ -36,6 +37,7 @@ Only `install_spec.rb` needs the internet. The images of the suite (`docker:29-d
   Inside its own daemon the suite owns everything: it can ask "is anything left?", and cut the power. Ports and folders have the same names inside and outside.
 - **Notes** (`spec/support/acceptance/app`) is one small shell script. How a version misbehaves is chosen when it is published: `publish "1.1.0", that: :loses_notes`.
 - **`flags/`** is a folder that `belay.yml` lists under `ignore`. A copy gets it empty. So a version can work in the rehearsal and fail for real, without a trick inside Belay.
+- **Release notes** come from GitHub, so the suite plays GitHub: the engine gets a proxy that leads to `github.rb`, whatever it asks for.
 - **The clock.** Each engine gets a time zone in which it is the time that the scenario wants. Nothing waits for half past ten.
 - **Adoption** takes most of a minute, so it is done once for each layout and file. Then the folders and volumes are put back as they were.
 - **Crashes.** `die :pinned, during: "1.1.0"` watches the files and the events of Docker, and kills the engine and its children with SIGKILL at that moment. Then it looks whether the
@@ -59,7 +61,7 @@ it "is caught on the copy when it loses notes" do
   an_adopted_service                         # 1.0.0 runs with three notes, and Belay looks after it
   publish "1.1.0", that: :loses_notes        # a new kind of fault is one line in app/start.sh
   run = update(to: "1.1.0")                  # looks, asks for the update, and waits for its end
-  expect(run).to have_ended("failed")
+  expect(run).to have_ended("refused")      # "failed" is for the real service
   expect(project).to runs("1.0.0", notes: 3)
 end
 ```
@@ -71,5 +73,5 @@ end
 
 ## What it does not show
 
-Messages to the owner, private registries, a full disk, and a copy that tries to reach the internet. The fire drill is seen only through its result. SIGKILL and a killed daemon stand for a
+Messages to the owner, edits of the compose file other than an image, pruning, private registries, a full disk, and a copy that tries to reach the internet. The fire drill is seen only through its result. SIGKILL and a killed daemon stand for a
 power cut; whether every file had reached the disk cannot be seen that way.

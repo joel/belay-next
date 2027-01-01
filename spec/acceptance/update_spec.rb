@@ -117,17 +117,15 @@ RSpec.describe "Updating a service", :docker do
     project.edit { it["shelf"]["image"].sub!("17.1.0", "17.2.0") }
     before = project.containers
     run = try_update(to: "1.1.0")
-    unless_weak("F17") do
-      expect(run).to have_ended("refused").because(/shelf/)
-      expect(project.containers).to eq before
-    end
+    expect(run).to have_ended("refused").because(/shelf/)
+    expect(project.containers).to eq before
   end
 
   it "moves two images that belong together, and only together" do
     an_adopted_service(:two_images)
     publish "1.1.0"
     look
-    expect(offer).to be_nil
+    unless_weak("N4") { expect(offer).to be_nil }
     publish "1.1.0", of: "worker"
     expect(update(to: "1.1.0")).to have_ended "ok"
     expect(project).to runs("1.1.0")
