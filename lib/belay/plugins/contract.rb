@@ -54,6 +54,7 @@ module Belay
 
       # One line of a plugin: ["fetch" | "answer" | "error", what it holds]
       def message(line)
+        raise Broken, "this line is not written in UTF-8: #{sample(line)}" unless line.valid_encoding?
         said = JSON.parse(line)
         raise Broken, "each line must be a JSON object such as {\"answer\": …}, not #{sample(line)}" unless said.is_a?(Hash)
         kinds = said.keys & %w[fetch answer error]

@@ -26,8 +26,10 @@ module Belay
         trouble(uri, "did not answer in time")
       rescue OpenSSL::SSL::SSLError => e
         trouble(uri, e.message.include?("certificate") ? "shows a certificate that this server does not trust" : "does not speak https properly")
-      rescue SystemCallError, SocketError, IOError, Net::ProtocolError, Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, ArgumentError
-        trouble(uri, "could not be reached, or gave an answer that is not HTTP")
+      rescue Gate::Trouble
+        raise
+      rescue => e # whatever a strange server makes Ruby's library raise
+        trouble(uri, (e.is_a?(SystemCallError) || e.is_a?(SocketError)) ? "could not be reached" : "gave an answer that is not HTTP")
       end
 
       private

@@ -12,6 +12,10 @@ RSpec.describe Belay::Plugins::Contract do
       expect { described_class.message('{"answer": "1.2"}') }.to raise_error Belay::Fail, /answer must hold an object/
     end
 
+    it "refuses a line that is not UTF-8" do
+      expect { described_class.message("{\"answer\":{\"version\":\"\xFF\"}}") }.to raise_error Belay::Plugins::Contract::Broken, /not written in UTF-8/
+    end
+
     it "tells an author who prints over several lines what to do" do
       expect { described_class.message("{") }.to raise_error Belay::Fail, /one line \(with jq: jq -c\)/
     end

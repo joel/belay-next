@@ -91,6 +91,7 @@ RSpec.describe Belay::Plugins::Wire do
   it "says in words that nobody is there, or that it is no web server" do
     port = serve(->(socket) { socket.write("SSH-2.0-OpenSSH\r\n") })
     expect { call("http://nas.example.org:#{port}/") }.to raise_error Belay::Plugins::Gate::Trouble, /not HTTP/
+    expect { call("http://nas.example.org:#{TCPServer.open("127.0.0.1", 0) { it.addr[1] }}/") }.to raise_error Belay::Plugins::Gate::Trouble, /could not be reached/
     expect { call("http://nas.example.org/", addresses: []) }.to raise_error Belay::Plugins::Gate::Trouble, /has no address/
   end
 end
