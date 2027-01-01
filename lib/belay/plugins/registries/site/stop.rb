@@ -8,7 +8,7 @@ module Belay
         Stop = Data.define(:versions, :level, :why, :link, :since) do
           # Anything but "withdrawn" is shown as the worse of the two.
           def self.read(stop)
-            new(versions: (stop["versions"] == "all") ? :all : Array(stop["versions"]).map(&:to_s), level: (stop["level"] == "withdrawn") ? :withdrawn : :harmful,
+            new(versions: Registries::Stop.versions(stop["versions"]) || :all, level: (stop["level"] == "withdrawn") ? :withdrawn : :harmful,
               why: PlainText.line(stop["why"], 500), link: Web::Markdown.link(stop["link"]), since: Listing.day(stop["since"]))
           end
 

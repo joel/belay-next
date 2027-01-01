@@ -14,6 +14,7 @@ module Belay
         KNOWN = %w[name title about homepage address expires_days public key].freeze
         ENTRY = %r{\Aplugins/(?<name>[^/]+)/(?<version>[^/]+)\.yml\z}
         ENTRY_KEYS = %w[source commit path folder digest publisher review added].freeze
+        STOP_KEYS = %w[name versions level why link since].freeze
 
         # One version, as its file says it. Either source, commit and path, or folder: a place in this repository.
         Entry = Data.define(:name, :version, :source, :commit, :path, :folder, :digest, :publisher, :review, :added) do
@@ -101,7 +102,21 @@ module Belay
         # The keys that signed it. With keys in registry.yml, only those.
         def signers(text) = Envelope.signers(text).select { keys.empty? || keys.include?(it) }
 
+        # Every stop has to be understood, and to mean something that is here. A Belay that cannot read one takes it for all
+        # versions, and nobody should publish that by mistake.
         def stops
+          stops = written_stops
+          known = stops.any? ? entries.group_by(&:name).transform_values { |all| all.map(&:version) } : {}
+          wrong = stops.flat_map { |stop| stop_faults(stop, known).map { "#{PlainText.line(stop["name"], 40)}: #{it}" } }
+          raise Mistakes.new(STOPPED, wrong) if wrong.any?
+          stops
+        end
+
+        def write_stops(stops) = DurableFile.write(path(STOPPED), Psych.dump(stops, line_width: -1).delete_prefix("---\n"), mode: 0o644)
+
+        private
+
+        def written_stops
           return [] unless File.exist?(path(STOPPED))
           stops = Psych.safe_load_file(path(STOPPED), permitted_classes: [Date]) || []
           raise Refuse, "#{STOPPED} must be a list" unless stops.is_a?(Array) && stops.all?(Hash)
@@ -110,9 +125,19 @@ module Belay
           raise Refuse, "#{STOPPED} is not valid YAML: #{PlainText.line(e.message, 200)}"
         end
 
-        def write_stops(stops) = DurableFile.write(path(STOPPED), Psych.dump(stops, line_width: -1).delete_prefix("---\n"), mode: 0o644)
-
-        private
+        # known: {plugin name => [version]}
+        def stop_faults(stop, known)
+          versions = known[stop["name"]] or return ["there is no such plugin in this registry#{Mistakes.hint(stop["name"], known.keys)}"]
+          named = Stop.versions(stop["versions"]) || []
+          [
+            *(stop.keys - STOP_KEYS).map { "#{PlainText.line(it, 40)} is not known here#{Mistakes.hint(it, STOP_KEYS)}" },
+            ("versions must be all, or a list of full versions, such as [\"#{versions.last}\"]" unless Stop.clear?(stop["versions"])),
+            *(named - versions).map { "there is no version #{it}. It has #{versions.join(", ")}" },
+            ("level is one of #{ListReader::LEVELS.join(", ")}" unless ListReader::LEVELS.include?(stop["level"])),
+            ("why is missing: a sentence that the owners read" if stop["why"].to_s.strip.empty?),
+            ("link must be an address that starts with https://" unless stop["link"].nil? || ListReader::ADDRESS.match?(stop["link"].to_s))
+          ].compact
+        end
 
         def read(file)
           full = path(file)

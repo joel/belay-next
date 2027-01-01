@@ -77,6 +77,12 @@ RSpec.describe Belay::Plugins::Market do
     refused(/has stopped it: nobody looks after it/)
   end
 
+  it "adds nothing that a stop could mean which nobody can read" do
+    home.forge { it["stopped"] = [{"name" => "gotify", "versions" => ["1.0"], "level" => "harmful", "why" => "it sends tokens away"}] }
+    fetch
+    refused(/has stopped it: it sends tokens away/)
+  end
+
   it "offers the newest version that is not stopped" do
     home.publish(gotify("1.1.0"))
     home.forge { it["stopped"] = [{"name" => "gotify", "versions" => ["1.1.0"], "level" => "harmful", "why" => "bad"}] }

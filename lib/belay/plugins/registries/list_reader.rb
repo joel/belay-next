@@ -15,10 +15,11 @@ module Belay
         ADDRESS = %r{\Ahttps://[a-z0-9.-]+(?::\d+)?(?:/[!-~]*)?\z}i
         REVIEWS = %w[ours read checked].freeze
         README = 32 * 1024
+        LEVELS = %w[withdrawn harmful].freeze
         ODD = 50 # sentences; the rest is only counted
 
         def initialize(text)
-          @text, @odd = text, []
+          @text, @odd, @more = text, [], 0
         end
 
         def list
@@ -28,7 +29,7 @@ module Belay
           serial = @facts["serial"]
           raise Refuse, "its list has no number" unless serial.is_a?(Integer) && serial.between?(1, 2**53)
           List.new(name: line("name", 40), title: line("title", 60), about: line("about", 200), homepage: address(@facts["homepage"]),
-            serial:, made: time(@facts["made"]), expires:, plugins:, stops:, odd: @odd.first(ODD))
+            serial:, made: time(@facts["made"]), expires:, plugins:, stops:, odd: @more.zero? ? @odd : [*@odd, "and #{@more} more"])
         rescue JSON::ParserError
           raise Refuse, "its list is not valid JSON"
         end
@@ -55,24 +56,25 @@ module Belay
           values = @facts.fetch(key, [])
           raise Refuse, "its list is damaged: #{key} must be a list" unless values.is_a?(Array)
           values.each_with_index.filter_map do |value, index|
-            next odd("entry #{index + 1} of #{key} is not an object") unless value.is_a?(Hash)
+            next odd { "entry #{index + 1} of #{key} is not an object" } unless value.is_a?(Hash)
             name = value["name"]
-            next odd("entry #{index + 1} of #{key} has no proper name") unless name.is_a?(String) && ManifestReader::NAME.match?(name)
+            next odd { "entry #{index + 1} of #{key} has no proper name" } unless name.is_a?(String) && ManifestReader::NAME.match?(name)
             yield name, value
           end
         end
 
-        def odd(sentence)
-          @odd << sentence
+        # The sentence is a block, because a list can hold millions of odd entries, and nobody reads the last of them.
+        def odd
+          (@odd.size < ODD) ? @odd << yield : @more += 1
           nil
         end
 
         def plugins
           known = {}
           entries("plugins") do |name, facts|
-            next odd("#{name} is there twice; the first one counts") if known[name]
+            next odd { "#{name} is there twice; the first one counts" } if known[name]
             versions = versions(name, facts["versions"])
-            next odd("#{name} has no version that could be read") if versions.empty?
+            next odd { "#{name} has no version that could be read" } if versions.empty?
             known[name] = Listing.new(name:, source: address(facts["source"]), publisher: publisher(facts["publisher"]),
               readme: (PlainText.block(facts["readme"], README) if facts["readme"].is_a?(String)), icon: icon(name, facts["icon"]), versions:)
           end
@@ -87,23 +89,23 @@ module Belay
         # The website and the page both hand it out under an address of their own.
         def icon(name, text)
           return if text.nil?
-          Icon.new(text).harmless? ? text : odd("the icon of #{name} is not used: it holds more than plain shapes")
+          Icon.new(text).harmless? ? text : odd { "the icon of #{name} is not used: it holds more than plain shapes" }
         end
 
         def versions(name, values)
           return [] unless values.is_a?(Array)
           found = values.filter_map { |facts| release(name, facts) }
-          twice = found.map(&:version).tally.select { |_, times| times > 1 }.keys
-          twice.each { odd("#{name} #{it} is there twice, so nobody knows which one is meant") }
-          found.reject { twice.include?(it.version) }.sort_by(&:number).reverse
+          times = found.map(&:version).tally
+          times.each { |version, number| odd { "#{name} #{version} is there twice, so nobody knows which one is meant" } if number > 1 }
+          found.select { times[it.version] == 1 }.sort_by(&:number).reverse
         end
 
         def release(name, facts)
-          return odd("#{name} has a version that is not an object") unless facts.is_a?(Hash)
+          return odd { "#{name} has a version that is not an object" } unless facts.is_a?(Hash)
           version, digest, sha256, size, text = facts.values_at("version", "digest", "sha256", "size", "manifest")
-          return odd("#{name} has a version without a proper number") unless version.is_a?(String) && VERSION.match?(version)
+          return odd { "#{name} has a version without a proper number" } unless version.is_a?(String) && VERSION.match?(version)
           good = [digest, sha256].all? { it.is_a?(String) && DIGEST.match?(it) } && size.is_a?(Integer) && size.positive? && text.is_a?(String)
-          return odd("#{name} #{version} does not say which files belong to it") unless good
+          return odd { "#{name} #{version} does not say which files belong to it" } unless good
           manifest, problem = manifest(name, version, text)
           Release.new(version:, digest:, sha256:, size:, added: time(facts["added"]), review: REVIEWS.find { it == facts["review"] } || "checked", text:, manifest:, problem:)
         end
@@ -123,8 +125,9 @@ module Belay
         # What is unclear about a stop makes it wider and not weaker.
         def stops
           entries("stopped") do |name, facts|
-            versions = facts["versions"].grep(String) if facts["versions"].is_a?(Array)
-            level = (facts["level"] == "withdrawn") ? "withdrawn" : "harmful"
+            odd { "nobody can read which versions of #{name} are stopped, so all of them are" } unless Stop.clear?(facts["versions"])
+            odd { "nobody can read how bad #{name} is, so it counts as harmful" } unless LEVELS.include?(facts["level"])
+            versions, level = Stop.versions(facts["versions"]), ((facts["level"] == "withdrawn") ? "withdrawn" : "harmful")
             why = line("why", 300, from: facts)
             Stop.new(name:, versions:, level:, why: why.to_s.empty? ? "its registry does not say why" : why, link: address(facts["link"]), since: time(facts["since"]))
           end

@@ -141,6 +141,24 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
     end
   end
 
+  describe "a stopped.yml written by hand" do
+    before { home.publish(gotify, gotify("1.1.0")) }
+
+    {
+      "versions: [1.0]" => /versions must be all, or a list of full versions, such as \["1\.\d\.0"\]/, "versions: []" => /versions must be all/, "version: [1.0.0]" => /version is not known here.*Did you mean versions/,
+      "versions: 1.0.0" => /versions must be all/, "versions: [1.0.0, 3.0.0]" => /there is no version 3\.0\.0\. It has 1\.0\.0, 1\.1\.0/, "versions: all\n  level: bad" => /level is one of withdrawn, harmful/,
+      "versions: all\n  why:" => /why is missing/, "versions: all\n  link: example.org" => /link must be/, "versions: all\n  name: gotifi" => /gotifi: there is no such plugin.*Did you mean gotify/
+    }.each do |lines, sentence|
+      it "is refused by build and by stop when it says #{lines.inspect}" do
+        before = File.read(index)
+        File.write(File.join(home.folder, "stopped.yml"), "- name: gotify\n  level: harmful\n  why: it sends tokens away\n  #{lines}\n")
+        expect(home.run("build", home.folder, "--key", home.key)).to match [1, sentence]
+        expect(home.run("stop", home.folder, "gotify", "1.0.0", "--level", "harmful", "--why", "x")).to match [1, sentence]
+        expect(File.read(index)).to eq before
+      end
+    end
+  end
+
   describe "check" do
     it "prints the lines for belay.yml, which belay.yml accepts, and says that the key has to be compared" do
       home.publish(gotify)

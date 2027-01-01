@@ -27,10 +27,10 @@ The list:
 | `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**. A list whose `expires` cannot be read is refused |
 | `plugins[]` | `name`, `source` (where its author keeps it, or null), `publisher` {`name`, `url`}, `readme` (Markdown, up to 32 KB) and `icon` (an SVG of plain shapes, up to 16 KB, or null) of the newest version, `versions[]` with the newest first |
 | `plugins[].versions[]` | `version` (three numbers), `digest` (`Folder#digest`), `sha256` and `size` of the archive, `added`, `review` (`ours`, `read`, `checked`), `manifest` (the text of `plugin.yml`) |
-| `stopped[]` | `name`, `versions` (a list, or `all`), `level` (`withdrawn`, `harmful`), `why`, `link`, `since`. What is unclear makes a stop wider or worse, never weaker; when several fit, the worst counts |
+| `stopped[]` | `name`, `versions` (a list, or `all`), `level` (`withdrawn`, `harmful`), `why`, `link`, `since`. What is unclear makes a stop wider or worse, never weaker: only `all`, or a list in which every text is a full version and which is not empty, is clear, and everything else means all versions. When several fit, the worst counts |
 
 Title, sentence, licence, home page, contract, hosts, secrets and events are in the manifest and nowhere else. A plugin whose manifest this Belay cannot read (a newer contract), or whose manifest speaks of another
-name or version, is shown with that reason and cannot be added. One bad entry never hides the others: it is left out, with a sentence for `registry check`. Of two plugins with one name the first counts; a version that is there twice is
+name or version, is shown with that reason and cannot be added. One bad entry never hides the others: it is left out, with a sentence for `registry check` (the first 50, and then how many more). Of two plugins with one name the first counts; a version that is there twice is
 left out, because nobody knows which one is meant. An icon that holds more than plain shapes (scripts, styles, links, `foreignObject`, anything from elsewhere) is not used.
 
 **Limits:** 20 MB for `index.json`, 5 MB for an archive and for what comes out of it, and the 200 files of `Folder`. Over git, these are limits for what Belay reads: git stores the whole commit before anybody can look at a size, and only its
@@ -99,7 +99,7 @@ never comes from another one, and no other one can stop it. Changing the registr
 | `belay plugin publish FOLDER` | for authors; see below |
 | `belay registry new FOLDER` | a registry of one's own: `registry.yml`, a key outside of the folder, a README for its people |
 | `belay registry add FOLDER PLUGIN` | takes a version in: tests it, tries to pack it, writes its entry. A folder from outside is copied to `plugins-src/NAME/VERSION` |
-| `belay registry stop FOLDER NAME [VERSION…] --level … --why … [--link …]` | takes it out of use, in all versions if none is named. Taking it back: delete the lines in `stopped.yml` |
+| `belay registry stop FOLDER NAME [VERSION…] --level … --why … [--link …]` | takes it out of use, in all versions if none is named. Taking it back: delete the lines in `stopped.yml`. `stop` and `build` refuse a `stopped.yml` with a shape that is not understood, or with a plugin or a version that the registry does not have; so the entry of a stopped version has to stay |
 | `belay registry build FOLDER --key FILE` | makes and signs `published/`. Twice `--key`: signed with the old and the new one |
 | `belay registry site FOLDER --to FOLDER` | makes the website of a registry from what is published; no key. It needs phlex, which the image has and the engine on a server has not |
 | `belay registry check URL [--login FILE] [--host-key KEY] [--key KEY]` | reads a registry from outside, and prints the lines for `belay.yml`. It says that the key has to be compared with what the keeper tells in another way |

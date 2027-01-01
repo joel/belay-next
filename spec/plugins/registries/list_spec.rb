@@ -70,4 +70,22 @@ RSpec.describe Belay::Plugins::Registries::List do
     expect(list.stop("npm", "1.0.0").why).to eq "bad"
     expect(list.stop("npm", "1.0.1")).to be_nil
   end
+
+  [[], ["1.0"], ["v1.0.0"], ["1.0.0 "], [1.0], ["1.0.0\n"], [nil], ["1.0.0", "2.x"], "1.0.0", {}, nil].each do |versions|
+    it "takes a stop of #{versions.inspect} for one of all versions, and says so" do
+      list = read(stopped: [{"name" => "gotify", "versions" => versions, "level" => "harmful", "why" => "it sends tokens away"}])
+      expect(%w[1.0.0 7.0.0].map { list.stop("gotify", it) }).to all(be_harmful)
+      expect(list.odd).to contain_exactly(/which versions of gotify are stopped, so all of them are/)
+    end
+  end
+
+  it "says what is odd about the first fifty entries, and counts the others" do
+    expect(read(plugins: [5] * 50).odd.size).to eq 50
+    expect(read(plugins: [5] * 1000).odd).to match ["entry 1 of plugins is not an object", *[/is not an object/] * 49, "and 950 more"]
+  end
+
+  it "stays the same list when one of its facts is replaced" do
+    expect(read.with(serial: 8).find("gotify").name).to eq "gotify"
+    expect(read.with(plugins: []).find("gotify")).to be_nil
+  end
 end
