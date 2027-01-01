@@ -5,7 +5,7 @@ module Belay
     # Goes through belay.yml once, from top to bottom, and collects every problem on the way.
     class Reading
       KNOWN = %w[box state backups socket helper_image github_token_file schedule notify reader plugins services].freeze
-      DAYS = %w[sun mon tue wed thu fri sat].freeze # in the order of Time#wday
+      DAYS = %w[sunday monday tuesday wednesday thursday friday saturday].freeze # in the order of Time#wday
       LONGEST_SOCKET = 100 # bytes; the operating system cuts off a little later, and its error explains nothing
 
       def initialize(text, where:)
@@ -58,7 +58,8 @@ module Belay
         names = timing.list("days", DAYS, like: %w[mon tue wed])
         timing.problem("days is empty, so nothing would ever be updated. Name a day, or take the line away") if names.empty?
         numbers = names.filter_map do |name|
-          DAYS.index(name[0, 3].downcase) || timing.problem("days: '#{name}' is not a day; choose from #{DAYS.rotate.join(", ")}")
+          day = DAYS.index { name.size >= 3 && it.start_with?(name.downcase) }
+          day || timing.problem("days: '#{name}' is not a day; choose from #{DAYS.rotate.map { it[0, 3] }.join(", ")}")
         end
         numbers.empty? ? [0] : numbers.uniq # there is a problem already; any day will do to go on
       end

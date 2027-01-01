@@ -36,14 +36,14 @@ module Belay
 
       def can_be_updated
         @section.problem("dir is missing: write the full path of the folder with the compose file") unless @section.given?("dir")
-        unless @section.given?("update") && @section.values["update"] != []
+        unless @section.given?("update")
           @section.problem("update is missing: list the compose services that carry the version, such as update: [web]")
         end
         unless @section.given?("data")
           @section.problem("no backup, no update: list under data what it stores, or write data: none")
         end
-        check = @section.values["check"] || {}
-        return if !check.is_a?(Hash) || check["url"] || check["log_fail"]
+        check = @section.section("check")
+        return if check.given?("url") || check.given?("log_fail")
         @section.problem("check needs a url (or log_fail), because running is not the same as working")
       end
 
@@ -80,9 +80,7 @@ module Belay
 
       def data
         return [] if @section.values["data"] == "none"
-        found = @section.list("data", like: %w[./files volume:db])
-        @section.problem("data is an empty list; if it stores nothing, write data: none") if @section.values["data"] == []
-        found
+        @section.list("data", like: %w[./files volume:db])
       end
 
       def proof
@@ -115,15 +113,15 @@ module Belay
           entry.problem("in is missing: name the compose service in which the command runs") unless entry.given?("in")
           entry.problem("run is missing: write the command that prints the number, as a list") unless entry.given?("run")
           service = entry.text("in")
-          Domain::Count.new(service:, command: entry.list("run", like: %w[count-rows]), what: entry.text("what", "the count in #{service}"))
+          Domain::Count.new(service:, command: entry.command("run", like: %w[count-rows]), what: entry.text("what", "the count in #{service}"))
         end
       end
 
       def commands
         inside = @section.section("commands")
         inside.values.keys.to_h do |name|
-          inside.problem("#{name} is empty: write the command as a list") if [nil, []].include?(inside.values[name])
-          [name, inside.list(name, like: %w[app migrate])]
+          inside.problem("#{name} is empty: write the command as a list") unless inside.given?(name)
+          [name, inside.command(name, like: %w[app migrate])]
         end
       end
 
@@ -166,8 +164,8 @@ module Belay
         plugin = inside.plugins("plugin")
         inside.problem("plugin: name one plugin only") if plugin.size > 1
         Domain::Probe.new(
-          container: inside.text("container"), run: inside.list("run", like: %w[app --version]), url: inside.url("url"),
-          command: inside.list("command", like: %w[app --version]), plugin:, match: match(inside)
+          container: inside.text("container"), run: inside.command("run", like: %w[app --version]), url: inside.url("url"),
+          command: inside.command("command", like: %w[app --version]), plugin:, match: match(inside)
         )
       end
 

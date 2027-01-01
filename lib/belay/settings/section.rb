@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "did_you_mean"
+require "shellwords"
 require "uri"
 
 module Belay
@@ -27,8 +28,8 @@ module Belay
         nil
       end
 
-      # Present, whatever is in it. "data:" with nothing behind it is not.
-      def given?(name) = !@values[name].nil?
+      # True when something is in it. An empty text or list is as good as nothing, and must not pass for an answer.
+      def given?(name) = ![nil, "", [], {}].include?(@values[name])
 
       def only(*known)
         (@values.keys - known).each { problem("#{it} is not a setting#{hint(it, known)}") }
@@ -100,6 +101,18 @@ module Belay
         end
         return value.map(&:to_s) if value.none? { it.nil? || it == "" || it.is_a?(Hash) || it.is_a?(Array) }
         wrong(name, "must be a list of texts, such as #{name}: #{Flow.write(like)}", default)
+      end
+
+      # A program and its arguments. One text with spaces would be taken for the name of a program.
+      def command(name, like:)
+        value = @values[name]
+        return list(name, like:) unless value.is_a?(String) && value != ""
+        like = begin
+          Shellwords.split(value)
+        rescue ArgumentError # a quote without its partner
+          like
+        end
+        wrong(name, "must be a list; write #{name}: #{Flow.write(like)}", [])
       end
 
       # The block under a name; an empty one when there is none.

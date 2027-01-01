@@ -49,9 +49,28 @@ RSpec.describe Belay::Settings do
     end
   end
 
-  # Whatever somebody writes, the answer is a sentence and not an error of Ruby.
-  it "has a sentence for every kind of nonsense in every place" do
-    nonsense = [nil, 1, -1, 2.5, true, "", "x", "{v}{v}", "(", [], [nil], [[]], [{}], {}, {"x" => nil}, {"x" => "x"}, {"x" => []}, {"url" => 1}]
+  # What must be true of every file that is accepted, however odd it looks.
+  def expect_safe(settings)
+    settings.services.each_value do |service|
+      if service.watch?
+        expect([service.image, service.github, service.versions.keys.first].compact).not_to be_empty
+      else
+        expect(service.folder).to start_with "/"
+        expect(service.updates).not_to be_empty
+        expect(service.check.url || service.check.log_fail).to be_truthy
+      end
+      probe = service.running
+      expect([probe.container, probe.url, probe.command.first, probe.plugin.keys.first].compact.size).to eq 1 if probe
+      expect(service.counts.map(&:service) + service.counts.map { it.command.first } + service.commands.values.map(&:first)).to all(be_a(String))
+    end
+    expect(settings.messengers.values.flat_map { it.settings.values }).to all(be_a(String))
+    expect((settings.messengers.values + settings.plugins.values).flat_map { it.secrets.values }.map(&:file)).to all(start_with("/"))
+  end
+
+  # Whatever somebody writes, the answer is a sentence and not an error of Ruby, or settings that are safe.
+  it "has an answer for every kind of nonsense in every place" do
+    nonsense = [nil, 1, -1, 2.5, true, "", "x", "{v}{v}", "(", [], [nil], [[]], [{}], {}, {"x" => nil}, {"x" => "x"}, {"x" => []}, {"url" => 1}, {"url" => ""}, {"log_fail" => ""},
+      {"container" => ""}, {"command" => []}, {"plugin" => {}}, {"file" => "", "json" => []}, {"chat" => "", "token_path" => ["a"]}, {"chat" => "1", "token_path" => ["a"]}, [{"in" => "", "run" => []}]]
     everywhere = nonsense.flat_map do |value|
       Belay::Settings::Reading::KNOWN.map { file.merge(it => value) } +
         %w[time days quiet wait_days check_hours].map { file(schedule: {it => value}) } +
@@ -63,7 +82,7 @@ RSpec.describe Belay::Settings do
         %w[in run what].map { file(entry("counts" => [{it => value}])) }
     end
     everywhere.each do |content|
-      parse(content)
+      expect_safe(parse(content))
     rescue Belay::Fail => e
       expect(e.message).to start_with "belay.yml "
     end
@@ -92,7 +111,7 @@ RSpec.describe Belay::Settings do
       {
         {"time" => "25:00"} => /schedule.time: '25:00' is not a time/, {"days" => []} => /schedule.days is empty/,
         {"time" => "04:00", "quiet" => ["03:00-07:00"]} => /schedule.time: .* inside the quiet hours/,
-        {"days" => ["someday"]} => /'someday' is not a day/, {"quiet" => ["02:00"]} => /must be two times/,
+        {"days" => ["someday"]} => /'someday' is not a day/, {"days" => ["mon-fri"]} => /'mon-fri' is not a day; choose from mon, tue/, {"quiet" => ["02:00"]} => /must be two times/,
         {"quiet" => ["02:00-02:00"]} => /does nothing/, {"quiet" => "02:00-06:00"} => /write quiet: \["02:00-06:00"\]/,
         {"check_hours" => 0} => /check_hours must be a number of 0.1 or more/, {"wait_days" => "three"} => /wait_days must be a number/
       }.each { |settings, sentence| expect(problems(file(schedule: settings))).to contain_exactly(sentence) }
@@ -142,7 +161,8 @@ RSpec.describe Belay::Settings do
         {"telegram" => {"chat" => "1", "token" => "hunter2"}} => %r{write token: /etc/belay/secrets/telegram-token}i, {"ntfy" => nil} => /notify.ntfy.url is missing/,
         {"webhook" => {"url" => "example.org"}} => /notify.webhook.url must be an address/, {"email" => {"to" => "me"}} => /notify.email is not a setting/,
         {"ntfy" => {"url" => "https://example.org/", "token" => "/etc/a", "token_file" => "/etc/a"}} => /token and token_file say the same/,
-        {"telegram" => {"chat" => "1", "token_json" => "/srv/a.json"}} => /token_path is missing/
+        {"telegram" => {"chat" => "1", "token_json" => "/srv/a.json"}} => /token_path is missing/,
+        {"ntfy" => {"url" => "https://example.org/", "token_path" => ["a"]}} => /token_path .* needs token_json/
       }.each do |ways, sentence|
         told = problems(file(notify: ways))
         expect(told).to contain_exactly(sentence)

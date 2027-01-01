@@ -37,7 +37,9 @@ RSpec.describe Belay::Settings::ServiceEntry do
       {"tag" => "alpine"} => /tag needs \{v\} exactly once/, {"majors" => "never"} => /majors must be auto or ask/, {"mode" => "manuel"} => /Did you mean manual\?/, {"keep" => 0} => /keep must be a whole number of 1 or more/,
       {"major" => 9} => /major must be a whole number from 1 to 4/, {"github" => "https://github.com/example/photos"} => /must be owner\/repository/,
       {"image" => "example/photos:2"} => /write image: example\/photos,/, {"may_change" => ["MAIL HOST"]} => /'MAIL HOST' is not the name of a variable/,
-      {"counts" => [{"in" => "db"}]} => /counts, entry 1: run is missing/, {"commands" => {"migrate" => "app migrate"}} => /commands.migrate must be a list/,
+      {"counts" => [{"in" => "db"}]} => /counts, entry 1: run is missing/, {"commands" => {"migrate" => "app migrate 'all of it'"}} => /write migrate: \[app, migrate, "all of it"\]\z/,
+      {"commands" => {"migrate" => "app 'migrate"}} => /write migrate: \[app, migrate\]\z/, {"counts" => [{"in" => "db", "run" => "count rows"}]} => /write run: \[count, rows\]\z/,
+      {"check" => {"url" => ""}} => /check needs a url/, {"check" => {"log_fail" => ""}} => /check needs a url/, {"dir" => ""} => /dir is missing/,
       {"link" => "javascript:alert(1)"} => /link must be an address/
     }.each { |settings, sentence| expect(refused(settings)).to contain_exactly(sentence), "#{settings} gave #{refused(settings)}" }
   end
