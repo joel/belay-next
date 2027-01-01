@@ -59,14 +59,14 @@ module Belay
             end
 
             def show_it
-              step("Put it where others can read it", "A git repository with plugin.yml at the top is enough. Add a README that also says what it does not do, and an icon.svg of plain shapes. Raise the version with each change.") do
-                command("git tag v0.1.0\ngit push origin main v0.1.0")
+              step("Put it where others can read it", "A git repository with plugin.yml at the top is enough. Add a README that also says what it does not do, and an icon.svg of plain shapes. Raise the version with each change. The address below is an example; write your own.") do
+                command("cd my-plugin\ngit init -b main\ngit add .\ngit commit -m \"The first version\"\ngit tag v0.1.0\ngit remote add origin https://git.example.org/you/my-plugin\ngit push origin main v0.1.0")
               end
             end
 
             def propose_it
-              step("Propose it for this registry", "The command checks it once more, and prints what its keepers need: where it is, and the hash of exactly these files.") do
-                command("belay plugin publish my-plugin")
+              step("Propose it for this registry", propose) do
+                command("belay plugin publish .")
                 p { "Then its keepers look at it. Its page says honestly which of these happened:" }
                 dl(class: "reviews") do
                   Reviews::ALL.values_at("read", "checked").each do |review|
@@ -78,6 +78,11 @@ module Belay
                 end
                 p { "A new version is a new proposal. If it wants more than the one before, its page says so, and so does every Belay that has it." }
               end
+            end
+
+            def propose
+              link = @listing.public? ? "Open the link to send it." : "Give the link to the keepers of this registry."
+              "Still in the folder of your plugin, run this. It checks everything once more and prints a link that proposes exactly these files. #{link}"
             end
 
             def questions = Contract::QUESTIONS.then { "#{it[0..-2].join(", ")} or #{it.last}" }

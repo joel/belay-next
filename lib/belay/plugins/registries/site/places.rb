@@ -4,22 +4,28 @@ module Belay
   module Plugins
     module Registries
       module Site
-        # Where a plugin may reach. An address that the owner writes has no name yet, so it is called what its author calls it.
+        # Where a plugin may reach. An address that the owner writes has no name yet. What its author calls it is a remark and
+        # never the name, because a setting could be described as "nobody".
         module Places
-          # name: for a quick look. remark: where the owner writes it, or nil.
-          Place = Data.define(:name, :remark)
+          YOURS = "an address that you write"
+
+          # name: in our words, or the plain name of a host. remark: what the author says about it, or nil. setting: its name in
+          # belay.yml, or nil.
+          Place = Data.define(:name, :remark, :setting) do
+            def initialize(name:, remark: nil, setting: nil) = super
+          end
 
           module_function
 
           def of(manifest)
             places = manifest.hosts.map { |host| place(host, manifest.settings[host[ManifestReader::HOLE, 1]]) }
-            manifest.answers.include?("check") ? [*places, Place.new(name: "the service itself", remark: nil)] : places
+            manifest.answers.include?("check") ? [*places, Place.new(name: "the service itself")] : places
           end
 
           def place(host, setting)
-            return Place.new(name: host, remark: nil) unless setting
-            return Place.new(name: setting.default.to_s, remark: "or what you write as “#{setting.name}”") if setting.default
-            Place.new(name: setting.about[/\A[^,;(]+/].to_s.strip, remark: "you write it as “#{setting.name}”")
+            return Place.new(name: host) unless setting
+            return Place.new(name: setting.default.to_s, remark: "or #{YOURS}", setting: setting.name) if setting.default
+            Place.new(name: YOURS, remark: setting.about, setting: setting.name)
           end
         end
       end

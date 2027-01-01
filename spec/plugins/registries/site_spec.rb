@@ -120,7 +120,7 @@ RSpec.describe Belay::Plugins::Registries::Site do
     it "says what it does, where it may reach, what it wants, who made it and how it was reviewed" do
       build
       said = words(page("plugins/prometheus.html"))
-      expect(said).to include("Checks that a service really works", "the address of Prometheus", "login (optional)", "Quiet Harbour", "Read by a person", "Belay 1.0 or newer")
+      expect(said).to include("Checks that a service really works", "an address that you write the address of Prometheus", "login (optional)", "Quiet Harbour", "Read by a person", "Belay 1.0 or newer")
     end
 
     it "says what a version may do more than the one before, and when that is nothing" do
@@ -129,6 +129,25 @@ RSpec.describe Belay::Plugins::Registries::Site do
       expect(said).to match(/0\.2\.0 .* It may do more than 0\.1\.1 Its secrets: login .* 0\.1\.1 .* It may do exactly what 0\.1\.0 could/m)
       expect(said).not_to include("Its secrets: none")
       expect(words(page("plugins/grafana.html"))).to match(/It no longer has It hears of: update.started/)
+    end
+
+    it "calls an address of the owner so in our words, whatever its author says about it" do
+      ["(x)", "nobody", "api.example.org", ","].each do |about|
+        build({**list, "plugins" => [changed(settings: {"server" => {"type" => "url", "about" => about}})]})
+        expect(page("plugins/gotify.html")).to include("<strong>an address that you write</strong>"), about
+        expect(page("plugins/gotify.html")).not_to include("<strong>#{about}"), about
+        check = changed("prometheus", settings: {"server" => {"type" => "url", "about" => about}})
+        build({**list, "plugins" => [check]})
+        expect(words(page("index.html"))).to include("It asks an address that you write (#{about}) and the service itself"), about
+      end
+    end
+
+    it "shows the worst reason to stop a version, in whatever order they stand" do
+      stops = [{"versions" => ["0.1.0"], "level" => "withdrawn", "why" => "Mild."}, {"versions" => "all", "level" => "harmful", "why" => "Bad."}].map { {"name" => "gotify", **it} }
+      [stops, stops.reverse].each do |stopped|
+        build({**list, "stopped" => stopped})
+        expect(words(page("plugins/gotify.html"))).to include("Harmful. Do not use it Bad.")
+      end
     end
 
     it "offers the newest version that nobody has stopped" do
@@ -157,7 +176,7 @@ RSpec.describe Belay::Plugins::Registries::Site do
       build({**list, "plugins" => [entry("home-assistant"), changed(title: "Übersicht & Größe")]})
       found = page("index.html").scan(/data-name="([^"]+)" data-words="([^"]+)"/)
       expect(found.map(&:first)).to eq %w[home-assistant home-assistant gotify]
-      expect(CGI.unescapeHTML(found.last.last)).to start_with("ubersicht & große gotify sends what belay did").and include("the address of gotify", "sends messages")
+      expect(CGI.unescapeHTML(found.last.last)).to start_with("ubersicht & große gotify sends what belay did").and include("an address that you write the address of gotify", "sends messages")
     end
 
     it "puts a plugin into the room of everything it does" do

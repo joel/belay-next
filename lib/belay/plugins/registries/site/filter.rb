@@ -9,7 +9,7 @@ module Belay
           module_function
 
           def words(entry)
-            fold([entry.title, entry.name, entry.about, entry.publisher, *entry.places.map(&:name), *entry.tasks.map(&:title)].join(" "))
+            fold([entry.title, entry.name, entry.about, entry.publisher, *entry.places.flat_map { [it.name, it.remark] }, *entry.tasks.map(&:title)].join(" "))
           end
 
           # Small letters without accents, so that "Übersicht" is found by "ubersicht".

@@ -11,7 +11,7 @@ module Belay
           def initialize(facts, name:, stops: [])
             @version = PlainText.line(facts["version"], 40)
             @added, @review = Listing.day(facts["added"]), Reviews.of(facts["review"])
-            @stop = stops.find { it.for?(@version) }
+            @stop = stops.select { it.for?(@version) }.min_by { it.harmful? ? 0 : 1 } # the worst one counts, wherever it stands
             @manifest = read(facts["manifest"].to_s, name)
           end
 

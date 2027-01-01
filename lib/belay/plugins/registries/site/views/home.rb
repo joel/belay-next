@@ -130,7 +130,12 @@ module Belay
             def reads(entry, words)
               p(class: "exhibit-special") do
                 plain "#{words} "
-                strong { entry.places.any? ? sentence(entry.places.map(&:name)) : "nobody" }
+                next strong { "nobody" } if entry.places.empty?
+                entry.places.each_with_index do |place, i|
+                  plain " and " if i.positive?
+                  strong { place.name }
+                  plain " (#{place.remark})" if place.remark
+                end
               end
             end
 
@@ -158,7 +163,7 @@ module Belay
             end
 
             def stopped(stop)
-              p(class: "small exhibit-stopped") { "Out of use. #{stop.why}" }
+              p(class: ["small exhibit-stopped", ("exhibit-harmful" if stop.harmful?)]) { "Out of use. #{stop.why}" }
             end
 
             def sentence(words) = (words.size < 2) ? words.join : "#{words[0..-2].join(", ")} and #{words.last}"

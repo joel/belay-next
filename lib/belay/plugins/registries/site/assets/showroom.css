@@ -91,6 +91,7 @@ img { display: block; flex: none; background: #fff; border-radius: 50%; border: 
 .room:nth-of-type(odd) .exhibit-says { background: var(--surface); }
 .exhibit-says p { text-wrap: pretty; }
 .exhibit-stopped { color: var(--needs-you); font-weight: 600; }
+.exhibit-harmful { color: var(--failed); }
 
 .invitation { margin-top: var(--space-7); }
 .invitation h2 { font-size: clamp(1.875rem, 1.4rem + 1.9vw, 2.75rem); letter-spacing: -0.025em; }

@@ -126,6 +126,7 @@ module Belay
                         li do
                           strong { place.name }
                           span(class: "line-of-text quiet") { place.remark } if place.remark
+                          span(class: "line-of-text small quiet") { "“#{place.setting}” in belay.yml" } if place.setting
                         end
                       end
                     end
@@ -148,7 +149,7 @@ module Belay
               end
             end
 
-            def places = @entry.places.any? ? @entry.places : [Places::Place.new(name: "nobody", remark: nil)]
+            def places = @entry.places.any? ? @entry.places : [Places::Place.new(name: "nobody")]
 
             def facts
               dl(class: "facts") do
