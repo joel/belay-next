@@ -38,6 +38,7 @@ cd belay-next
 bundle install
 docker build -t belay:dev .                  # the image in which plugins run. Without it, nothing starts
 alias belay="$PWD/plugins/_dev/belay"        # knows "belay plugin ..." and nothing else
+cd ..                                        # your plugin belongs in a folder of its own, not in this copy
 ```
 
 If you have an image of that name already, build under another one, and say it in `BELAY_PLUGIN_IMAGE`.

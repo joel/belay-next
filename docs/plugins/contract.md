@@ -212,7 +212,7 @@ When you have several receivers and only some got it, send `{"answer": {}}` and 
 | Data | |
 | --- | --- |
 | `run` | a number; see [below](#runs) |
-| `from`, `to` | versions, as texts. In a run: the one that ran when it was asked for, and the one it is about. In a drill or an adoption both are the one that runs. In `update.waiting` and `update.skipped`: the one that runs, and the one on offer. In `plugin.newer`: of the plugin. A drill can lack both, when Belay does not know the version |
+| `from`, `to` | versions, as texts. In a run: the one that ran when it was asked for, and the one it is about. In a drill or an adoption both are the one that runs. In `update.waiting` and `update.skipped`: the one that runs, and the one on offer. In `plugin.newer`: of the plugin. `from` is missing when Belay does not know which version runs; a drill then lacks both |
 | `rebuild` | `true` when the same version was published again with other images |
 | `why` | the reason alone, without the rest of the sentence |
 | `url` | a page about it |

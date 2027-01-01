@@ -151,7 +151,7 @@ Looking first and writing then is safe here, because Belay sends a plugin one ev
 
 ## What each event holds
 
-Every event has `data.title` and `data.text`, a sentence for a person. An event of a run also has `data.run`. A field with nothing in it is not there at all. [The contract](contract.md#event) says what each field means.
+Every event has `data.title` and `data.text`, a sentence for a person. One has no title: the [`updates.halted` of a Belay that can store nothing](contract.md#runs). An event of a run also has `data.run`. A field with nothing in it is not there at all: `from` is missing when Belay does not know which version runs. [The contract](contract.md#event) says what each field means.
 
 | `type` | when | data, beside `title` and `text` |
 | --- | --- | --- |
