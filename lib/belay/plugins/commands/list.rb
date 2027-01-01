@@ -11,7 +11,7 @@ module Belay
         private
 
         def work
-          entries, available = @desk.registry.entries, @desk.registry.available
+          entries, available = @desk.shelf.entries, @desk.shelf.available
           say entries.any? ? "Added" : "No plugin was added yet."
           entries.each { show(it.manifest, state(it)) }
           say "", "Comes with Belay; add one with: belay plugin add NAME" if available.any?
@@ -26,7 +26,7 @@ module Belay
 
         def state(entry)
           return "Its files changed after you approved them, so Belay does not use it. Add it again: belay plugin add #{entry.source}" unless entry.untouched?
-          newer = @desk.registry.shipped.find { it.name == entry.name && entry.source == it.name && it.version != entry.manifest.version }
+          newer = @desk.shelf.shipped.find { it.name == entry.name && entry.source == it.name && it.version != entry.manifest.version }
           "This Belay brings #{newer.version}: belay plugin add #{entry.name}" if newer
         end
       end

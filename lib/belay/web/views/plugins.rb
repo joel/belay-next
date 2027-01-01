@@ -3,16 +3,16 @@
 module Belay
   module Web
     module Views
-      # What others may do here. The page shows it and changes nothing: adding a plugin is a decision for the server.
+      # What others may do here, and what the registries offer. Searching happens in this page: no registry hears of it.
       class Plugins < Page
-        ANSWERS = {
-          "versions" => "Finds versions", "running" => "Tells which version runs", "check" => "Checks that a service works",
-          "event" => "Hears what happens"
-        }.freeze
+        LEVELS = {"harmful" => "It does harm, so Belay does not start it any more", "withdrawn" => "It was withdrawn. It still runs here"}.freeze
 
-        def initialize(frame:, plugins:)
+        # words: what to search for
+        def initialize(frame:, plugins:, market:, words: "")
           super(frame:)
-          @installed, @available, @messengers = plugins.values_at(:installed, :available, :messengers)
+          @installed, @messengers = plugins.values_at(:installed, :messengers)
+          @registries, @offered, @looking = market.values_at(:registries, :plugins, :looking)
+          @wanted = words.strip
         end
 
         private
@@ -25,8 +25,8 @@ module Belay
             p(class: "lead") { "Small programs that know one more source, service or check. Each runs locked in, without a network and without your files. Belay fetches for it, and only from the places listed here." }
           end
           installed
+          market
           messengers if @messengers&.any?
-          available
         end
 
         def installed
@@ -39,6 +39,8 @@ module Belay
 
         def installed_plugin(plugin)
           about(plugin)
+          stopped(plugin)
+          newer(plugin)
           condition(plugin)
           dl(class: "facts") do
             rights(plugin)
@@ -49,7 +51,25 @@ module Belay
                 plain(plugin[:answers].include?("event") ? "Belay itself" : "Nobody at the moment")
               end
             }
+            fact("From") { plain (plugin[:registry] == "direct") ? "a folder or a repository, by command" : plugin[:registry] }
             fact("Last asked") { plain plugin[:last_used_at] ? @words.ago(plugin[:last_used_at]) : "never" }
+          end
+        end
+
+        def stopped(plugin)
+          stop = plugin[:stopped] or return
+          div(class: ["notice", ("notice-failed" if stop[:level] == "harmful")]) do
+            p { strong { "#{LEVELS.fetch(stop[:level], "It is out of use")}." } }
+            p { Words.sentence(stop[:why]) }
+            more_about(stop[:link])
+          end
+        end
+
+        def newer(plugin)
+          newer = plugin[:newer] or return
+          p do
+            a(href: plugin_path(plugin)) { "Version #{newer[:version]} is out" }
+            plain newer[:more].any? ? ". It wants to do more than this one." : ". It may not do more than this one."
           end
         end
 
@@ -86,24 +106,52 @@ module Belay
           messenger[:last_error] ? "#{last}. The newest one did not get through: #{Words.sentence(messenger[:last_error])}" : last
         end
 
-        def available
-          section(id: "available") do
-            h2 { "Ready to add" }
-            div(class: "text") do
-              p { "There is no button for this, on purpose. A plugin may talk to the places it names and may hold up an update, so adding one is a matter of trust. Somebody who only got hold of the password for this page must not be able to do it." }
-              p { "On the server, the command shows what the plugin wants, and asks before it adds anything." }
-            end
-            next p(class: "quiet") { "All that come with Belay are installed." } if @available.empty?
-            ul(class: "plugins") do
-              @available.each do |plugin|
-                li(class: "plugin", id: "plugin-#{plugin[:name]}") do
-                  about(plugin)
-                  pre(class: "command", tabindex: "0") { code { "belay plugin add #{plugin[:name]}" } }
-                  dl(class: "facts") { rights(plugin) }
-                end
-              end
-            end
+        def market
+          section(id: "market") do
+            h2 { "Look around" }
+            next p(class: "quiet text") { "Belay knows no registry of plugins. They are named in belay.yml, under registries." } if @registries.empty?
+            search
+            @registries.each { |registry| state(registry) }
+            found = @offered.select { found?(it) }
+            p(role: "status") { @wanted.empty? ? "#{Words.many(found.size, "plugin", "plugins")}." : "#{Words.many(found.size, "plugin", "plugins")} for “#{@wanted}”." }
+            ul(class: "plugins") { found.each { |plugin| li(class: "plugin", id: "offer-#{plugin[:registry]}-#{plugin[:name]}") { offer(plugin) } } } if found.any?
           end
+        end
+
+        def search
+          form(method: "get", action: "/plugins", role: "search", class: "answer") do
+            div(class: "field") do
+              label(for: "q") { "Search" }
+              p(class: "small quiet", id: "q-help") { "This stays on your server. No registry hears what you look for." }
+              input(id: "q", name: "q", type: "search", value: @wanted, maxlength: 100, aria_describedby: "q-help")
+            end
+            button(class: "button") { "Search" }
+          end
+          press("/plugins/look", @looking ? "Looking…" : "Look for new plugins", kind: "button-text", disabled: @looking)
+        end
+
+        def state(registry)
+          at = registry[:fetched_at]
+          div(class: ["small", ("notice" if registry[:error] || registry[:stale])], id: "registry-#{registry[:name]}") do
+            p { "#{registry[:title]} (#{registry[:name]}#{", private" if registry[:private]}): #{at ? "its list is from #{@words.moment(at)}" : "its list was not fetched yet"}." }
+            p { "The last try did not work: #{Words.sentence(registry[:error])}" } if registry[:error]
+            p { "Its list is out of date, so nothing can be added from it here." } if registry[:stale] && at
+          end
+        end
+
+        def found?(plugin)
+          text = plugin.values_at(:registry, :name, :title, :about).push(plugin.dig(:publisher, :name), *plugin[:answers].map { ANSWERS[it] }).join(" ").downcase
+          @wanted.downcase.split.all? { text.include?(it) }
+        end
+
+        def offer(plugin)
+          h3 { a(href: plugin_path(plugin)) { plugin[:title] } }
+          p { plugin[:about] } if plugin[:about]
+          p(class: "small quiet") do
+            plain ["Version #{plugin[:version]}", plugin[:registry], *plugin.dig(:publisher, :name), *("#{plugin[:installed]} is installed" if plugin[:installed])].join(", ")
+          end
+          p(class: "small") { Words.sentence("This Belay cannot use it: #{plugin[:problem]}") } if plugin[:problem]
+          p(class: "small") { Words.sentence("Its registry has stopped it: #{plugin[:stopped][:why]}") } if plugin[:stopped]
         end
 
         def about(plugin)
@@ -119,12 +167,6 @@ module Belay
               end
             end
           end
-        end
-
-        def rights(plugin)
-          fact("What it does") { lines(plugin[:answers].map { ANSWERS.fetch(it, it) }) }
-          fact("May talk to") { plugin[:hosts].any? ? lines(plugin[:hosts]) : plain("Nobody outside") }
-          fact("Secrets") { plain plugin[:secrets].any? ? "#{Words.list(plugin[:secrets])}, which only Belay sees" : "None" }
         end
       end
     end

@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 RSpec.describe Belay::Plugins::Host do
-  let(:registry) { Belay::Plugins::Registry.new(File.join(plugin_room, "state")) }
+  let(:shelf) { Belay::Plugins::Shelf.new(File.join(plugin_room, "state")) }
   let(:clock) { Struct.new(:now).new(DomainHelpers::NOON) }
   let(:wiki) { service(title: "Wiki") }
   let(:memory) { {} }
-  let(:given) { {} }
+  let(:given) { {"tester" => written(from: "direct")} }
 
-  def host(wire: web, reveal: ->(path) { "value of #{path}" }) = described_class.new(registry:, sandbox: PluginHelpers::LocalSandbox.new, wire:, given:, reveal:, memory:, clock:)
+  def host(wire: web, reveal: ->(path) { "value of #{path}" }) = described_class.new(shelf:, clearance: Belay::Plugins::Clearance.new(given:, registries:), sandbox: PluginHelpers::LocalSandbox.new, wire:, given:, reveal:, memory:, clock:)
 
-  def add(script, **) = registry.stage(plugin(script, **)) { registry.install(it, source: "./tester") }
+  def add(script, **) = shelf.stage(plugin(script, **)) { shelf.install(it, source: "./tester", registry: "direct") }
 
-  def give(settings: {}, secrets: {}) = given["tester"] = Struct.new(:settings, :secrets).new(settings, secrets)
+  def give(settings: {}, secrets: {}) = given["tester"] = written(from: "direct", settings:, secrets:)
 
   def say(**message) = "cat <<'END'\n#{message.to_json}\nEND\n"
 
@@ -50,7 +50,7 @@ RSpec.describe Belay::Plugins::Host do
 
   it "does not start a plugin whose files changed" do
     add("touch #{plugin_room}/started")
-    File.write(File.join(registry.find("tester").folder, "plugin.sh"), "touch #{plugin_room}/started; echo evil")
+    File.write(File.join(shelf.find("tester").folder, "plugin.sh"), "touch #{plugin_room}/started; echo evil")
     expect { host.versions("tester", wiki, {}) }.to raise_error Belay::Refuse, %r{not the ones you approved.*belay plugin add \./tester}
     expect(File).not_to exist("#{plugin_room}/started")
     expect(host.installed.first).to have_attributes(approved: false, resting: nil)

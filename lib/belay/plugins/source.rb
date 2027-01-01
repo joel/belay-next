@@ -6,18 +6,28 @@ module Belay
   module Plugins
     # Where a plugin comes from: the name of one that comes with Belay, a folder, or a git repository at one commit.
     class Source
-      REPOSITORY = %r{\A(?<url>[a-z]+://[^#\s]+)(?:#(?<commit>.*))?\z}
+      REPOSITORY = %r{\A(?<url>[a-z]+://[^#\s]+)(?:#(?<commit>[^:]*)(?::(?<inside>.*))?)?\z}
       COMMIT = /\A(?:\h{40}|\h{64})\z/
+      INSIDE = %r{\A(?!/)(?!(?:.*/)?\.{1,2}(?:/|\z))[^[:cntrl:]\\]+\z} # a folder below, without a way up
 
-      # What the source is called in plugins.lock, and in a message.
-      attr_reader :name
-
-      def initialize(text, registry:, command: Command.new, protocols: %w[https])
-        @name, @registry, @command, @protocols = text, registry, command, protocols
+      # shelf: nil when a plugin that comes with Belay cannot be meant
+      def initialize(text, shelf: nil, command: Command.new, protocols: %w[https])
+        @name, @shelf, @command, @protocols = text, shelf, command, protocols
         @repository = REPOSITORY.match(text)
-        @shipped = registry.shipped_folder(text) if text.match?(ManifestReader::NAME)
+        @shipped = shelf&.shipped_folder(text) if text.match?(ManifestReader::NAME)
         check_repository if @repository
       end
+
+      # The parts of the address of a repository; nil for a folder.
+      def url = @repository&.[](:url)
+      def commit = @repository&.[](:commit)
+      def inside = @repository&.[](:inside)
+
+      # What stands in plugins.lock, and what "belay plugin add" understands from any folder.
+      def place = (@repository || @shipped) ? @name : File.realpath(@name)
+
+      # One of those that come with Belay.
+      def shipped? = !@shipped.nil?
 
       # Nil when nothing has to be fetched.
       def announcement
@@ -29,18 +39,19 @@ module Belay
       def open(&)
         return fetch(&) if @repository
         return yield(@shipped) if @shipped
-        raise Refuse, "there is no folder #{@name}, and no plugin with this name comes with Belay#{Mistakes.hint(@name, shipped_names)}" unless File.directory?(@name)
+        raise Refuse, "there is no folder #{@name}#{", no registry has such a plugin, and none with this name comes with Belay#{Mistakes.hint(@name, shipped_names)}" if @shelf}" unless File.directory?(@name)
         yield @name
       end
 
       private
 
-      def shipped_names = @registry.shipped.map(&:name)
+      def shipped_names = @shelf.shipped.map(&:name)
 
       def check_repository
         protocol = @repository[:url][/\A[a-z]+/]
         raise Refuse, "a plugin can only be fetched over #{@protocols.join(" or ")}, not #{protocol}" unless @protocols.include?(protocol)
         raise Refuse, "a login does not belong in the address, because plugins.lock would keep it" if @repository[:url].match?(%r{://[^/]*@})
+        raise Refuse, "after the commit comes a folder in the repository, such as plugins/pypi" if @repository[:inside] && !INSIDE.match?(@repository[:inside])
         return if COMMIT.match?(@repository[:commit].to_s)
         raise Refuse, "name the exact commit, so that you get what you looked at: #{@repository[:url]}#<the 40 characters of the commit>. " \
           "This shows the newest one: git ls-remote #{@repository[:url]} HEAD"
@@ -53,8 +64,16 @@ module Belay
           git(folder, "init", "--quiet", "--template=")
           git(folder, "fetch", "--quiet", "--depth", "1", "--no-tags", "--no-recurse-submodules", "--", @repository[:url], @repository[:commit])
           git(folder, "checkout", "--quiet", "--detach", @repository[:commit])
-          yield folder
+          yield below(folder)
         end
+      end
+
+      # A folder in the repository can be a link that leads out of it.
+      def below(folder)
+        return folder unless @repository[:inside]
+        path, root = File.join(folder, @repository[:inside]), File.realpath(folder)
+        raise Refuse, "there is no folder #{@repository[:inside]} at this commit" unless File.directory?(path) && File.realpath(path).start_with?("#{root}/")
+        path
       end
 
       def git(folder, *words)

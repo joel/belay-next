@@ -38,8 +38,8 @@ module Belay
       end
 
       ACTIONS = %i[
-        overview service run plugins events pulse
-        update adopt drill go_back skip unskip pause resume pause_all resume_all check works_again
+        overview service run plugins market plugin events pulse
+        update adopt drill go_back skip unskip pause resume pause_all resume_all check works_again add_plugin look_for_plugins
       ].freeze
       private_constant :ACTIONS
 
@@ -74,6 +74,8 @@ module Belay
       end
 
       def plugins = @world.plugins
+      def market = @world.fair.market
+      def plugin(registry:, name:) = @world.fair.find(registry, name)
 
       def events(after:)
         all = past.reverse.each_with_index.map { |run, i| run.event.merge(seq: i + 1) }
@@ -122,6 +124,9 @@ module Belay
         touch { @world.repaired }
       end
 
+      def add_plugin(registry:, name:, version:, digest:) = touch { @world.fair.add(registry, name, version, digest, now) }
+      def look_for_plugins = touch { @world.fair.look(now) }
+
       # --- pieces
 
       def touch
@@ -153,6 +158,7 @@ module Belay
         if @looking_since && now >= @looking_since + LOOK
           touch { @looked_at, @looking_since = now, nil }
         end
+        touch { nil } if @world.fair.settle(now)
         past.reverse_each do |run|
           next if run.settled
           run.settled = true

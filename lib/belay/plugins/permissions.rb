@@ -32,13 +32,34 @@ module Belay
         end
       end
 
-      # What this one may do and the one before could not, in the same words.
+      # What this one may do and the one before could not, in the same words. The rights themselves are compared and not the
+      # words, which the author can choose.
       def more_than(before)
-        old = Permissions.new(before).facts.to_h
-        facts.flat_map { |what, lines| (lines - old.fetch(what, [])).map { "#{what}: #{it}" } }
+        old = Permissions.new(before).rights.map(&:first)
+        rights.filter_map { |right, words| words unless old.include?(right) }.uniq
+      end
+
+      # [[the right, its words]]. An address that the owner writes counts together with the one that is used otherwise.
+      def rights
+        [
+          *@manifest.answers.map { [[:answers, it], "It answers: #{ANSWERS.fetch(it)}"] },
+          *@manifest.events.map { [[:hears, it], "It hears of: #{it}: #{Domain::Event::TYPES.fetch(it)}"] },
+          *@manifest.hosts.map { [[:host, place(it)], "It may talk to: #{host(it)}"] },
+          *@manifest.secrets.values.flat_map { |one| one.hosts.map { [[:secret, one.name, one.place, place(it)], "Its secrets: #{secret(one)}"] } },
+          *([[[:image, @manifest.image], "It runs in: an image of its own: #{@manifest.image}"]] if @manifest.own_image?),
+          *@manifest.settings.values.filter_map { |one| one.to_h[:from]&.then { [[:learns, one.name, it], "It learns: #{one.name}, from #{it}"] } }
+        ]
+      end
+
+      # What it is told about this server, and can pass on to everybody it may talk to.
+      def told
+        asked = @manifest.answers - ["event"]
+        [*("the name of each service that asks it" if asked.any?), *@manifest.events.map { "#{it}: #{Domain::Event::TYPES.fetch(it)}" }]
       end
 
       private
+
+      def place(host) = [host, host[ManifestReader::HOLE, 1]&.then { @manifest.settings[it].default }]
 
       def host(text)
         name = text[ManifestReader::HOLE, 1]

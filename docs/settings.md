@@ -176,6 +176,37 @@ plugins:
 
 [Secrets](#secrets) are written as in `notify`. Belay refuses a setting that looks like one.
 
+`from` names the registry that the lines are meant for. Without it that is `belay`, the public one; `direct` stands for a plugin that you added from a folder or a commit. When another plugin with the
+same name is installed, Belay does not start it, so it never gets these settings and secrets.
+
+### Registries
+
+Under `registries` is where plugins may come from besides the public registry, such as the one of your team. Each has a name that you choose.
+
+| Setting | Meaning |
+| --- | --- |
+| `url` | `https://…` (`http://…` only for an address at home), `git@host:path` or `ssh://git@host:port/path`, or a folder on this server |
+| `key` | The public key of its keeper, or a list of them. What is not signed with it does not count |
+| `login` | A file. For `https` it holds the value of the header `Authorization`, such as `Bearer …`; for git, the private half of a deploy key |
+| `host_key` | For git, and needed there: the key of the server, as `ssh-keyscan` prints it after the name |
+| `page` | `false`: plugins from here are only added with the command |
+
+`belay: off` takes the public registry away.
+
+```yaml
+registries:
+  team:
+    url: "ssh://git@git.example.org:2222/team/plugins.git"
+    key: "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    login: /etc/belay/secrets/team-registry
+    host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  shed: { url: /srv/plugins, key: "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" }
+plugins:
+  team-issues:
+    from: team
+    secrets: { token: /etc/belay/secrets/team-issues }
+```
+
 ## The reader
 
 [Claude Code](https://claude.com/claude-code), on the same machine as the engine, reads the release notes of major versions. Without it they wait for you.

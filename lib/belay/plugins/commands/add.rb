@@ -3,9 +3,10 @@
 module Belay
   module Plugins
     module Commands
-      # Shows what a plugin may touch, asks, and adds it. What is shown is a copy, and exactly this copy is added.
+      # Shows what a plugin may touch, asks, and adds it. From a registry, what is shown stands in the signed list, and only files
+      # that fit it are added. From elsewhere, what is shown is a copy, and exactly this copy is added.
       class Add < Command
-        USAGE = "Usage: belay plugin add NAME | FOLDER | URL#COMMIT [--yes]"
+        USAGE = "Usage: belay plugin add NAME | REGISTRY/NAME | FOLDER | URL#COMMIT [--yes]"
         WORDS = [1].freeze
 
         private
@@ -13,16 +14,45 @@ module Belay
         def options(parser) = parser.on("--yes", "do not ask; for scripts, when you know what it is") { @yes = true }
 
         def work(text)
-          source = Source.new(text, registry: @desk.registry)
+          offer = offer(text)
+          return from_registry(offer) if offer
+          source = Source.new(text, shelf: @desk.shelf)
           say source.announcement if source.announcement
           source.open do |folder|
-            @desk.registry.stage(folder) { |staged| propose(staged, File.directory?(text) ? File.realpath(text) : text) }
+            @desk.shelf.stage(folder) do |staged|
+              registry = source.shipped? ? Registries::Public::NAME : Shelf::DIRECT
+              propose(staged.manifest, staged.digest, registry) do |allow|
+                @desk.shelf.install(staged, source: source.place, registry:, &allow)
+              end
+            end
           end
         end
 
-        def propose(staged, source)
-          manifest, before = staged.manifest, @desk.registry.find(staged.manifest.name)
-          return say("#{manifest.title} #{manifest.version} is already here, and nothing changed.") || 0 if before&.untouched? && before.digest == staged.digest
+        # Nil when the words mean a folder, a commit, or a plugin that comes with Belay.
+        def offer(text)
+          place, name = Registries::FULL_NAME.match(text)&.values_at(:registry, :name) || [nil, text]
+          return if !ManifestReader::NAME.match?(name) || (place && @desk.registries[place].nil?)
+          raise Refuse, "#{text} is a plugin of a registry and also a folder here. For the folder, write ./#{text}" if place && File.directory?(text)
+          refresh
+          found = @desk.registries.all.select { (place.nil? || it.name == place) && it.list&.find(name) }
+          @desk.registries.find(text) if place || found.any?
+        end
+
+        def from_registry(offer)
+          stop = @desk.registries.stop(offer)
+          raise Refuse, "#{offer.name} #{offer.release.version} is not added, because its registry has stopped it: #{stop.why}" if stop
+          raise Refuse, "this Belay cannot use #{offer.name} #{offer.release.version}: #{offer.release.problem}" unless offer.manifest
+          say "#{offer.registry.name}: its list is out of date. Its keeper has to sign a new one" if offer.registry.stale?(Time.now)
+          propose(offer.manifest, offer.release.digest, offer.registry.name) do |allow|
+            Registries::Delivery.new(@desk.shelf).call(offer) { |staged| @desk.shelf.install(staged, source: offer.name, registry: offer.registry.name, &allow) }
+          end
+        end
+
+        # Yields a check for the moment of writing, when everything was said and the answer was yes.
+        def propose(manifest, digest, registry)
+          before = @desk.shelf.find(manifest.name)
+          same_registry(before, manifest, registry)
+          return say("#{manifest.title} #{manifest.version} is already here, and nothing changed.") || 0 if before&.untouched? && before.digest == digest
           check_image(manifest)
           say "", "#{manifest.title} #{manifest.version}", manifest.about, ""
           table(Permissions.new(manifest).facts)
@@ -32,8 +62,14 @@ module Belay
           return say("Nothing was added.") || 1 unless @yes || yes?("Add it?")
           @desk.sandbox.fetch_image(manifest) if manifest.own_image? && !@desk.sandbox.image?(manifest)
           check_volumes(manifest)
-          @desk.registry.install(staged, source:)
-          done(manifest)
+          yield ->(now) { raise Refuse, "somebody else changed #{manifest.name} meanwhile. Look again" if now&.digest != before&.digest }
+          done(manifest, registry)
+        end
+
+        def same_registry(before, manifest, registry)
+          return if before.nil? || before.registry == registry
+          raise Refuse, "#{manifest.name} is here already, from #{before.registry}, and this one is from #{registry}. An installed plugin stays with its registry. " \
+            "To change that, take it away first: belay plugin remove #{manifest.name}"
         end
 
         def check_image(manifest)
@@ -55,10 +91,12 @@ module Belay
           say ""
         end
 
-        def done(manifest)
-          say "", "#{manifest.title} is here. These lines belong in belay.yml:", "", LinesToCopy.new(manifest).to_s.gsub(/^/, "  "), ""
+        def done(manifest, registry)
+          lines = LinesToCopy.new(manifest, from: registry).to_s
+          say "", "#{manifest.title} is here."
+          say "These lines belong in belay.yml:", "", lines.gsub(/^/, "  "), "" unless lines.empty?
           say "A secret is a file that holds nothing else, and that only root can read." if manifest.secrets.any?
-          say "Then restart the engine."
+          say "Then restart the engine." unless lines.empty?
           0
         end
       end

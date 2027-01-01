@@ -43,6 +43,10 @@ module Belay
           get "/pulse", to: page[:pulse]
           get "/history", to: page[:history]
           get "/plugins", to: page[:plugins]
+          post "/plugins/look", to: page[:look_for_plugins]
+          get "/plugins/:registry/:name", to: page[:plugin]
+          get "/plugins/:registry/:name/icon.svg", to: page[:plugin_icon]
+          post "/plugins/:registry/:name/add", to: page[:add_plugin]
           get "/account", to: page[:account]
           post "/account", to: page[:account]
           get "/runs/:run", to: page[:run], run: /\d+/
@@ -93,7 +97,19 @@ module Belay
 
       def plugins(visit)
         frame = frame(visit)
-        Reply.page(Views::Plugins.new(frame:, plugins: @engine.call(:plugins)))
+        Reply.page(Views::Plugins.new(frame:, plugins: @engine.call(:plugins), market: @engine.call(:market), words: visit.query("q").to_s[0, 100]))
+      end
+
+      def plugin(visit, error: nil, status: 200)
+        frame, plugin = frame(visit), offered(visit)
+        return missing(visit, frame) unless plugin
+        Reply.page(Views::Plugin.new(frame:, plugin:, error:, password: !@entrance.nil?, done: visit.get? && visit.query("done")), status:)
+      end
+
+      # A picture of a stranger. In a place of its own, where nothing in it can run or load anything.
+      def plugin_icon(visit)
+        icon = offered(visit)&.dig(:icon) or return missing(visit)
+        [200, {"content-type" => "image/svg+xml", "content-security-policy" => "default-src 'none'; style-src 'unsafe-inline'; sandbox"}, [icon]]
       end
 
       def service(visit)
@@ -168,6 +184,25 @@ module Belay
         follow(@engine.call(:go_back, service: id, run: visit.field("run").to_i))
       end
 
+      # The password protects an owner who left the screen open. What may be added is decided by the engine.
+      def add_plugin(visit)
+        sure = @entrance ? @entrance.sure?(visit) : true
+        return plugin(visit, error: Entrance::TIRED, status: 429) if sure == :tired
+        return plugin(visit, error: "That password is not right. Nothing was added.", status: 403) unless sure
+        registry, name = visit.part(:registry), visit.part(:name)
+        @engine.call(:add_plugin, registry:, name:, version: visit.field("version").to_s, digest: visit.field("digest").to_s)
+        Reply.to("/plugins/#{Rack::Utils.escape_path(registry)}/#{Rack::Utils.escape_path(name)}?done=added")
+      rescue Contact::Offline
+        raise
+      rescue Fail => e
+        offered(visit) ? plugin(visit, error: "Nothing was added: #{e.message}", status: 409) : raise
+      end
+
+      def look_for_plugins(_visit)
+        @engine.call(:look_for_plugins)
+        Reply.to("/plugins")
+      end
+
       def deed_for_all(visit)
         deed = visit.part(:deed)
         return missing(visit) unless FOR_ALL.include?(deed)
@@ -185,6 +220,12 @@ module Belay
       def find(frame, visit)
         id = visit.part(:service)
         @engine.call(:service, service: id) if frame.overview[:services].any? { it[:id] == id }
+      end
+
+      # Only a plugin that the engine named is asked for.
+      def offered(visit)
+        place = {registry: visit.part(:registry), name: visit.part(:name)}
+        @engine.call(:plugin, **place) if @engine.call(:market)[:plugins].any? { it.slice(:registry, :name) == place }
       end
 
       def missing(visit, frame = frame(visit))

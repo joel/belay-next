@@ -6,7 +6,8 @@ module Belay
     class LinesToCopy
       PLACES = {"versions" => "versions: { %s: %s }", "check" => "check: { plugins: { %s: %s } }", "running" => "running: { plugin: { %s: %s } }"}.freeze
 
-      def initialize(manifest) = @manifest = manifest
+      # from: the registry, or "direct"; it stands in belay.yml unless it is the public one
+      def initialize(manifest, from: Registries::Public::NAME) = (@manifest, @from = manifest, from)
 
       def to_s = [*for_all, *for_service].join("\n")
 
@@ -15,8 +16,9 @@ module Belay
       def for_all
         settings = flow(@manifest.settings.values.reject(&:per_service?))
         secrets = @manifest.secrets.values.map { "#{it.name}: /etc/belay/secrets/#{@manifest.name}-#{it.name}" }
-        return [] if settings.empty? && secrets.empty?
-        ["plugins:", "  #{@manifest.name}:", ("    settings: { #{settings} }" unless settings.empty?), ("    secrets: { #{secrets.join(", ")} }" if secrets.any?)].compact
+        elsewhere = @from != Registries::Public::NAME
+        return [] if settings.empty? && secrets.empty? && !elsewhere
+        ["plugins:", "  #{@manifest.name}:", ("    from: #{@from}" if elsewhere), ("    settings: { #{settings} }" unless settings.empty?), ("    secrets: { #{secrets.join(", ")} }" if secrets.any?)].compact
       end
 
       def for_service

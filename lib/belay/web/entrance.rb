@@ -61,6 +61,9 @@ module Belay
         let_in(visit, "/")
       end
 
+      # Asked once more before something that counts. true, false, or :tired after too many wrong tries.
+      def sure?(visit) = guess(visit) { @door.password?(given(visit, "password")) }
+
       def logout(visit)
         @door.close(visit.session) if visit.session
         Reply.to("/login", cookies: [visit.cookie("belay", "", days: 0)])

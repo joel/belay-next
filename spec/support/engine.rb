@@ -35,7 +35,6 @@ module Fakes
   class NoPlugins
     def subscribers = []
     def installed = []
-    def available = []
   end
 end
 

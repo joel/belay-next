@@ -6,9 +6,9 @@ module Belay
     class Pages
       KEPT_RUNS = 40
 
-      def initialize(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint:)
+      def initialize(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint:)
         @settings, @storage, @journals, @agenda, @plugins, @clock, @fingerprint = settings, storage, journals, agenda, plugins, clock, fingerprint
-        @history = Operations::History.new(storage, journals)
+        @history, @stall = Operations::History.new(storage, journals), Stall.new(market, clock:)
       end
 
       def overview
@@ -37,8 +37,12 @@ module Belay
       def plugins
         facts, troubles = @storage.facts, @storage.deliveries.troubles
         messengers = @settings.messengers.keys.map { {name: it, last_error: troubles[it]&.first, last_sent_at: time(facts["sent:#{it}"])} }
-        {installed: @plugins.installed.map { installed(it) }, available: @plugins.available.map { manifest(it) }, messengers:}
+        {installed: @plugins.installed.map { installed(it) }, messengers:}
       end
+
+      def market = @stall.market.merge(looking: !!@storage.facts[:looking_for_plugins])
+
+      def plugin(registry, name) = @stall.plugin(registry, name)
 
       def events(after)
         {events: @storage.events.after(after).map { {seq: it.seq, id: it.id, type: it.type, subject: it.subject, at: time(it.at), data: it.data.transform_keys(&:to_sym)} }}
@@ -138,17 +142,10 @@ module Belay
         }
       end
 
-      def manifest(manifest)
-        {
-          name: manifest.name, title: manifest.title, about: manifest.about, version: manifest.version, homepage: manifest.homepage,
-          answers: manifest.answers, events: manifest.events, hosts: manifest.hosts, secrets: manifest.secrets
-        }
-      end
-
       def installed(plugin)
         name = plugin.manifest.name
         users = services.select { it.plugins.key?(name) }
-        manifest(plugin.manifest).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
+        @stall.manifest(plugin.manifest).merge(@stall.news(plugin.entry)).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 
       def time(value) = value&.getlocal&.iso8601

@@ -10,8 +10,9 @@ module Belay
       # given: {plugin name => an object with #settings {name => value} and #secrets {name => where it is}}
       # reveal: turns "where it is" into the secret itself; asked anew each time, so a changed secret counts at once
       # memory: anything with [] and []=, such as storage.facts
-      def initialize(registry:, sandbox:, wire: Wire.new, given: {}, reveal: ->(secret) { secret }, memory: {}, clock: SystemClock.new)
-        @registry, @sandbox, @wire, @given, @reveal = registry, sandbox, wire, given, reveal
+      # clearance: says whether a plugin may be started
+      def initialize(shelf:, sandbox:, clearance:, wire: Wire.new, given: {}, reveal: ->(secret) { secret }, memory: {}, clock: SystemClock.new)
+        @shelf, @sandbox, @clearance, @wire, @given, @reveal = shelf, sandbox, clearance, wire, given, reveal
         @health = Health.new(memory, clock)
       end
 
@@ -24,25 +25,26 @@ module Belay
 
       def tell(name, event) = ask(name, "event", event:)
 
-      def subscribers = @registry.entries.select { it.manifest.answers?("event") }.map { Subscriber.new(name: it.name, events: it.manifest.events, host: self) }
+      def subscribers = @shelf.entries.select { it.manifest.answers?("event") && @clearance.harm(it).nil? }.map { Subscriber.new(name: it.name, events: it.manifest.events, host: self) }
 
       def installed
-        @registry.entries.map do |entry|
-          Installed.new(manifest: entry.manifest, approved: entry.untouched?, hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
+        @shelf.entries.map do |entry|
+          Installed.new(entry:, approved: entry.untouched?, hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
             resting: @health.resting(entry), last_error: @health.last_error(entry), last_used_at: @health.last_used_at(entry))
         end
       end
 
-      def available = @registry.available
-
       # What is wrong with the settings for a plugin, as sentences, without asking it: for "belay config".
       def problems(name, settings = {})
-        entry = @registry.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
+        entry = @shelf.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
         entry.manifest.values(settings_of(name).merge(settings))
-        []
+        [@clearance.objection(entry)].compact
       rescue Mistakes => e
         e.list
       end
+
+      # Sentences about what still works and should be written down in belay.yml.
+      def advice = @shelf.entries.filter_map { @clearance.advice(it) }
 
       # Removes containers that a crash left behind.
       def sweep = @sandbox.sweep
@@ -52,8 +54,10 @@ module Belay
       def settings_of(name) = @given[name]&.settings || {}
 
       def ask(name, question, own: {}, **about)
-        entry = @registry.find(name) or raise Refuse, "the plugin #{name} is not installed. Add it with: belay plugin add #{name}"
+        entry = @shelf.find(name) or raise Refuse, "the plugin #{name} is not installed. Add it with: belay plugin add #{name}"
         rested(entry, question)
+        objection = @clearance.objection(entry, question)
+        raise Refuse, objection if objection
         answer = talk(entry).ask(question, own:, **about)
         @health.well(entry)
         answer

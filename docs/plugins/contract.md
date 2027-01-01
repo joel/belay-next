@@ -182,6 +182,8 @@ Something happened. It is a fact: your answer changes nothing about it.
 | `look.failing` | Belay could not find out the versions of a service for a whole day |
 | `updates.halted` | going back failed, so all updates are stopped until the owner looks at it |
 | `updates.resumed` | the owner repaired the service, and its check agrees |
+| `plugin.newer` | the registry of an installed plugin has a newer version of it |
+| `plugin.stopped` | the registry of an installed plugin took this version out of use; one that does harm is not started any more |
 
 ## error
 

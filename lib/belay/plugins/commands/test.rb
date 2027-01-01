@@ -11,7 +11,7 @@ module Belay
         private
 
         def work(folder)
-          folder = @desk.registry.shipped_folder(folder) || folder unless File.directory?(folder)
+          folder = @desk.shelf.shipped_folder(folder) || folder unless File.directory?(folder)
           raise Refuse, "there is no folder #{folder}" unless File.directory?(folder)
           report = Kit::Report.new(@desk.out)
           say "Testing #{folder}"

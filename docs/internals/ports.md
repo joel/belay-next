@@ -103,9 +103,9 @@ plugins.versions(name, service, settings)         # => {version text => Domain::
 plugins.running(name, service, settings)          # => version text
 plugins.check(name, service, settings, door:)     # => Domain::Verdict; door.call(path) fetches from the stack that is being checked
 plugins.subscribers                               # => [#name, #wants?(event), #call(event)]; call raises Refuse only when the plugin says it is hopeless
-plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, hosts:, resting:, last_error:, last_used_at:)]; resting is a Time or nil
-plugins.available                                 # => [Plugins::Manifest], those that come with Belay and are not installed
+plugins.installed                                 # => [Plugins::Installed(entry:, approved:, hosts:, resting:, last_error:, last_used_at:)]; resting is a Time or nil
 plugins.problems(name, settings)                  # => [sentences]; what is wrong with the settings for a plugin, without asking it
+plugins.advice                                    # => [sentences]; what still works and should be written down in belay.yml
 plugins.sweep                                     # at the start of the engine: removes containers that a crash left behind
 ```
 
