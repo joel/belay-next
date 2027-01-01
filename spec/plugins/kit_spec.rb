@@ -78,6 +78,11 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(checks, "one")).to include "Belay cannot compare 2.0.0-rc1 and leaves it out"
   end
 
+  it "reads the address of a recording as Belay reads the one of the plugin" do
+    checks = tested(good.sub("https://api.example.org/v", "HTTPS://api.example.org:443/v"), yaml: example.sub("https://api.example.org/v", "https://api.example.org:443/v"))
+    expect(advice(checks)).to eq ""
+  end
+
   it "looks at the folder before anything runs" do
     checks = tested(files: {"icon.svg" => '<svg onload="alert(1)">'}, run: ["sh", "/plugin/plugn.sh"], answers: %w[versions running], image: "example/mine:1")
     expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
@@ -108,9 +113,16 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
       expect(checks.select(&:wrong?).map(&:name)).to eq ["check: asked before the update"]
     end
 
+    it "says the web of its own host, and the service only of service:" do
+      asks = ->(url) { "read a; echo '{\"fetch\": {\"url\": \"#{url}\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'" }
+      own = tested(asks.call("https://api.example.org/v"), yaml: "ask: check\nweb: { https://api.example.org/v: {} }\nexpect: { state: ok }", answers: ["check"])
+      expect(own.map(&:name)).to include "check: the web says 401, please log in"
+      expect(tested(asks.call("service:/ok"), yaml:, answers: ["check"], hosts: nil).map(&:name)).to include "check: the service says 401, please log in"
+    end
+
     it "may not say ok when the service is down" do
       checks = tested("read a; echo '{\"fetch\": {\"url\": \"service:/ok\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml:, answers: ["check"], hosts: nil)
-      expect(advice(checks, "the service does not answer")).to include "It said ok although the service did not answer properly"
+      expect(advice(checks, "the service does not answer")).to include "It said ok although it got no proper answer"
     end
   end
 

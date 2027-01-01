@@ -3,6 +3,7 @@
 require "json"
 require "psych"
 require "time"
+require "uri"
 
 module Belay
   module Plugins
@@ -98,8 +99,15 @@ module Belay
           block("web").to_h do |asked, facts|
             method, url = asked.include?(" ") ? asked.split(" ", 2) : ["GET", asked]
             wrong("web: '#{asked}' must be an address, or a method and an address, such as \"POST https://…\"") unless Contract::METHODS.include?(method) && url.match?(/\A(?:https?|service):/)
-            ["#{method} #{url}", answer(asked, facts)]
+            ["#{method} #{written(url)}", answer(asked, facts)]
           end
+        end
+
+        # As Belay sends it: the gate reads every address the same way.
+        def written(url)
+          url.start_with?("http") ? URI.parse(url).to_s : url
+        rescue URI::Error
+          url
         end
 
         def answer(asked, facts)
