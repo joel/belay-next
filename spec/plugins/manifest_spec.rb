@@ -26,6 +26,21 @@ RSpec.describe Belay::Plugins::Manifest do
     expect(wrong(contract: 0.9)).to contain_exactly(/must be in quotes/)
   end
 
+  it "needs the contract 0.10 for what came with it" do
+    settings = {repo: {per: "service", from: "github", about: "x"}}
+    expect(wrong(answers: ["warnings"], settings:, private: true)).to contain_exactly(/answers: warnings and private and from came with the contract 0\.10\. Write contract: "0\.10"/)
+    expect(wrong(answers: ["event"], events: ["warning.found"])).to contain_exactly(/events: warning\.found came with/)
+    expect(manifest(contract: "0.10", answers: ["warnings"], settings:, private: true)).to have_attributes(private: true)
+    expect(manifest).to have_attributes(private: false, contract: "0.9")
+  end
+
+  it "fills a setting only from what each service has" do
+    from = ->(**facts) { wrong(contract: "0.10", settings: {repo: {about: "x", **facts}}) }
+    expect(from.call(per: "service", from: "gitlab")).to contain_exactly(/from must be one of github, image/)
+    expect(from.call(from: "github")).to contain_exactly(/needs per: service and the type text/)
+    expect(from.call(per: "service", from: "image", type: "url")).to contain_exactly(/needs per: service and the type text/)
+  end
+
   it "may only name whole hosts" do
     expect(wrong(hosts: ["*.example.org"])).to contain_exactly(/plain name of one host/)
     expect(wrong(hosts: ["https://example.org"])).to contain_exactly(/plain name of one host/)

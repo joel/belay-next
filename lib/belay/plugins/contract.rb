@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "json"
 require "time"
 
@@ -10,7 +11,7 @@ module Belay
     #
     # Everything a plugin says passes through here, and what comes out are values of the domain, cleaned and cut to size.
     module Contract
-      SECONDS = {"versions" => 60, "running" => 30, "check" => 20, "event" => 30}.freeze
+      SECONDS = {"versions" => 60, "running" => 30, "check" => 20, "event" => 30, "warnings" => 60}.freeze
       QUESTIONS = SECONDS.keys.freeze
       METHODS = %w[GET POST PUT PATCH DELETE].freeze
       MOMENTS = %w[before after].freeze # of a check: before anything is stopped, or once a version was started
@@ -23,13 +24,16 @@ module Belay
       NOTES = 64 * 1024 # characters for one version
       WHY = 500 # characters in a sentence
       NUMBERS = 50 # in one check
+      WARNINGS = 300 # in one answer
+      RANGES = 100 # for one warning
+      TITLE = 200 # characters of a warning
 
       # The fields that mean something. Others are ignored, so that a plugin can be newer than Belay; the test kit tells
       # the author about them, because most are typing errors.
       FIELDS = {
         "fetch" => %w[url method headers body], "error" => %w[message retry],
-        "versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => [],
-        "versions[]" => %w[version published url notes]
+        "versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => [], "warnings" => %w[warnings],
+        "versions[]" => %w[version published url notes], "warnings[]" => %w[id kind severity title url published package affected fixed on]
       }.freeze
 
       Request = Data.define(:method, :url, :headers, :body)
@@ -86,6 +90,7 @@ module Belay
         in "running" then running(said)
         in "check" then verdict(said)
         in "event" then nil
+        in "warnings" then warnings(said)
         end
       end
 
@@ -117,6 +122,52 @@ module Belay
         Domain::Verdict.new(state:, why: why.empty? ? nil : why, numbers: numbers.transform_keys { PlainText.line(it, 60) })
       end
 
+      # [Domain::Warning]. Which of them are about the version that runs is decided in the domain, never by a plugin.
+      def warnings(said)
+        list = said["warnings"]
+        raise Broken, "answer.warnings must be a list, such as [{\"id\": \"GHSA-…\", \"kind\": \"security\", \"title\": \"…\", \"affected\": [\"< 1.2.3\"]}]" unless list.is_a?(Array) && list.all?(Hash)
+        raise Broken, "answer.warnings holds #{list.size} warnings. Send the newest #{WARNINGS} at most" if list.size > WARNINGS
+        list.each_with_index.map { |entry, index| warning(entry, "answer.warnings[#{index}]") }
+      end
+
+      def warning(entry, place)
+        kind = choice(entry["kind"], "#{place}.kind", %w[security end_of_life])
+        Domain::Warning.new(id: needed(entry["id"], "#{place}.id", 100), kind:, title: needed(entry["title"], "#{place}.title", TITLE),
+          severity: (choice(entry["severity"], "#{place}.severity", Domain::Warning::SEVERITIES.map(&:to_s)) if entry["severity"]),
+          url: link(entry["url"], place), published_at: time(entry["published"], place), package: optional(entry["package"], "#{place}.package", 100),
+          affected: ranges(entry["affected"], "#{place}.affected", needed: true), fixed: ranges(entry["fixed"] || [], "#{place}.fixed"),
+          on: (day(entry["on"], "#{place}.on") if kind == "end_of_life"))
+      end
+
+      def choice(value, place, known)
+        known.include?(value) ? value : raise(Broken, "#{place} must be one of #{known.join(", ")}, not #{sample(value.to_json)}")
+      end
+
+      def needed(value, place, max)
+        text = value.is_a?(String) ? PlainText.line(value, max) : ""
+        text.empty? ? raise(Broken, "#{place} is missing; it must be a text") : text
+      end
+
+      def optional(value, place, max) = (needed(value, place, max) unless value.nil? || value == "")
+
+      # As the project wrote them, never cut: half a range would mean something else. An empty list would read as "not affected".
+      def ranges(list, place, needed: false)
+        raise Broken, "#{place} must be a list of texts, such as [\">= 3.0, < 3.8.2\"]" unless list.is_a?(Array) && list.all?(String)
+        raise Broken, "#{place} is empty. Say which versions are meant, or send [\"unknown\"] when nobody knows" if needed && list.empty?
+        raise Broken, "#{place} holds #{list.size} texts, and #{RANGES} are allowed" if list.size > RANGES
+        list.map do |text|
+          raise Broken, "#{place} holds a text with #{text.length} characters, and #{TITLE} are allowed" if text.length > TITLE
+          PlainText.line(text, TITLE)
+        end
+      end
+
+      def day(text, place)
+        raise Date::Error unless text.is_a?(String) && text.match?(/\A\d{4}-\d\d-\d\d\z/)
+        Date.iso8601(text)
+      rescue Date::Error
+        raise Broken, "#{place} must be the last day, such as \"2029-11-08\", not #{sample(text.to_json)}"
+      end
+
       # An error that the plugin knows about: [the sentence, whether trying again can help]
       def error(said)
         message, again = said["message"], said.fetch("retry", true)
@@ -129,8 +180,8 @@ module Belay
       def strangers(ask, kind, said)
         place = (kind == "answer") ? ask : kind
         found = (said.keys - FIELDS.fetch(place)).map { "#{kind}.#{it}" }
-        return found unless place == "versions" && said["versions"].is_a?(Array)
-        found + said["versions"].grep(Hash).each_with_index.flat_map { |entry, i| (entry.keys - FIELDS["versions[]"]).map { "answer.versions[#{i}].#{it}" } }
+        return found unless FIELDS.key?("#{place}[]") && said[place].is_a?(Array)
+        found + said[place].grep(Hash).each_with_index.flat_map { |entry, i| (entry.keys - FIELDS["#{place}[]"]).map { "answer.#{place}[#{i}].#{it}" } }
       end
 
       def whole?(value)

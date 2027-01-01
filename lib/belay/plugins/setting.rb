@@ -5,11 +5,20 @@ require "uri"
 module Belay
   module Plugins
     # One thing that a plugin wants to know from the owner. Five types are enough, for a form as well as for a clear message.
-    Setting = Data.define(:name, :type, :about, :per, :optional, :default, :choices) do
-      def initialize(name:, type: "text", about: "", per: nil, optional: false, default: nil, choices: []) = super
+    Setting = Data.define(:name, :type, :about, :per, :optional, :default, :choices, :from) do
+      def initialize(name:, type: "text", about: "", per: nil, optional: false, default: nil, choices: [], from: nil) = super
 
       # Belongs to a service in belay.yml, and not to the plugin as a whole.
       def per_service? = per == "service"
+
+      # What the owner wrote about the service already, for a setting with "from"; nil when it is not known.
+      def found_in(service)
+        case from
+        in nil then nil
+        in "github" then service.github
+        in "image" then service.image && Domain::ImageRef.parse(service.image).full_name
+        end
+      end
 
       def required? = !optional && default.nil?
 
@@ -50,6 +59,7 @@ module Belay
     end
 
     Setting::TYPES = %w[text url number yes_no choice].freeze
+    Setting::SOURCES = {"github" => "its repository on GitHub", "image" => "the name of its image"}.freeze
     Setting::YES_NO = {"true" => true, "yes" => true, "false" => false, "no" => false}.freeze
   end
 end

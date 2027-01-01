@@ -85,6 +85,48 @@ RSpec.describe Belay::Plugins::Host do
     expect(host.installed.first.hosts).to eq ["https://git.example.org", "api.example.org"]
   end
 
+  describe "warnings" do
+    let(:hole) { {id: "GHSA-1", kind: "security", title: "Too open", affected: ["< 2.0"]} }
+    let(:settings) { {repo: {per: "service", from: "github", about: "the project"}} }
+
+    # Answers only when the question holds this.
+    def knows(word, **) = add("read ask; case $ask in *'#{word}'*) #{say(answer: {warnings: [hole]})} ;; esac", contract: "0.10", answers: ["warnings"], **)
+
+    def asked(service) = host.warners.first.settings(service)
+
+    it "need no word in belay.yml when the service can fill the settings" do
+      knows('"repo":"team/wiki"', settings:)
+      expect(asked(service(github: "team/wiki"))).to eq({})
+      expect(asked(wiki)).to be_nil
+      expect(host.warners.first.call(service(github: "team/wiki")).map(&:id)).to eq ["GHSA-1"]
+    end
+
+    it "get the full name of an image" do
+      knows('"app":"docker.io/library/postgres"', settings: {app: {per: "service", from: "image", about: "the image"}})
+      expect(host.warnings("tester", service(image: "postgres"), {}).size).to eq 1
+    end
+
+    it "listen to the owner first" do
+      knows('"repo":"team/other"', settings:)
+      expect(asked(service(github: "team/wiki", warnings: {"tester" => nil}))).to be_nil
+      expect(asked(service(warnings: {"tester" => {}}))).to eq({}) # named, so a missing setting is told and not hidden
+      expect(host.warnings("tester", service(github: "team/wiki"), {"repo" => "team/other"}).size).to eq 1
+    end
+
+    it "never make a plugin rest, or the same plugin could not tell versions any more and updates would stop" do
+      add("read ask; case $ask in *'\"ask\":\"versions\"'*) #{say(answer: {versions: [{version: "1.2.0"}]})} ;; *) exit 1 ;; esac", contract: "0.10", answers: %w[versions warnings])
+      7.times { expect { host.warnings("tester", wiki, {}) }.to raise_error Belay::Fail }
+      expect(host.installed.first).to have_attributes(resting: nil, last_error: /ended without an answer/)
+      expect(host.versions("tester", wiki, {}).keys).to eq ["1.2.0"]
+    end
+  end
+
+  it "does not call something missing that the service fills in" do
+    add("", contract: "0.10", answers: ["versions"], settings: {repo: {per: "service", from: "github", about: "x"}, app: {per: "service", from: "image", about: "x"}})
+    expect(host.problems("tester", {}, service: service(github: "team/wiki"))).to be_empty
+    expect(host.problems("tester", {}, service: wiki)).to contain_exactly(/repo is missing/)
+  end
+
   describe "a plugin that fails again and again" do
     before { add("echo '{\"error\": {\"message\": \"the server is down\"}}'", answers: %w[versions check]) }
 

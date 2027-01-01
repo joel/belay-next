@@ -5,7 +5,9 @@ module Belay
     # What a plugin says about itself in plugin.yml: who it is, which questions it answers, and what it may touch. Belay
     # reads it without running anything.
     Manifest = Data.define(:contract, :name, :version, :title, :about, :homepage, :licence, :image, :run, :answers, :events,
-      :settings, :hosts, :secrets) do
+      :settings, :hosts, :secrets, :private) do
+      def initialize(private: false, **) = super
+
       def self.read(folder)
         path = File.join(folder, Manifest::FILE)
         raise Refuse, "there is no #{Manifest::FILE} in #{folder}. A plugin is a folder with that file and a program" unless File.file?(path)
@@ -29,6 +31,9 @@ module Belay
 
       # Pinned to exact content, so that nobody can replace it later.
       def pinned? = !own_image? || image.match?(/(?:\A|@)sha256:\h{64}\z/)
+
+      # What the service itself says for the settings with "from".
+      def found_in(service) = settings.transform_values { it.found_in(service) }.compact
 
       # The settings as the plugin gets them, or Mistakes with everything that is wrong or missing.
       def values(given)

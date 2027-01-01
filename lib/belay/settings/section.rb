@@ -125,6 +125,8 @@ module Belay
         Section.new(value || {}, "#{@place}#{name}.", @problems)
       end
 
+      def without(names) = Section.new(@values.except(*names), @place, @problems)
+
       # A block for every name in this one.
       def sections = @values.keys.to_h { [it, section(it)] }
 
@@ -149,9 +151,11 @@ module Belay
         Secret.new(file: inside.path("file", like: "/srv/other/settings.json"), json: inside.list("json", like: %w[bot token]))
       end
 
-      # {plugin name => what it gets to know}
-      def plugins(name)
-        section(name).named_plugins { |plugin, inside| inside.for_plugin(plugin) }
+      # {plugin name => what it gets to know}; off: whether "off" may stand there instead, which gives nil
+      def plugins(name, off: false)
+        block = section(name)
+        silent = off ? block.values.select { |_, value| YES_NO[value] == false } : {}
+        block.without(silent.keys).named_plugins { |plugin, inside| inside.for_plugin(plugin) }.merge(silent.transform_values { nil })
       end
 
       # The same when this block itself has the names: {plugin name => what the caller makes of its block}

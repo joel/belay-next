@@ -10,6 +10,7 @@ A **plugin** teaches it something new. It is a folder with a description, `plugi
 | `running` | tells which version runs | a router that is only watched |
 | `check` | looks whether a service really works | "there are still 412 pages" |
 | `event` | hears what Belay did | a message in your home automation |
+| `warnings` | knows security holes and last days of versions | the advisories of a project |
 
 Your program runs in a small container that is made for this one question. **It has no network.** When it needs something from the web, it asks Belay, and Belay fetches it, from the places that your `plugin.yml`
 names. It has no files but its own, and it never sees a password. So people can try a plugin without having to trust you with their server. What that does and does not promise is in [security.md](security.md).

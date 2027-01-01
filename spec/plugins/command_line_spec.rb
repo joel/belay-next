@@ -31,6 +31,18 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(belay("add", folder)).to match [0, /already here, and nothing changed/]
   end
 
+  it "says that a plugin for warnings will hear of every service, and that it needs no line" do
+    folder = plugin(contract: "0.10", answers: ["warnings"], settings: {repo: {per: "service", from: "github", about: "the project"}})
+    expect(belay("add", folder, answer: "y\n")).to match [0, /It is told +the name of every service that it can be asked about, and its repository on GitHub\n.*It needs no line in belay\.yml/m]
+    more = plugin(contract: "0.10", version: "0.2.0", answers: ["warnings"], settings: {app: {per: "service", from: "image", about: "the image"}, kind: {per: "service", about: "which"}})
+    expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told: .*the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
+  end
+
+  it "shows warnings, and which ranges it cannot read" do
+    folder = plugin("read ask; echo '{\"answer\": {\"warnings\": [{\"id\": \"A-1\", \"kind\": \"security\", \"severity\": \"high\", \"title\": \"Too open\", \"affected\": [\"< 2.0\", \"some\"]}]}}'", contract: "0.10", answers: ["warnings"])
+    expect(belay("run", folder, "warnings")).to match [0, /understood 1 warning:\n  A-1  high  Too open  about < 2\.0 or some\nIt cannot read 'some'/]
+  end
+
   it "points at what a new version wants more than the old one" do
     belay("add", folder, "--yes")
     more = plugin("", version: "0.2.0", hosts: ["api.example.org", "more.example.org"])
@@ -65,7 +77,7 @@ RSpec.describe Belay::Plugins::CommandLine do
   it "explains a run that did not work" do
     expect(belay("run", folder, "versions")).to match [1, /app is missing \(which one\)/]
     expect(belay("run", folder, "running", "--set", "app=wiki")).to match [1, /does not answer 'running'. It answers: versions/]
-    expect(belay("run", folder, "version", "--set", "app=wiki")).to match [2, /the questions are versions, running, check, event/]
+    expect(belay("run", folder, "version", "--set", "app=wiki")).to match [2, /the questions are versions, running, check, event, warnings/]
     expect(belay("run", plugin("exit 1"), "versions")).to match [1, /No answer: it ended without an answer/]
   end
 

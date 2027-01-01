@@ -22,7 +22,7 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 | Field | |
 | --- | --- |
 | `belay` | the version of the contract that this Belay speaks |
-| `ask` | `versions`, `running`, `check` or `event`; only what your `plugin.yml` lists under `answers` |
+| `ask` | `versions`, `running`, `check`, `event` or `warnings`; only what your `plugin.yml` lists under `answers` |
 | `seconds` | how long the whole talk may take, the start of the container included |
 | `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and an address has no `/` at its end. An optional setting that is not there is missing here |
 | `secrets` | a **stand-in** for each secret that the owner gave; see [below](#secrets) |
@@ -184,8 +184,42 @@ Something happened. It is a fact: your answer changes nothing about it.
 | `drill.passed` | a fire drill on a copy brought everything back |
 | `drill.failed` | a fire drill did not bring everything back; the service will not be updated |
 | `look.failing` | Belay could not find out the versions of a service for a whole day |
+| `warning.found` | a warning is about the version that runs: a security hole, or a last day that is close or over |
 | `updates.halted` | going back failed, so all updates are stopped until the owner looks at it |
 | `updates.resumed` | the owner repaired the service, and its check agrees |
+
+## warnings
+
+What is known about the versions of a service: security holes, and the last day of a version line. Belay asks once a day, and about every service for which it can fill your settings, so
+[`from`](manifest.md#what-it-wants-to-know) saves the owner a line for each.
+
+```json
+{"belay": "0.10", "ask": "warnings", "seconds": 60, "settings": {"repo": "team/wiki"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}}
+```
+```json
+{"answer": {"warnings": [{"id": "GHSA-7q3x-52vw-9f4m", "kind": "security", "severity": "high", "title": "Everybody could read private pages", "url": "https://git.example.org/team/wiki/advisories/7", "published": "2026-12-20T10:00:00Z", "package": "wiki", "affected": [">= 3.0, < 3.8.2"], "fixed": ["3.8.2"]}, {"id": "wiki-3-ends", "kind": "end_of_life", "title": "Wiki 3 gets no more repairs", "affected": [">= 3, < 4"], "on": "2029-11-08"}]}}
+```
+
+| Field | |
+| --- | --- |
+| `id` | **needed.** The same warning keeps its id. The owner hears of an id once, and two entries with the same id count as one |
+| `kind` | **needed.** `security` or `end_of_life` |
+| `title` | **needed.** One sentence for the owner |
+| `affected` | **needed.** A list of ranges, as below. One that fits is enough |
+| `on` | **needed for `end_of_life`**: the last day, such as `"2029-11-08"`. Belay tells the owner when less than 90 days are left |
+| `severity` | `low`, `medium`, `high` or `critical` |
+| `package` | what it is about, when one project has several. It is only shown, so leave out the packages that cannot run on a server |
+| `fixed` | a list of the versions that repair it; only shown |
+| `published`, `url` | as in `versions` |
+
+**Send all that you know, and do not compare yourself.** Belay does that, with the version that runs and with the one that comes next. So it can also say that an update closes two holes.
+
+A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, `"*"` and `"all versions"` work too. For "or", send two ranges.
+Pass on what the project wrote, also when it is odd or empty: for a range that Belay cannot read it says that it cannot tell, and never that all is well.
+
+A warning never shortens a waiting time, and never starts or stops an update. The owner sees it, and decides.
+
+When you cannot find out, answer with an `error`. An empty list means that nothing is known.
 
 ## error
 
@@ -204,6 +238,7 @@ What Belay makes of a failure, whether you said `error`, crashed or were too slo
 | `versions`, `running` | the service shows the error, and keeps what was known |
 | `check` | like `wait`: unknown, and unknown is never good |
 | `event` | tried again later |
+| `warnings` | the newest answer stays, and Belay asks again an hour later. Never counts towards a rest |
 
 After five failures in a row a plugin **rests** for an hour, then for two, up to a day. Checks are an exception: they are always asked.
 
@@ -211,7 +246,7 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 
 | What | Limit |
 | --- | --- |
-| the whole talk | 60 seconds for `versions`, 30 for `running`, 20 for `check`, 30 for `event` |
+| the whole talk | 60 seconds for `versions`, 30 for `running`, 20 for `check`, 30 for `event`, 60 for `warnings` |
 | one request | 30 seconds |
 | requests for one question | 20, redirects included |
 | body of a reply | 10 MB |
@@ -221,6 +256,8 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 | `notes` | 65536 characters |
 | `why` and `message` | 500 characters |
 | `numbers` | 50 |
+| warnings in one answer | 300, with 100 ranges each |
+| `title` | 200 characters |
 
 Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.
 

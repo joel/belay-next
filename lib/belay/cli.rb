@@ -166,7 +166,7 @@ module Belay
 
     def proven?(system, service)
       plugins = system.plugin_host({}) # without the database, because this also runs before the engine ever did
-      troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings) }
+      troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings, service:) }
       raise Fail, troubles.join("; ") if troubles.any?
       system.workshop.candidate(service) unless service.watch?
       say("ok       #{service.id}")

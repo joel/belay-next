@@ -1,0 +1,19 @@
+contract: "0.10"
+name: my-plugin
+version: 0.1.0
+title: My plugin
+about: Finds known security holes in a list that a server has as JSON.
+homepage: https://example.org/my-plugin
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [warnings]
+
+settings:
+  server: { type: url, default: "https://advisories.example.org", about: "the address of the server" }
+  # Filled with the "github" of each service, so nobody has to write it again. "from: image" gives the name of its image.
+  repo: { per: service, from: github, about: "the project, such as team/wiki" }
+
+# Belay fetches for you, and only from here. A fixed name works as well: advisories.example.org
+hosts: ["{server}"]

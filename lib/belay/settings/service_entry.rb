@@ -5,7 +5,7 @@ module Belay
     # One entry under services, turned into a Domain::Service.
     class ServiceEntry
       KNOWN = %w[title about group link why mode wait_days majors major keep dir file update with data ignore check counts
-        commands may_change ready_seconds stable_seconds image tag only github versions running].freeze
+        commands may_change ready_seconds stable_seconds image tag only github versions running warnings].freeze
 
       # wait: days between a release and its installation, unless the service has its own
       def initialize(id, section, wait:)
@@ -134,7 +134,7 @@ module Belay
       def sources
         {
           image: image, tags: tags, github: github, versions: @section.plugins("versions"),
-          running: (running if @section.given?("running"))
+          running: (running if @section.given?("running")), warnings: @section.plugins("warnings", off: true)
         }
       end
 

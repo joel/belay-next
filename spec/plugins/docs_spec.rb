@@ -79,7 +79,7 @@ RSpec.describe "docs/plugins" do
     it "has the real limits and the real version" do
       seconds = contract::SECONDS
       expect(pages["contract"]).to include("version **#{Belay::ReleaseInfo::CONTRACT}**", "| #{contract::FETCHES}, redirects included |", "| #{contract::REPLY / 1024 / 1024} MB |", "| #{contract::LINE / 1024 / 1024} MB |",
-        "| #{contract::LOG / 1024} KB |", "| versions in one answer | #{contract::VERSIONS} |", "| #{contract::NOTES} characters |", "| #{contract::WHY} characters |", "| `numbers` | #{contract::NUMBERS} |", "| #{Belay::Plugins::Wire::SECONDS} seconds |",
+        "| #{contract::LOG / 1024} KB |", "| versions in one answer | #{contract::VERSIONS} |", "| #{contract::NOTES} characters |", "| #{contract::WHY} characters |", "| `numbers` | #{contract::NUMBERS} |", "| #{contract::WARNINGS}, with #{contract::RANGES} ranges each |", "| #{contract::TITLE} characters |", "less than #{Belay::Domain::Warning::SOON} days", "| #{Belay::Plugins::Wire::SECONDS} seconds |",
         "#{seconds["versions"]} seconds for `versions`, #{seconds["running"]} for `running`, #{seconds["check"]} for `check`, #{seconds["event"]} for `event`")
     end
 

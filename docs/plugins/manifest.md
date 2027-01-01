@@ -32,7 +32,7 @@ secrets:
 
 | | |
 | --- | --- |
-| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"` |
+| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"`, or `"0.10"` for `warnings`, `warning.found`, `from` and `private` |
 | `name` | small letters, digits and dashes, 2 to 40 of them. It is the name in `belay.yml` |
 | `version` | three numbers, such as `1.2.0` |
 | `title` | the name for people, up to 60 characters |
@@ -65,7 +65,7 @@ A plugin has up to 200 files with 5 MB together, and no links. `.git` is not cop
 
 ## What it does
 
-**`answers`** lists its questions: `versions`, `running`, `check`, `event`. One program can answer several; look at `ask`.
+**`answers`** lists its questions: `versions`, `running`, `check`, `event`, `warnings`. One program can answer several; look at `ask`.
 
 **`events`** lists the events it wants to hear of, and is only for `event`. The types are in [the contract](contract.md#event). Take only what you need.
 
@@ -78,6 +78,7 @@ A plugin has up to 200 files with 5 MB together, and no links. `.git` is not cop
 | `about` | **needed.** What to write there, in a few words, with an example |
 | `type` | `text` (if you do not say), `url`, `number`, `yes_no`, or `choice` together with `choices` |
 | `per` | `service` when each service has its own. Without it, the setting belongs to the plugin as a whole, and a service can still name another value |
+| `from` | `github` or `image`, for a text with `per: service`. Belay fills it in: with the `github` of the service, such as `team/wiki`, or with the name of its image without the version, such as `docker.io/library/postgres`. What the owner writes counts more |
 | `default` | the value when the owner writes nothing |
 | `optional` | `true` when it may be missing and has no default |
 
@@ -99,7 +100,20 @@ services:
     running: { plugin: { some-router: { room: attic } } }
 ```
 
-A plugin for events needs no line under `services`.
+A plugin for events needs no line under `services`. One for warnings needs none either when `from` or a default fills all its settings. Otherwise, or to have it quiet for one service:
+
+```yaml
+# belay.yml
+services:
+  wiki:
+    warnings: { some-list: { product: wiki } }
+  router:
+    warnings: { some-list: off }
+```
+
+## Only for you
+
+**`private: true`** says that the plugin is not meant for others, for example because it names things of your home. It works as any other, and cannot be published.
 
 ## Where it may go
 

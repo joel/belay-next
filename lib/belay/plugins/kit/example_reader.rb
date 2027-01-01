@@ -10,7 +10,7 @@ module Belay
       class ExampleReader
         KEYS = %w[name ask settings secrets service event moment web expect].freeze
         ANSWER = %w[status headers body json file error].freeze
-        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => []}.freeze
+        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => [], "warnings" => %w[warnings]}.freeze
         REQUEST = %w[method url headers body json].freeze
 
         def initialize(path)

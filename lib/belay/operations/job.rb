@@ -32,7 +32,7 @@ module Belay
 
       def enter(stage) = storage.runs.change(run.id) { it.enter(stage, at: clock.now) }
 
-      def watch(stack, moment: "after") = Watch.new(stack, clock:, log:, checks: Checks.of(service, @ports.plugins, moment:))
+      def watch(stack, moment: "after") = Watch.new(stack, clock:, log:, checks: Checks.of(storage.cares.fetch(service.id).seen(service), @ports.plugins, moment:))
 
       def hop(stack, journal, stage: method(:begin_part)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
 

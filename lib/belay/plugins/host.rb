@@ -23,6 +23,12 @@ module Belay
       # moment: "before" anything is stopped, or "after" a version was started.
       def check(name, service, settings, door:, moment: "after") = ask(name, "check", service:, own: settings, door:, moment:)
 
+      # [Domain::Warning]. settings: what Warner#settings says.
+      def warnings(name, service, settings) = ask(name, "warnings", service:, own: settings)
+
+      # Every plugin that can be asked for warnings, also about services that do not name it.
+      def warners = @registry.entries.select { it.manifest.answers?("warnings") }.map { Warner.new(name: it.name, manifest: it.manifest, common: settings_of(it.name), host: self) }
+
       def tell(name, event) = ask(name, "event", event:)
 
       def subscribers = @registry.entries.select { it.manifest.answers?("event") }.map { Subscriber.new(name: it.name, events: it.manifest.events, host: self) }
@@ -36,10 +42,13 @@ module Belay
 
       def available = @registry.available
 
-      # What is wrong with the settings for a plugin, as sentences, without asking it: for "belay config".
-      def problems(name, settings = {})
+      # What is wrong with the settings for a plugin, as sentences, without asking it: for "belay config". The name of an image
+      # is known only once the service was looked at, so it is not missing here.
+      def problems(name, settings = {}, service: nil)
         entry = @registry.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
-        entry.manifest.values(settings_of(name).merge(settings))
+        service = service.with(image: "known-later") if service && service.image.nil?
+        found = service ? entry.manifest.found_in(service) : {}
+        entry.manifest.values(found.merge(settings_of(name), settings))
         []
       rescue Mistakes => e
         e.list
@@ -55,20 +64,27 @@ module Belay
       def ask(name, question, own: {}, **about)
         entry = @registry.find(name) or raise Refuse, "the plugin #{name} is not installed. Add it with: belay plugin add #{name}"
         rested(entry, question)
-        answer = talk(entry).ask(question, own:, **about)
-        @health.well(entry)
+        found = about[:service] ? entry.manifest.found_in(about[:service]).except(*settings_of(name).keys) : {}
+        answer = talk(entry).ask(question, own: found.merge(own), **about)
+        @health.well(entry) unless aside?(question, entry)
         answer
       rescue Refuse => e
         @health.blocked(entry, e.message) if entry
         # An event waits for an owner who still has to do something. Only the plugin itself can say that it is hopeless.
         raise((question == "event" && !e.is_a?(Contract::GaveUp)) ? Fail : Refuse, named(name, e))
       rescue Contract::Broken => e
-        @health.failed(entry, "it did not keep to the contract: #{e.message}")
+        failed(entry, question, "it did not keep to the contract: #{e.message}")
         raise Fail, "the plugin #{name} did not keep to the contract: #{e.message}"
       rescue Fail => e
-        @health.failed(entry, e.message) unless e.is_a?(Resting)
+        failed(entry, question, e.message) unless e.is_a?(Resting)
         raise Fail, named(name, e)
       end
+
+      # Warnings never count towards a rest. Otherwise a list of warnings that cannot be read would keep the same plugin from
+      # telling the versions, and so stop updates (ADR-0017). Nor do good ones end the count of the failures that matter.
+      def failed(entry, question, error) = (question == "warnings") ? @health.blocked(entry, error) : @health.failed(entry, error)
+
+      def aside?(question, entry) = question == "warnings" && @health.failing?(entry)
 
       def talk(entry)
         unless entry.untouched?

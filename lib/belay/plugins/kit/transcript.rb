@@ -8,7 +8,7 @@ module Belay
       # Shows a conversation while it happens, for somebody who wants to see what their plugin really says and hears.
       class Transcript
         WIDTH = 100
-        SHOWN = 5 # versions; the newest are enough to see whether it works
+        SHOWN = 5 # versions or warnings; the newest are enough to see whether it works
 
         def initialize(out, name)
           @out, @name = out, name
@@ -90,12 +90,21 @@ module Belay
             newest.first(SHOWN).each { |version, note| @out.puts "  #{[version.ljust(12), note.published_at&.strftime("%Y-%m-%d"), note.url, notes(note)].compact.join("  ")}".rstrip }
             @out.puts "  and #{value.size - SHOWN} older ones" if value.size > SHOWN
             @out.puts "It left out #{PlainText.line(@left_out.join(", "), 300)}, because it can only compare one to four numbers." if @left_out.any?
+          in Array then warnings(value)
           in String then @out.puts "Belay understood that #{value} runs."
           in Domain::Verdict
             @out.puts "Belay understood: #{[value.state, value.why].compact.join(", ")}"
             value.numbers.each { |name, number| @out.puts "  #{name.ljust(20)} #{number}" }
           in nil then @out.puts "Delivered."
           end
+        end
+
+        def warnings(list)
+          @out.puts "Belay understood #{list.size} #{(list.size == 1) ? "warning" : "warnings"}:"
+          list.first(SHOWN).each { @out.puts "  #{[it.id, it.severity || it.on, it.title, "about #{it.affected.join(" or ")}"].compact.join("  ")}" }
+          @out.puts "  and #{list.size - SHOWN} more" if list.size > SHOWN
+          unclear = list.flat_map(&:affected).uniq.reject { Domain::VersionRange.new(it).readable? }
+          @out.puts "It cannot read #{PlainText.line(unclear.map { "'#{it}'" }.join(", "), 300)}. For those it says that it cannot tell." if unclear.any?
         end
 
         def notes(note) = note.text.empty? ? nil : "#{note.text.length} characters of notes"
