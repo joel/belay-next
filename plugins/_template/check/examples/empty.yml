@@ -1,0 +1,6 @@
+name: says that it is broken when the list is empty
+ask: check
+web:
+  service:/api/entries: { json: [] }
+expect:
+  state: broken

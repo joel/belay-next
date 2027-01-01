@@ -1,0 +1,24 @@
+contract: "0.9"
+name: my-plugin
+version: 0.1.0
+title: My plugin
+about: Passes on to a server what Belay did.
+homepage: https://example.org/my-plugin
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [event]
+
+# Only these. The whole list is in docs/plugins/contract.md.
+events: [update.installed, update.caught, updates.halted]
+
+settings:
+  server: { type: url, about: "the address that gets the messages" }
+
+# Belay sends for you, and only to here.
+hosts: ["{server}"]
+
+# Your program never sees the real value. It gets a stand-in, and Belay replaces it in the header.
+secrets:
+  token: { about: "the token of the server, with the right to send messages" }

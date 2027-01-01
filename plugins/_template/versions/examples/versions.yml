@@ -1,0 +1,13 @@
+name: finds the versions
+ask: versions
+settings: { server: "https://apps.example.org", app: recipes }
+web:
+  https://apps.example.org/apps/recipes/versions.json:
+    json:
+      versions:
+        - { number: 3.2.0, date: "2027-01-05T08:00:00Z", page: "https://apps.example.org/recipes/3.2.0", changes: Faster search. }
+        - { number: 3.1.4 }
+expect:
+  versions:
+    - { version: 3.2.0, published: "2027-01-05T08:00:00Z", notes: Faster search. }
+    - { version: 3.1.4 }

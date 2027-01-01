@@ -1,0 +1,9 @@
+name: is content when there are entries
+ask: check
+settings: { at_least: 2 }
+web:
+  service:/api/entries:
+    json: [{ title: Soup }, { title: Bread }, { title: Cake }]
+expect:
+  state: ok
+  numbers: { entries: 3 }
