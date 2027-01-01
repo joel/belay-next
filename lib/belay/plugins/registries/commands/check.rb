@@ -27,9 +27,9 @@ module Belay
             raise Refuse, "nobody has signed its list properly, so no Belay would believe it" if signers.empty?
             raise Refuse, "its list is signed by #{signers.join(" and ")}, and not by the key that you expect" if @keys.any? && (signers & @keys).empty?
             list = List.parse(Envelope.open(text, signers).list)
-            tell(list)
+            tell(list, signers)
             lines(Signpost.new(name: list.name, url:, keys: @keys.any? ? signers & @keys : signers, login: @login, host_key: @host_key))
-            (list.odd.any? || list.expired?(Time.now)) ? 1 : 0
+            (list.odd.any? || list.expired?(Time.now) || !name_free?(list, signers)) ? 1 : 0
           end
 
           def place(address)
@@ -46,9 +46,12 @@ module Belay
             Carriers.for("check", Address.new(url:, keys: [], login:, host_key: @host_key), keep: Keep.new(folder), reveal: ->(one) { File.read(one.file).strip }, wire: @desk.wire, command: Command.new)
           end
 
-          def tell(list)
+          def name_free?(list, signers) = Public.name_free?(list.name, signers)
+
+          def tell(list, signers)
             say "#{list.title || list.name}: #{count(list.plugins.size, "plugin")} in #{count(list.plugins.sum { it.versions.size }, "version")}. List #{list.serial}#{", made on #{list.made.strftime("%Y-%m-%d")}" if list.made}."
             say "It is out of date since #{list.expires.strftime("%Y-%m-%d")}: its keeper has to build it again." if list.expired?(Time.now)
+            say "It calls itself #{list.name}, and that name is taken, so no Belay takes its list. Its keeper has to choose another one." unless name_free?(list, signers)
             list.odd.each { say "  ! #{it}" }
           end
 

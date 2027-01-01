@@ -46,6 +46,7 @@ module Belay
           @facts ||= read(FILE).tap do |facts|
             wrong = (facts.keys - KNOWN).map { "#{it} is not known here#{Mistakes.hint(it, KNOWN)}" }
             wrong << "name has small letters, digits and dashes, such as home" unless ManifestReader::NAME.match?(facts["name"].to_s)
+            wrong << "name cannot be #{facts["name"]}: that is the word for #{(facts["name"] == Shelf::DIRECT) ? "plugins from no registry" : "the public registry"}" unless Public.name_free?(facts["name"], Array(facts["key"]))
             wrong << "expires_days must be a whole number of days" if facts["expires_days"] && !(1..3650).cover?(facts["expires_days"])
             wrong << "address must be https://… or git@host:path, and it is what people write at url in belay.yml" unless facts["address"].nil? || Signpost.address?(facts["address"])
             wrong << "public must be true or false" unless [nil, true, false].include?(facts["public"])

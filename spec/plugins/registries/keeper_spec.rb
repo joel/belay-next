@@ -19,6 +19,7 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect(home.run("new", File.join(plugin_room, "other"), "--key", home.key)).to match [1, /a key is never written over/]
       inside = File.join(plugin_room, "inside")
       expect(home.run("new", inside, "--key", File.join(inside, "secret.key"))).to match [1, /must not be inside of the registry/]
+      %w[belay direct].each { expect(home.run("new", File.join(plugin_room, it))).to match [1, /cannot be called #{it}/] }
       expect(home.run("new", File.join(plugin_room, "My Plugins"))).to match [1, /gives the registry its name/]
     end
   end
@@ -91,6 +92,14 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       FileUtils.rm_rf(home.published)
       expect(home.run("build", home.folder, "--key", home.key)).to match [1, /gotify 1\.0\.0: it is private/i]
       expect(File.exist?(index)).to be false
+    end
+
+    it "signs nothing under the name of the public registry, unless the key is its own" do
+      home.take(gotify)
+      facts(name: "belay")
+      expect(home.run("build", home.folder, "--key", home.key)).to match [1, /name cannot be belay/]
+      stub_const("Belay::Plugins::Registries::Public::KEYS", [home.public_key])
+      expect(home.run("build", home.folder, "--key", home.key).first).to eq 0
     end
 
     it "asks for a key, and refuses one that nobody would believe" do
@@ -166,6 +175,12 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect([status, said]).to match [0, /Home: 1 plugin in 1 version.*Compare the key with the one that its keeper tells you in another way/m]
       written = Psych.safe_load(said[/^  registries:.*?(?=\n\n)/m].gsub(/^  /, ""))
       expect(written).to eq("registries" => {"home" => {"url" => home.published, "key" => home.public_key}})
+    end
+
+    it "says that no Belay takes a list with the name of another" do
+      home.publish(gotify)
+      home.forge { it["name"] = "direct" }
+      expect(home.run("check", home.published)).to match [1, /It calls itself direct, and that name is taken/]
     end
 
     it "refuses a list that nobody signed, or somebody else than expected" do

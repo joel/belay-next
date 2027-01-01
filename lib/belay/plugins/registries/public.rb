@@ -19,6 +19,10 @@ module Belay
         # The plugins that came with Belay before there were registries. What was installed from them belongs to this one.
         FORMER = %w[forgejo gotify home-assistant npm numbers].freeze
 
+        # Whether a list that is signed with these keys may call itself so. The button of a website leads to a registry by this name, so
+        # nobody else may take the name of the public one, or the word for "from no registry".
+        def self.name_free?(name, keys) = name.to_s.downcase.then { it != Shelf::DIRECT && (it != NAME || keys.intersect?(KEYS)) }
+
         def self.address = Address.new(url: URL, keys: KEYS)
       end
     end

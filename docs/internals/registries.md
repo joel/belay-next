@@ -22,7 +22,7 @@ The list:
 | Field | |
 | --- | --- |
 | `format` | `1`. Another number: "this registry needs a newer Belay" |
-| `name`, `title`, `about`, `homepage` | of the registry. Shown; the name in `belay.yml` is the one that counts. `homepage` is the address of its website, for people, and not where a Belay reads the list |
+| `name`, `title`, `about`, `homepage` | of the registry. Shown; the name in `belay.yml` is the one that counts. `direct` is no name for a list, and `belay` only for one that a key of the public registry has signed; Belay refuses any other, and so do `new` and `build`. `homepage` is the address of its website, for people, and not where a Belay reads the list |
 | `serial` | a whole number that grows with each signature. A list with a smaller one than Belay has seen is refused, as long as the key that signed the newest one is still trusted. After a change of the key, numbers start again |
 | `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**: the page adds nothing from it, and the command says so and asks. One that is stale already when it is fetched is kept, because it can hold a new stop, and the error says that its keeper has to sign again. A list whose `expires` cannot be read is refused |
 | `plugins[]` | `name`, `source` (where its author keeps it, or null), `publisher` {`name`, `url`}, `readme` (Markdown, up to 32 KB) and `icon` (an SVG of plain shapes, up to 16 KB, or null) of the newest version, `versions[]` with the newest first |
@@ -54,7 +54,7 @@ plugins:
 | | |
 | --- | --- |
 | `url` | `https://` (`http://` only for an address at home), `git@host:path`, `ssh://git@host:port/path`, or a folder. A login in the address is refused |
-| `key` | one, or a list |
+| `key` | one, or a list. One key for each registry: a signature says who signed, and not for which registry, so with a shared key whoever serves one could serve the list of the other. Belay refuses a `belay.yml` in which two registries, or one and the public one, share a key |
 | `login` | a file: for `https` the value of the header `Authorization`, such as `Bearer …`; for git, and needed there, the private half of a deploy key |
 | `host_key` | git only, and needed there: what the server must show |
 | `page` | `false`: only the command adds plugins from here |
@@ -162,7 +162,7 @@ What the page may ask for, in the form of [api.md](api.md). The engine checks ev
 The rules beyond ADR-0016: only the newest version that is not stopped is offered, never an older one than the one that is here; a plugin whose files were changed is not replaced; one plugin at a time; and no update of a plugin while a service is
 being updated, whose check may need it. "More rights" is about the rights and not about their words: another question, event, host, default of an address, place of a secret, or a source (`from`) or a secret that goes along with one more question than before.
 
-**The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`. The session cookie stays `SameSite=Strict`: for a visit that comes from
+**The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`, and says there under which name the visitor came. It never looks for `belay` or `direct` in this way. The session cookie stays `SameSite=Strict`: for a visit that comes from
 another site and brings no cookie, the page answers once with a small page that loads the same address again, so that the cookie comes along.
 
 ## Events

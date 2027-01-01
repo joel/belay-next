@@ -222,13 +222,24 @@ RSpec.describe "the pages" do
       next answer unless action == :market
       answer.merge(registries: answer[:registries].map { (it[:name] == "team") ? it.merge(listed_as: "our-plugins") : it } + @others.to_a)
     end
-    expect(browser.get("/plugins/our-plugins/issue-tracker")["location"]).to eq "/plugins/team/issue-tracker"
+    expect(browser.get("/plugins/our-plugins/issue-tracker")["location"]).to eq "/plugins/team/issue-tracker?as=our-plugins"
     expect(browser.follow.status).to eq 200
+    expect(browser.text).to include "The link that led here named the registry our-plugins. That is how this one calls itself; your belay.yml calls it team."
+    ["", "?as=team", "?as=somebody-else"].each { |words| expect(browser.get("/plugins/team/issue-tracker#{words}").body).not_to include "came-as" }
     expect(browser.get("/plugins/nobodys/issue-tracker").status).to eq 404
     @others = [{name: "other", listed_as: "our-plugins"}]
     expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # nobody can tell which one is meant
     @others = [{name: "our-plugins", listed_as: "x"}]
     expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # belay.yml comes first
+  end
+
+  it "leads nobody from the website of the public registry to another one that took its name" do
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      next answer unless action == :market
+      answer.merge(registries: answer[:registries].reject { it[:name] == "belay" }.map { it.merge(listed_as: "belay") })
+    end
+    expect(browser.get("/plugins/belay/issue-tracker").status).to eq 404
   end
 
   it "keeps the picture of a stranger in a place where nothing can run" do
