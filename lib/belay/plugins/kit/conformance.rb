@@ -26,7 +26,7 @@ module Belay
           tried = examples
           worked = tried.select { |example, outcome| outcome.answer? && Judge.new(example).unexpected(outcome).empty? }
           only_errors(tried.map(&:first)).each { note(it) }
-          worked.uniq { |example, _| example.ask }.each { |example, good| bad_day(example, good) }
+          worked.group_by { |example, _| example.ask }.each_value { bad_day(manifest, it) }
           @checks
         end
 
@@ -65,10 +65,17 @@ module Belay
           asks.map { Check.new(group: BAD_DAY, name: "#{it}: could be tried", advice: "All examples for '#{it}' expect an error. Add one that expects an answer; the tests for a bad day are made from it") }
         end
 
-        def bad_day(example, good)
+        # worked: [[example, outcome]] of one question. A bad web needs an example that asks somebody; the first may not.
+        def bad_day(manifest, worked)
+          example, good = worked.find { |_, outcome| outcome.requests.any? } || worked.first
+          note(never_asked(example.ask)) if good.requests.empty? && manifest.hosts.any?
           at_once(attempts(example, good)) { @trial.call(it.example, **it.options) }.each do |attempt, outcome|
             note(Check.new(group: BAD_DAY, name: "#{example.ask}: #{attempt.name}", advice: attempt.judgement.call(outcome), seconds: outcome.seconds))
           end
+        end
+
+        def never_asked(ask)
+          Check.new(group: BAD_DAY, name: "#{ask}: a bad web could be tried", advice: "plugin.yml names hosts, and no example for '#{ask}' that works asks anybody, so nobody knows what happens when the web fails. Add an example in which the plugin fetches")
         end
 
         def attempts(example, good)
