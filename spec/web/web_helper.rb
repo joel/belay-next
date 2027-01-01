@@ -26,7 +26,7 @@ class Browser
 
   # Presses the button of the form that leads to this address, with everything the form holds.
   def press(action, **more)
-    form = last.body[%r{<form[^>]*action="#{Regexp.escape(action)}".*?</form>}m] or raise "no form for #{action}"
+    form = last.body[%r{<form[^>]*action="#{Regexp.escape(action)}(?:#[^"]*)?".*?</form>}m] or raise "no form for #{action}"
     fields = form.scan(/<input type="hidden" name="([^"]*)" value="([^"]*)"/).to_h
     post(action, fields.merge(more.transform_keys(&:to_s)))
   end

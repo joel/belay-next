@@ -7,11 +7,7 @@ module Belay
     module Views
       # The frame around every page, and the few pieces that several pages use.
       class Page < Phlex::HTML
-        # What a plugin can be asked.
-        ANSWERS = {
-          "versions" => "Finds versions", "running" => "Tells which version runs", "check" => "Checks that a service works",
-          "event" => "Hears what happens", "warnings" => "Knows security holes and last days"
-        }.freeze
+        include Pieces
 
         def initialize(frame:)
           @frame = frame
@@ -127,48 +123,7 @@ module Belay
           end
         end
 
-        # --- pieces
-
-        # A button that does something. It is a form, so it works without a script.
-        def press(path, label, kind: nil, fields: {}, **)
-          form(method: "post", action: path) do
-            fields.each { |name, value| input(type: "hidden", name:, value:) unless value.nil? }
-            button(class: ["button", kind], **) { label }
-          end
-        end
-
-        def go(path, label, kind: nil, **) = a(href: path, class: ["button", kind], **) { label }
-
-        def service_path(service, deed = nil)
-          id = service.is_a?(Hash) ? service[:id] : service
-          ["/services/#{Rack::Utils.escape_path(id)}", deed].compact.join("/")
-        end
-
-        def plugin_path(plugin) = "/plugins/#{Rack::Utils.escape_path(plugin[:registry])}/#{Rack::Utils.escape_path(plugin[:name])}"
-
-        # What a plugin may do, the same on every page.
-        def rights(plugin)
-          fact("What it does") { lines(plugin[:answers].map { ANSWERS.fetch(it, it) }) }
-          fact("May talk to") { plugin[:hosts].any? ? lines(plugin[:hosts]) : plain("Nobody outside") }
-          fact("Secrets") { plain plugin[:secrets].any? ? "#{Words.list(plugin[:secrets])}, which only Belay sees" : "None" }
-        end
-
-        # An address from a stranger, if it is one that a page may show.
-        def more_about(address, text = "Read more")
-          home = Markdown.link(address) or return
-          p { a(href: home, rel: "noopener noreferrer", target: "_blank") { text } }
-        end
-
-        def time_of(moment, text) = time(datetime: moment) { text }
-
-        def fact(term, &)
-          div do
-            dt { term }
-            dd(&)
-          end
-        end
-
-        def lines(texts) = texts.each { |text| span(class: "line-of-text") { text } }
+        # --- pieces that need the words of the page
 
         # One thing that happened: when, its shape, and a sentence that leads to the report.
         def past(run)

@@ -59,7 +59,7 @@ RSpec.describe "a plugin from a registry" do
     browser.post("/login", {"password" => "a horse in the attic"})
     expect(browser.get("/plugins").body).to include %(href="/plugins/home/gotify")
     browser.get("/plugins/home/gotify")
-    expect(browser.text).to include("What it may do", "push.example.org", "update.installed", "Your password for this page")
+    expect(browser.text).to include("Your Belay tells it The new version runs and passed every check", "push.example.org", "Only you see this", "Your password for this page")
     browser.press("/plugins/home/gotify/add", password: "a guess")
     expect([browser.last.status, here]).to eq [403, nil]
     expect(browser.text).to include "That password is not right. Nothing was added."
@@ -83,6 +83,27 @@ RSpec.describe "a plugin from a registry" do
     expect(browser.text).to include "Too many wrong tries"
     expect(browser.post("/logout").status).to eq 303
     expect(browser.post("/login", {"password" => "a horse in the attic"}).status).to eq 429
+  end
+
+  describe "what the page is told about belay.yml" do
+    before do
+      home.publish(plugin("read ask; echo '{\"answer\": {\"versions\": []}}'", name: "shelf-list", title: "Shelf list", version: "1.0.0", answers: ["versions"]))
+      known.refresh(older_than: 0)
+    end
+
+    it "says that nothing names the plugin yet, and why it is not started" do
+      expect(offered("shelf-list")).to include(written: false, lines: /shelf-list:\n +from: home/)
+      press("shelf-list")
+      expect(offered("shelf-list")).to include(installed: "1.0.0", written: false)
+      expect(engine.call(:plugins)[:installed].first[:kept_out]).to match(/means shelf-list from belay, and the one that is here is from home/)
+    end
+
+    it "is content as soon as belay.yml names it with its registry" do
+      blocks["shelf-list"] = written(from: "home")
+      press("shelf-list")
+      expect(offered("shelf-list")).to include(installed: "1.0.0", written: true)
+      expect(engine.call(:plugins)[:installed].first[:kept_out]).to be_nil
+    end
   end
 
   it "is updated on the page while it wants nothing more, and by the command when it does" do

@@ -22,7 +22,7 @@ The page: what the owner sees and presses. It is a process of its own that asks 
 - `Server`: Puma. `App`: every address, and what stands behind it. `Contact`: the client, reduced to the three answers above. `Settings`: the environment.
 - `Guard`: the headers of every answer, and no change from another site. `Visit`: one request. `Reply`: a page, or the way to one. `Assets`: [files](assets/README.md).
 - `Door`: the password, sessions, setup code. `Brake`: slows down guessing. `Entrance`: the forms for these.
-- `Story` and `Words`: facts to sentences, times and numbers. `Rope` and `Progress`: facts to the shape of the line. `Markdown`: release notes to plain data.
+- `Story`, `PluginStory` and `Words`: facts to sentences, times and numbers. `Search`, `Purposes` and `Reviews`: what somebody looks for among the plugins, and the words that the website of a registry shares. `Rope` and `Progress`: facts to the shape of the line. `Markdown`: release notes to plain data.
 - `Frame` and [`views/`](views/README.md): the HTML.
 
 ## Decisions
