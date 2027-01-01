@@ -105,6 +105,13 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(tested.select(&:wrong?).map(&:advice)).to match [[/docker pull belay, or name a local one in BELAY_PLUGIN_IMAGE/]]
   end
 
+  it "says in a checkout how to build the image of Belay itself" do
+    how = ->(image, own: false, root: Belay::ROOT) { Belay::Plugins::Sandbox.how_to_get(image, own:, root:) }
+    expect(how.call("belay:dev")).to eq "Build it with: docker build -t belay:dev #{Shellwords.escape(Belay::ROOT)}"
+    expect(how.call("belay:dev", root: plugin_room)).to start_with "Fetch it with: docker pull belay:dev, or name"
+    expect(how.call("python:3", own: true)).to eq "Fetch it with: docker pull python:3"
+  end
+
   describe "a check" do
     yaml = "ask: check\nweb: { service:/ok: { body: yes } }\nexpect: { state: ok }"
 

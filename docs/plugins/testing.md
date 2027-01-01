@@ -9,7 +9,8 @@ status 0 when nothing is wrong, so it fits into any CI. `✓` is fine, `✗` mus
 
 ## The image
 
-`image: belay` means the image of the Belay that you use. If it is not here, `belay plugin test` says so. Fetch it as it says, or build it from a copy of the repository and name it:
+`image: belay` means the image of the Belay that you use. If it is not here, `belay plugin test` says so and how to get it. In a copy of the repository, build it once. `plugins/_dev/belay` looks for it under this
+name; for any other `belay`, name it as well:
 
 ```sh
 docker build -t belay:dev .

@@ -36,8 +36,7 @@ Docker, and the command `belay`.
 git clone https://github.com/joel/belay-next
 cd belay-next
 bundle install
-docker build -t belay:dev .                  # the image in which plugins run: Ruby, sh and jq
-export BELAY_PLUGIN_IMAGE=belay:dev
+docker build -t belay:dev .                  # the image in which plugins run. Without it, nothing starts
 alias belay="$PWD/plugins/_dev/belay"        # knows "belay plugin ..." and nothing else
 ```
 
