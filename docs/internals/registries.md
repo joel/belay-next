@@ -75,7 +75,7 @@ Compatibility: a block without `from` also counts for a plugin from a folder or 
 
 `STATE/registries/NAME.json`: the newest good `index.json`, as it came. `STATE/registries/NAME.git`: the newest commit, for git. `STATE/registries/registries.lock`: JSON with the highest serial for each registry, when it was fetched,
 when it was tried, and the last error. It is a folder beside `STATE/plugins/` and not in it, because a plugin can be called `registries`. The signature of what is kept is checked again whenever it is read. The copy that travels with a
-release (`share/registry/`) is where `belay` starts. It can be stale like every list, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
+release (`share/registry/`) is where `belay` starts. It can be stale like every list, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`). Take a fresh one for every release: a server without internet loses the button on the page when the copy expires.
 
 The engine and a command typed by root can write at the same time. So both lock the folder first (`SharedFolder`), look again, write, and give what root wrote to the owner of the folder.
 
@@ -159,7 +159,7 @@ What the page may ask for, in the form of [api.md](api.md). The engine checks ev
 | `add_plugin` | `registry` (the name in `belay.yml` and nothing else), `name`, `version`, `digest`. Adds or updates, within the rules |
 | `look_for_plugins` | fetches the lists |
 
-The rules beyond ADR-0016: only the newest version that is not stopped is offered, never an older one than the one that is here; a plugin whose files were changed is not replaced; one plugin at a time; and no update of a plugin while a service is
+The rules beyond ADR-0016: "settings in `belay.yml`" means the block `plugins:` at the top, and not what stands at a service; only the newest version that is not stopped is offered, never an older one than the one that is here; a plugin whose files were changed is not replaced; one plugin at a time; and no update of a plugin while a service is
 being updated, whose check may need it. "More rights" is about the rights and not about their words: another question, event, host, default of an address, place of a secret, or a source (`from`) or a secret that goes along with one more question than before.
 
 **The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`, and says there under which name the visitor came. It never looks for `belay` or `direct` in this way. The session cookie stays `SameSite=Strict`: for a visit that comes from

@@ -9,8 +9,8 @@ module Belay
         REPOSITORY = "https://github.com/joel/belay-plugins" # where somebody proposes a plugin
         URL = "https://joel.github.io/belay-plugins/"
 
-        # The first one signs, in the registry's own workflow. The second one lies offline, for the day on which the first is lost
-        # or stolen; see docs/keeping.md there.
+        # The first one signs, in the registry's own workflow. The owner keeps the second one away from GitHub, for the day on which the
+        # first is lost or stolen; see docs/keeping.md there.
         KEYS = ["ed25519:EH7TmCxOikgQTEy6mIfPWFLQHZZYAI/fnnr+mebe8oI=", "ed25519:jSnbOAsb1DeRvQGazwrkXq3NmR7dXIpNSBMGEeFv2Uk="].freeze
 
         # The copy that travels with each release; see ADR-0018.

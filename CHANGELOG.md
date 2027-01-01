@@ -2,6 +2,15 @@
 
 For the people who run Belay. The newest version is at the top.
 
+## 1.1.1
+
+From 1.0.2, read the first lines of 1.1.0 below as well.
+
+- **Belay understands more of what projects write about the versions that a hole is in**: `2.9.0b12`, `1.0 to 2.0`, `-lts`, and ranges that hold only previews. Where a range stays unclear, the repaired versions decide: whoever runs one as new as all of them is not meant.
+  For nine projects, in the versions that one real server runs, 56 warnings stood under "where Belay cannot tell", and now there are 5. Add `github-advisories` 0.1.2 as well: `belay plugin update github-advisories`.
+- `belay plugin search` and `publish` work on a computer where there is no Belay, without advice about a folder that is not there. They keep the lists in `~/.cache/belay`. This was in 1.1.0 already, and not in its notes.
+- The copy of the public registry that travels with Belay holds the plugin `vikunja-tasks`: a task on your list when an update needs you.
+
 ## 1.1.0
 
 Plugins for everybody, and warnings about what you run.

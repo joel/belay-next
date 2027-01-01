@@ -271,33 +271,36 @@ What is known about the versions of a service: security holes, and the last day 
 | `on` | **needed for `end_of_life`**: the last day, such as `"2029-11-08"`. Belay tells the owner when less than 90 days are left |
 | `severity` | `low`, `medium`, `high` or `critical` |
 | `package` | what it is about, when one project has several. It is only shown, so leave out the packages that cannot run on a server |
-| `fixed` | a list of the versions that repair it; only shown |
+| `fixed` | a list of the versions that repair it, such as `["3.7.9", "3.8.2"]`. It is shown, and it helps where a range is not clear, as below. Leave it out when a part of what you warn about has no repair yet |
 | `published`, `url` | as in `versions` |
 
 **Send all that you know, and do not compare yourself.** Belay does that, with the version that runs and with the one that comes next. So it can also say that an update closes two holes.
 
 ### Ranges
 
-A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma or a space for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, `"*"` and `"all versions"` work too. For "or", send two ranges:
+A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma or a space for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, with `to` or `through` as well, `"*"` and `"all versions"` work too. For "or", send two ranges:
 one that fits is enough.
 
-A version may end in `alpha`, `beta`, `rc`, `pre`, `preview` or `dev`, with or without a number, such as `"< 2.0.0-rc1"`. Belay takes it as just before `2.0.0`: `<= 2.0.0-rc1` means `< 2.0.0`, and `> 2.0.0-rc1`
-means `>= 2.0.0`.
+A version may end in `alpha`, `beta`, `rc`, `pre`, `preview`, `dev` or `ea`, with or without a number, such as `"< 2.0.0-rc1"`, or as Python writes it, `2.0.0b1`. Belay takes it as just before `2.0.0`: `<= 2.0.0-rc1` means
+`< 2.0.0`, and `> 2.0.0-rc1` means `>= 2.0.0`. `>= 2.0.0-rc1, <= 2.0.0-rc3` is about no finished version, so about nobody's. The endings `-stable` and `-lts` change nothing.
 
 **For every other text Belay cannot tell** whether a version is meant. It never reads it as "no". For example:
 
 | Text | Why |
 | --- | --- |
-| `"1.2.3"` | a version without a sign: only that one, or up to it, or from it? |
+| `"1.2.3"` | a version without a sign is that one for certain. But is it also up to it, or from it? |
 | `"= 1.0-rc1"` | nobody runs a version before its release, and "only that one" cannot mean the release |
-| `"< 1.0-ea.1"`, `"<= 1.2.3-ls12"`, `"< 1.2.3-1"` | another ending than those above could mean anything |
+| `"<= 1.2.3-ls12"`, `"< 1.2.3-1"`, `"< 1.2.3+build7"` | another ending than those above could mean anything |
 | `"< 2.0 \|\| >= 3.0"` | "or" is two ranges |
 | `"≤ 1.2.3"`, `"=< 1.2"`, `"~> 1.2"`, `"^1.2"`, `"!= 1.0"`, `"1.x"`, `"[1.0,2.0)"` | signs and forms that Belay does not know |
-| `"before 1.2"`, `"1.0 through 2.0"`, `"< 2.0 and >= 1.0"` | words |
+| `"before 1.2"`, `"from 1.0 to 2.0"`, `"1.2 and older"` | words |
 | `">= 1.0, >= 2.0"`, `"<= 2.11, <= 3.6"` | two lower or two upper ends: whoever wrote it probably meant "or" |
 | `">= 3, < 2"` | no version fits |
 | `"= 1.0, < 2.0"` | `=` stands alone |
 | `"< 1.2.3.4.5"` | a version has one to four numbers |
+
+**What repairs it can decide.** When no range fits for certain and one is not clear, and the version that runs is as new as *every* version in `fixed`, the warning is not about it. `"3.8.2"`, `">= 3.8.2"` and `"3.8.2 and newer"` count; with any
+other text in `fixed`, Belay still cannot tell.
 
 **Send what the project wrote**, also when it is odd. When it gave no range at all, send `["unknown"]`; an empty list in `affected` is refused, because it would read as "no version". A warning where Belay cannot tell stands
 on the page of the service, and the owner gets **no message** about it. So a range that you can rewrite without changing its meaning is worth it.
