@@ -13,14 +13,15 @@ module Belay
         }
       end
 
-      def plugin(registry, name)
+      # asked: whether a service in belay.yml asks a plugin with this name
+      def plugin(registry, name, asked: false)
         offer = @market.offer(registry, name)
         before, manifest, possible = @market.installed(offer.listing.name), offer.manifest, @market.possible(offer)
         summary(offer, before).merge(
           homepage: manifest&.homepage, licence: manifest&.licence, source: offer.listing.source, readme: offer.listing.readme, digest: offer.release.digest,
-          events: manifest&.events || [], hosts: manifest ? Plugins::Permissions.new(manifest).hosts : [], secrets: manifest&.secrets&.keys || [],
+          events: manifest&.events || [], secrets: manifest&.secrets&.keys || [],
           told: manifest ? Plugins::Permissions.new(manifest).told : [], more: more(manifest, before), versions: versions(offer),
-          lines: manifest && Plugins::LinesToCopy.new(manifest, from: offer.registry.name).to_s.then { it unless it.empty? }, **possible.to_h
+          written: @market.written?(offer, asked:), lines: manifest && Plugins::LinesToCopy.new(manifest, from: offer.registry.name).to_s.then { it unless it.empty? }, **possible.to_h
         )
       end
 
@@ -50,7 +51,7 @@ module Belay
         listing, release, manifest = offer.listing, offer.release, offer.manifest
         {
           registry: offer.registry.name, name: listing.name, title: manifest&.title || listing.name, about: manifest&.about, answers: manifest&.answers || [],
-          publisher: listing.publisher&.to_h, review: release.review, version: release.version, icon: listing.icon, stopped: stopped(@market.registries.stop(offer)),
+          hosts: manifest ? Plugins::Permissions.new(manifest).hosts : [], publisher: listing.publisher&.to_h, review: release.review, version: release.version, icon: listing.icon, stopped: stopped(@market.registries.stop(offer)),
           problem: release.problem, installed: (before.manifest.version if before && before.registry == offer.registry.name)
         }
       end

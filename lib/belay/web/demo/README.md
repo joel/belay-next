@@ -9,14 +9,17 @@ An engine with an invented world, for `belay demo`, for the pictures in the docu
 | Scene | Shows |
 | --- | --- |
 | `:everyday` | services in every state. The update of Tasks works, the one of Photos is caught, the one of Music fails on the copy |
-| `:calm` | nothing to do |
+| `:calm` | nothing to do, also not for a plugin |
 | `:halted` | going back has failed once, and the owner is needed |
 | `:empty` | the first minute after the installation |
 | `:many` | sixty services, some with long names |
 
+Of the plugins, in every scene but `:calm` and `:empty`: Forgejo releases has a newer version that wants more, Fresh backups one that does not, and Issue tracker was withdrawn. Chat room needs the command, `json-versions` a newer Belay, and Hallway
+display never arrives.
+
 ## Who does what
 
-`World`: the services, their past and the plugins of a scene. `Fair`: the registries and what they offer. `Resident`: one service. `Offer`: what could be installed. `Journey`: one run.
+`World`: the services and their past. `Fair`: the registries, and the plugins that are here. `Goods`: the twelve plugins that the registries offer. `Resident`: one service. `Offer`: what could be installed. `Journey`: one run.
 
 ## Decisions
 

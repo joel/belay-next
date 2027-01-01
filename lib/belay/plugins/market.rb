@@ -34,6 +34,9 @@ module Belay
 
       def installed(name) = @shelf.find(name)
 
+      # asked: whether a service in belay.yml asks this plugin
+      def written?(offer, asked:) = @clearance.written?(offer.listing.name, offer.registry.name, asked:)
+
       # [[entry, a newer Offer or nil, a Stop or nil]] of every installed plugin.
       def news = @shelf.entries.map { news_of(it) }
 

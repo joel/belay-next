@@ -36,7 +36,7 @@ module Belay
 
       def installed
         @shelf.entries.map do |entry|
-          Installed.new(entry:, approved: entry.untouched?, hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
+          Installed.new(entry:, approved: entry.untouched?, kept_out: @clearance.obstacle(entry), hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
             resting: @health.resting(entry), last_error: @health.last_error(entry), last_used_at: @health.last_used_at(entry))
         end
       end
@@ -91,9 +91,7 @@ module Belay
       def aside?(question, entry) = question == "warnings" && @health.failing?(entry)
 
       def talk(entry)
-        unless entry.untouched?
-          raise Refuse, "the files of the plugin #{entry.name} are not the ones you approved. Look at them, and add it again: belay plugin add #{entry.source}"
-        end
+        raise Refuse, @clearance.changed(entry) unless entry.untouched?
         secrets = (@given[entry.name]&.secrets || {}).transform_values { @reveal.call(it) }
         Talk.new(entry.manifest, entry.folder, sandbox: @sandbox, wire: @wire, settings: settings_of(entry.name), secrets:)
       end
