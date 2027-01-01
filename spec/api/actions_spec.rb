@@ -53,6 +53,14 @@ RSpec.describe Belay::API::Actions do
     knows("photos", "3.1.0", release("3.2.0", seen: 1), adopted_at: nil)
     knows("dns", "0.9.0", release("0.9.1"))
     knows("music", "5.0.0", release("6.0.0"))
+    hears("wiki", warning(id: "A", severity: :low, affected: ["< 1.2"], url: "https://example.org/a"), warning(id: "B", severity: :high, affected: ["< 1.1.5"], fixed: ["1.1.5"]),
+      warning(id: "C", affected: [">= 1.0"]), warning(id: "D", affected: ["some"]), warning(id: "E", affected: ["< 1.0"]),
+      warning(id: "end", kind: :end_of_life, affected: ["< 2.0"], on: Date.new(2027, 2, 1)))
+  end
+
+  def hears(id, *list, plugin: "some-list")
+    storage.warnings.wait(id, plugin, about: "", till: clock.now)
+    storage.warnings.save(id, plugin, list, version: "1.1.0", due_at: clock.now)
   end
 
   it_behaves_like "the API"
@@ -79,6 +87,19 @@ RSpec.describe Belay::API::Actions do
 
   it "says for each service where it stands" do
     expect(known.keys.to_h { [it, status(it)] }).to eq("wiki" => "planned", "photos" => "new", "dns" => "watched", "music" => "waiting", "mail" => "unknown")
+  end
+
+  it "says what is known about the running version, and what the coming one closes" do
+    page = api.call(:service, service: "wiki")
+    expect(page[:next][:version]).to eq "1.2.0"
+    expect(page[:concerns]).to eq(security: 3, ends: "2027-02-01", closes: 2)
+    expect(page[:warnings].map { [it[:id], it[:sure], it[:closed]] }).to eq [["B", true, true], ["A", true, true], ["C", true, false], ["end", true, false], ["D", false, false]]
+    expect(page[:warnings].first).to include(severity: "high", fixed: ["1.1.5"], plugin: "some-list")
+  end
+
+  it "counts a hole once that two plugins know" do
+    hears("wiki", warning(id: "A", affected: ["< 1.2"]), plugin: "another-list")
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 3, closes: 2)
   end
 
   it "updates exactly what the owner saw" do

@@ -22,6 +22,9 @@ module Belay
         @database.rows("SELECT plugin, body FROM warnings WHERE service_id = ? ORDER BY plugin", service_id).to_h { |plugin, body| [plugin, read(body)] }
       end
 
+      # The ids of the services that this plugin said something about.
+      def services_of(plugin) = @database.rows("SELECT service_id FROM warnings WHERE plugin = ? AND body IS NOT NULL", plugin).flatten
+
       # Keeps the answer that is there.
       def wait(service_id, plugin, about:, till:)
         @database.change(<<~SQL, service_id, plugin, till.iso8601, about)

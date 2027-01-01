@@ -11,7 +11,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 | Action | Arguments | Answer |
 | --- | --- | --- |
 | `overview` | | `box`, `belay`, `now`, `pulse`, `checked_at`, `checking`, `paused`, `quiet`, `halted`, `schedule`, `reader`, `running` (a run or null), `queue` (runs), `services`, `history` (40 runs) |
-| `service` | `service` | a service, plus `notes`, `back`, `safety`, `steps`, `history` |
+| `service` | `service` | a service, plus `notes`, `warnings`, `back`, `safety`, `steps`, `history` |
 | `run` | `run`, `after` | a run, plus `lines`: `[[number, time, text]]` after that number |
 | `plugins` | | `installed`, `available`, `messengers` |
 | `events` | `after` | `events`, newest last |
@@ -32,6 +32,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
     "newest": "3.0.1", "later": ["4.0.2"], "approval": "5f0c9a7e21d8",
     "opinion": { "decision": "go", "summary": "…", "changes": ["…"], "steps": ["SMTP_HOST renamed to MAIL_HOST"], "read_at": "…" }
   },
+  "concerns": { "security": 3, "ends": "2027-02-01", "closes": 2 },
   "last": { "…": "a run" },
   "can": ["update", "skip", "pause", "go_back"]
 }
@@ -42,10 +43,15 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 
 `can`: `adopt`, `drill`, `update`, `skip`, `unskip`, `pause`, `resume`, `go_back`. A page shows exactly these buttons.
 
+`concerns` is what plugins know about the running version: how many security holes, the nearest last day that is less than 90 days away or over (or null), and how many of the holes `next` closes.
+It never changes `next`, `status` or `can` ([ADR-0017](../decisions/0017-warnings-tell-and-never-hurry.md)).
+
 `blocked` is one of the reasons in `Domain::Plan`, and `because` a sentence when there is more to say. `approval` stands for exactly what is on offer: these images and these steps.
 `update` must send back the one that the owner saw.
 
-**More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first · `back` `{run, version, from, at, data, files_changed}` or null ·
+**More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first ·
+`warnings` `[{id, kind, severity, title, url, published_at, package, fixed, on, plugin, sure, closed}]`, the worst first; `sure` is false when Belay cannot tell whether the running version is meant, `closed` when the next one is no longer concerned ·
+`back` `{run, version, from, at, data, files_changed}` or null ·
 `safety` `{data, check, counts, with, updates, plugins, wait_days, backups, keep, drilled_at}` · `steps` `["in words"]`
 
 **A run**
@@ -77,7 +83,7 @@ plugins that come with Belay and can be added on the server. `messengers` `[{nam
 | `last`, and the runs in `history` and `queue` | a run, as above, without `lines` |
 | `safety` | `data`, `counts`, `with`, `updates`, `plugins`: lists of text · `check`: what has to be true, in words, or null · `wait_days`, `backups`, `keep`: numbers · `drilled_at`: a time or null |
 | `events` | `[{seq, id, type, subject, at, data}]` |
-| a plugin | `answers`: `versions`, `running`, `check`, `event` · `events`, `hosts`, `secrets`, `used_by` (ids of services): lists of text · `resting`: the time until which it rests, or null · `last_error`: text or null |
+| a plugin | `answers`: `versions`, `running`, `check`, `event`, `warnings` · `events`, `hosts`, `secrets`, `used_by` (ids of services): lists of text · `resting`: the time until which it rests, or null · `last_error`: text or null |
 
 ## Acting
 

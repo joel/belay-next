@@ -50,6 +50,17 @@ RSpec.describe Belay::Web::Demo do
     expect(demo.call(:service, service: "tasks")).to include(version: "2.9.2", status: "current")
   end
 
+  it "closes security holes with an update, and has them again after going back" do
+    known = -> { demo.call(:service, service: "tasks")[:concerns] }
+    expect(known.call).to include(security: 2, closes: 2)
+    update("tasks")
+    clock.turn(70)
+    expect(known.call).to include(security: 0, closes: 0)
+    demo.call(:go_back, service: "tasks", run: demo.call(:service, service: "tasks")[:back][:run])
+    clock.turn(70)
+    expect(known.call).to include(security: 2, closes: 0)
+  end
+
   it "catches the update of Photos" do
     run = update("photos")[:run]
     clock.turn(90)
