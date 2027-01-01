@@ -31,7 +31,7 @@ Every failure scenario of the first generation as a black-box test, proven again
 
 #### Next action
 
-Branch `work/acceptance`: written by a subagent; then merge into `next`.
+Branch `work/acceptance`: the suite is being proven against 0.1.2 and run against the new engine. Repair what it finds in `next`.
 
 ### BELAY-0003 — Installation and delivery
 
@@ -44,7 +44,7 @@ Branch `work/acceptance`: written by a subagent; then merge into `next`.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: merge of `work/delivery`, deploy/README.md, docs/internals/releasing.md, ADR-0013
 
 #### Objective
 
@@ -62,11 +62,11 @@ An engine that installs on a clean server without a compiler, one image, and rel
 
 #### Next action
 
-Branch `work/delivery`.
+Merged into `next`. Open: the workflows on GitHub, and the installation on a real x86_64 server.
 
 ### BELAY-0004 — Settings
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -75,7 +75,7 @@ Branch `work/delivery`.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: docs/settings.md, spec/settings/, lib/belay/settings/README.md
 
 #### Objective
 
@@ -91,7 +91,7 @@ Branch `work/delivery`.
 
 #### Next action
 
-Branch `work/settings`.
+None.
 
 ### BELAY-0005 — Web interface
 
@@ -104,7 +104,7 @@ Branch `work/settings`.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: spec/web/, spec/support/shared/api_shape.rb, lib/belay/web/README.md
 
 #### Objective
 
@@ -121,11 +121,11 @@ The Catch, on every page, in light and dark, on a phone, without JavaScript.
 
 #### Next action
 
-Branch `work/web`.
+Merged into `next`. Open: open the page against a real engine, with an update and a service that is down.
 
 ### BELAY-0006 — The core: storage, docker, operations, engine, API, command line
 
-- Status: ready
+- Status: in-progress
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -134,7 +134,7 @@ Branch `work/web`.
 - Depends-on: BELAY-0002
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: spec/operations/, spec/engine/, spec/api/, spec/docker/slice_spec.rb
 
 #### Objective
 
@@ -151,11 +151,11 @@ One service on a real Docker: updated, caught, restored, and killed at each mark
 
 #### Next action
 
-Wait for the review of the architecture, amend the contracts once, then start on branch `work/core`.
+Everything is built. Open: what the acceptance suite finds (BELAY-0002) and the reviews (BELAY-0009).
 
 ### BELAY-0007 — Plugin host, test kit and Belay's own plugins
 
-- Status: ready
+- Status: in-progress
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -181,11 +181,11 @@ The contract in `docs/plugins/`, the sandbox, `belay plugin test`, and plugins t
 
 #### Next action
 
-Start after the thin slice.
+Branch `work/plugins`. Then wire `Plugins::Host` into `Engine::System` in place of `NoPlugins`.
 
 ### BELAY-0008 — Documentation website
 
-- Status: ready
+- Status: in-progress
 - Priority: normal
 - Owner: main
 - Created: 2027-01-01
@@ -211,7 +211,7 @@ A website for users and plugin authors, with hand-drawn diagrams, from the Markd
 
 #### Next action
 
-Start when the design tokens are merged.
+Branches `work/site` (generator, diagrams, front page) and `work/guide` (the owner's guide, README, changelog).
 
 ### BELAY-0009 — Security and code review
 

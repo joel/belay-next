@@ -15,5 +15,7 @@ Durable decisions, one file each, in [MADR 4.0.0](https://adr.github.io/madr/) f
 | ADR-0009 | [Waiting counts from the day Belay first saw the exact images](0009-waiting-counts-from-first-sight.md) | accepted | 2027-01-01 |
 | ADR-0010 | [The reader proposes steps, and the owner approves them](0010-the-reader-proposes.md) | accepted | 2027-01-01 |
 | ADR-0011 | [The visual identity is a rope that catches a fall](0011-the-catch.md) | accepted | 2027-01-01 |
+| ADR-0012 | [Two generations never share a state, and a command moves it in both directions](0012-two-generations-never-share-a-state.md) | accepted | 2027-01-01 |
+| ADR-0013 | [A release carries its own Ruby](0013-a-release-carries-its-own-ruby.md) | accepted | 2027-01-01 |
 
 To add a record: copy `adr-template.md` to the next free number as `NNNN-title-with-dashes.md`, remove the optional sections you do not need, and add a row here. The owner gave the maintaining agent authority over architecture and design on 2027-01-01, so its records start as accepted; what only the owner can decide starts as proposed.
