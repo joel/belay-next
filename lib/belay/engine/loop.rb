@@ -132,7 +132,7 @@ module Belay
         return if @storage.facts[key] == question
         @storage.transaction do
           @storage.facts[key] = question
-          @ledger.publish("update.waiting", service, "#{service.title} #{plan.release.version} waits for you: #{reason}", to: plan.release.version.text, url: plan.release.url, why: reason)
+          @ledger.publish("update.waiting", service, "#{service.title} #{plan.release.version} waits for you: #{reason}", from: @storage.cares.fetch(service.id).version&.text, to: plan.release.version.text, url: plan.release.url, why: reason)
         end
       end
 

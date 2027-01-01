@@ -20,6 +20,8 @@ One is enough, and several work as well. The token stands in a file of its own, 
 | It failed, and the old one is back | Photos is back on 1.4.0 with its data. 1.8.0 failed: … |
 | A version needs your decision | Paperwork 3.0.0 waits for you: it is a major version |
 | You went back | Photos runs 1.4.0 again, with the data it had then. 1.5.0 is skipped. |
+| Going back failed, and the service stays as it was | Photos stays on 1.5.0. Going back to 1.4.0 failed: … |
+| Belay could not adopt a service, and undid it | Photos was not adopted, and runs as before: … |
 | A fire drill failed | Dashboard did not pass its fire drill: … |
 | Belay could not look at a service for a whole day | Belay has not been able to look after Photos for a day: … |
 | The version that runs has a known security hole, or its last day is less than 90 days away. Needs a plugin that knows warnings | Wiki 3.8.1 has a known security hole (high): Everybody could read private pages. |
@@ -29,7 +31,7 @@ One is enough, and several work as well. The token stands in a file of its own, 
 
 ntfy gets "Going back failed" with the priority "urgent", so that it can wake you.
 
-**You do not hear** that a new version is out, neither for `manual` nor for `watch`, not that a plugin has a newer version, and not that a fire drill passed. That is on the page. `belay events` lists everything.
+**You do not hear** that a new version is out, neither for `manual` nor for `watch`, not that a plugin has a newer version, not that you skipped a version, and not that a fire drill passed. That is on the page. `belay events` lists everything.
 
 ## Does it arrive?
 

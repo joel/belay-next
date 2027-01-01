@@ -67,6 +67,19 @@ RSpec.describe Belay::Engine::Worker do
     expect(Belay::Domain::Event::OF_A_RUN).to include(*told)
   end
 
+  {
+    [:go_back, :rehearsal] => "service.stayed", [:go_back, :untouched] => "service.stayed", [:go_back, :caught] => "service.stayed",
+    [:adopt, :caught] => "service.not_adopted", [:adopt, :rehearsal] => "drill.failed"
+  }.each do |(kind, outcome), event|
+    it "tells that a run of kind #{kind} ended #{outcome}" do
+      run = queued(kind)
+      described_class.new(ports, services:, log: lines.method(:<<), jobs: {kind => job(&fall(outcome))}).call(run)
+      expect(told).to eq [event]
+      expect(storage.events.after(0).last.data).to include("run" => run.id, "why" => "it lost the rows")
+      expect(Belay::Domain::Event::OF_A_RUN).to include event
+    end
+  end
+
   it "stops everything when the service did not come back" do
     work(run, &fall(:down))
     expect(after.status).to eq :halted

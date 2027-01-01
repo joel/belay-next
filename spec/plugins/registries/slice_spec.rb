@@ -25,7 +25,7 @@ RSpec.describe "a plugin from a registry" do
   let(:engine) do
     agenda = Belay::Engine::Agenda.new(settings, storage, clock:)
     pages = Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: host, market:, clock:, fingerprint: ->(_) { "files" })
-    Belay::API::Actions.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer: nil, loop: Struct.new(:wake).new, clock:, market:, plugin_news: news)
+    Belay::API::Actions.new(settings:, storage:, ledger:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer: nil, loop: Struct.new(:wake).new, clock:, market:, plugin_news: news)
   end
 
   def gotify(version = "1.0.0", **more)
