@@ -38,3 +38,8 @@ of those, only one added real isolation afterwards, and it used containers.
 * Bad, because only HTTP is possible. Mail and MQTT need a bridge.
 * Bad, because each question costs a container start: about a third of a second on a small home server, measured.
 * The contract is called 0.9 until two plugins by people who are not maintainers work with it.
+
+## Exception, 2027-01-01
+
+Telegram, ntfy and a plain webhook are part of the engine and not plugins. The most important message, "going back failed, all updates are stopped", is needed exactly when Docker or the disk may be what broke,
+and a plugin needs both. Everything else uses the road described here.

@@ -34,3 +34,8 @@ The working name is `joel/belay-next`. The product is called Belay everywhere el
 ### Confirmation
 
 `git log --oneline 6a96348` shows the first generation. The local remote `classic` is set up so that it cannot push.
+
+## Correction, 2027-01-01
+
+The text above says that going back to the first generation needs nothing from this one. That is wrong, as the independent review showed: 0.1.2 writes the override file from its own
+database, so it could put an old database image on new data. Moving there and back is therefore a command of its own, which carries the pins, versions and decisions in both directions.
