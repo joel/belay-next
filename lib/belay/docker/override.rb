@@ -1,0 +1,182 @@
+# frozen_string_literal: true
+
+require "json"
+require "yaml"
+
+module Belay
+  module Docker
+    # The text of a docker-compose.override.yml, where the pins live.
+    #
+    # Several services and the owner can write in this file. So Belay never loads and dumps it: that would lose comments, and
+    # tags such as `!reset`, without a word. It looks up in the syntax tree which lines belong to a service, and replaces
+    # only those. Every change gives a new Override.
+    class Override
+      MARK = "# Written by Belay"
+      HEAD = <<~TEXT
+        #{MARK}: the exact images that run here. Docker Compose reads this file by itself.
+        # Belay changes only the blocks with the label belay.managed. You may add lines of your own.
+      TEXT
+      # Other updaters must leave a pinned service alone.
+      LABELS = {
+        "belay.managed" => "true",
+        "com.centurylinklabs.watchtower.enable" => "false",
+        "diun.enable" => "false"
+      }.freeze
+
+      # One key of a mapping, its value in the syntax tree, and the lines it covers.
+      Entry = Data.define(:name, :node, :lines)
+
+      attr_reader :text
+
+      def initialize(text = "")
+        @text = text
+        @lines = text.lines
+        @services = services
+      rescue Psych::SyntaxError => e
+        raise Refuse, "docker-compose.override.yml is not valid YAML (line #{e.line})"
+      end
+
+      def empty? = text.empty?
+
+      # The pin of a service, or nil when Belay did not pin it.
+      def pin_of(service)
+        parts = sections(service)
+        return unless parts["image"] && values(parts["labels"])["belay.managed"] == "true"
+        Domain::Pin.new(image: parts["image"].node.value, environment: values(parts["environment"]))
+      end
+
+      def pin(service, pin)
+        changed = @services[service] ? change(service, pin) : add(service, block(service, pin))
+        raise Refuse, "Belay cannot write its pin for #{service} into docker-compose.override.yml" unless changed.pin_of(service) == pin
+        changed
+      end
+
+      # The lines of a service as they are, to put them back later with `put`. Nil when there are none.
+      def block_of(service) = @services[service] && @lines[@services[service].lines].join
+
+      def put(service, block)
+        return remove(service) unless block
+        @services[service] ? splice(@services[service].lines => block) : add(service, block)
+      end
+
+      private
+
+      def remove(service)
+        return self unless @services[service]
+        return splice(@services[service].lines => "") if @services.size > 1
+        left = splice(@root["services"].lines => "")
+        (left.text.lines.all? { it.start_with?("#") || it.strip.empty? } && text.start_with?(MARK)) ? self.class.new : left
+      end
+
+      def add(service, block)
+        return self.class.new("#{HEAD}services:\n#{block}") if empty?
+        return self.class.new("#{ended(text)}services:\n#{block}") unless @root.key?("services")
+        last = @services.values.last
+        return splice(@root["services"].lines => "services:\n#{block}") unless last
+        after = last.lines.end
+        splice((after...after) => ended_before(after) + block)
+      end
+
+      def change(service, pin)
+        parts = sections(service)
+        fresh = {"image" => image_line(pin), "labels" => labels(parts["labels"]), "environment" => environment(parts["environment"], pin)}
+        known, missing = fresh.partition { |name, _| parts[name] }
+        edits = known.to_h { |name, lines| [parts[name].lines, lines] }
+        after = @services[service].lines.end
+        edits[after...after] = ended_before(after) + missing.map(&:last).join unless missing.empty?
+        splice(edits)
+      end
+
+      def block(service, pin)
+        "#{" " * indent}#{service}:\n#{image_line(pin)}#{labels(nil)}#{environment(nil, pin)}"
+      end
+
+      def image_line(pin) = "#{inner}image: #{pin.image.to_s.to_json}\n"
+
+      def labels(entry) = section("labels", values(entry).merge(LABELS).map { |name, value| ["#{name}: ", escape(value).to_json] })
+
+      # Lines whose value stays are kept as they are: a person may have written ${VARIABLE} there, which must not be escaped.
+      def environment(entry, pin)
+        written = (entry&.node.is_a?(Psych::Nodes::Mapping) && !entry.node.children.empty?) ? entries(entry.node, entry.lines.end) : {}
+        before = values(entry)
+        return "" if pin.environment.empty?
+        kept = pin.environment.map do |name, value|
+          next @lines[written[name].lines].join if written[name] && before[name] == value && block_style?(entry.node)
+          "#{inner}  #{name}: #{value.nil? ? "!reset null" : escape(value).to_json}\n"
+        end
+        "#{inner}environment:\n#{kept.map { ended(it) }.join}"
+      end
+
+      def section(name, rows) = "#{inner}#{name}:\n#{rows.map { |key, value| "#{inner}  #{key}#{value}\n" }.join}"
+
+      # Compose reads $ as the start of a variable, and $$ as the character.
+      def escape(value) = value.to_s.gsub("$") { "$$" }
+      def unescape(value) = value.gsub("$$") { "$" }
+
+      # Labels and variables can be written as a mapping or as a list of NAME=value.
+      def values(entry)
+        node = entry&.node
+        raise Refuse, "docker-compose.override.yml uses #{node.tag} where Belay has to write" if node&.tag&.start_with?("!over", "!reset")
+        case node
+        when Psych::Nodes::Mapping then node.children.each_slice(2).to_h { |key, value| [key.value, scalar(value)] }
+        when Psych::Nodes::Sequence then node.children.to_h { it.value.split("=", 2) }.transform_values { it && unescape(it) }
+        else {}
+        end
+      end
+
+      def scalar(node)
+        return if node.tag == "!reset" || (node.plain && !node.quoted && ["", "~", "null"].include?(node.value))
+        unescape(node.value)
+      end
+
+      def services
+        document = YAML.parse(@text)
+        root = document.root if document
+        raise Refuse, "docker-compose.override.yml is not a Compose file" unless root.nil? || root.is_a?(Psych::Nodes::Mapping)
+        @root = root ? entries(root, @lines.size) : {}
+        node = @root["services"]&.node
+        return {} unless node.is_a?(Psych::Nodes::Mapping) && !node.children.empty?
+        raise Refuse, "docker-compose.override.yml has its services on one line; write them as a block" unless block_style?(node)
+        entries(node, @root["services"].lines.end)
+      end
+
+      def sections(service)
+        node = @services[service]&.node
+        return {} unless node.is_a?(Psych::Nodes::Mapping)
+        raise Refuse, "docker-compose.override.yml has #{service} on one line; write it as a block" unless block_style?(node)
+        entries(node, @services[service].lines.end)
+      end
+
+      def entries(mapping, stop)
+        pairs = mapping.children.each_slice(2).to_a
+        pairs.each_with_index.to_h do |(key, node), index|
+          following = pairs[index + 1]&.first&.start_line || stop
+          [key.value, Entry.new(name: key.value, node:, lines: key.start_line...own_end(key.start_line, following))]
+        end
+      end
+
+      # Empty lines and comments before the next key belong to that key, not to the one above.
+      def own_end(first, stop)
+        stop -= 1 while stop > first + 1 && @lines[stop - 1].match?(/\A\s*(#.*)?$/)
+        stop
+      end
+
+      def block_style?(node) = node.style == Psych::Nodes::Mapping::BLOCK
+
+      def indent = @services.values.first ? @lines[@services.values.first.lines.begin][/\A */].size : 2
+
+      def inner = " " * (indent + 2)
+
+      def ended(text) = (text.empty? || text.end_with?("\n")) ? text : "#{text}\n"
+
+      # A line break, when the line before a new one has none because the file ends there.
+      def ended_before(line) = (line.positive? && !@lines[line - 1].end_with?("\n")) ? "\n" : ""
+
+      def splice(edits)
+        lines = @lines.dup
+        edits.sort_by { |range, _| -range.begin }.each { |range, replacement| lines[range] = replacement.empty? ? [] : [replacement] }
+        self.class.new(lines.join)
+      end
+    end
+  end
+end
