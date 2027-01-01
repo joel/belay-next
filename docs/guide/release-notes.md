@@ -30,6 +30,8 @@ notes, and somebody has to read them. Smaller versions go in by themselves as al
 
 You get a message when one is waiting. Read the notes, change what has to be changed, and press "Update now". The copy, the backup and the checks are the same as always.
 
+![The page of a service with a major version that waits. A gate stands between the version that runs and the new one, and below it are the buttons to update, skip, pause, or run a fire drill.](../images/service.light.webp)
+
 ## With a reader
 
 [Claude Code](https://claude.com/claude-code) can read the notes for you. It writes a short summary and says "go" or "hold". It also proposes the changes that the new version needs, such as a variable with a new name.

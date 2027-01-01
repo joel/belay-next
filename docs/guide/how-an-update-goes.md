@@ -81,6 +81,8 @@ Paperwork was down for five seconds, from 11:57:22, when it was stopped, until 1
 12:07:45 the old version is back and healthy
 ```
 
+![The page of an update that failed. The line climbs to the new version, falls, and the rope from the backup catches it. Below it stand the five steps with their times, and that the old version and its data are back.](../images/caught.light.webp)
+
 Before the old version starts, Belay compares the restored data with the checksum from the backup. Then it checks the old version as well.
 
 In both cases this version is on hold. Belay does not try it again by itself, and takes the next one of the same line when it is out. "Try again" on the page is there for you.

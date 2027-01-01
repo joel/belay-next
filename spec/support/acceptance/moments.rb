@@ -6,7 +6,7 @@ module Acceptance
   # Sees from outside how far an update has come: from the files beside the backup, the override file, the data folder, and
   # what the daemon says about its containers. There is no hook in Belay.
   class Scene
-    MARKERS = %w[begun backup.json returned done closed].freeze
+    MARKERS = %w[begun backup.json returning returned done closed down].freeze
 
     def initialize(world, version)
       @world, @version = world, version
@@ -30,8 +30,8 @@ module Acceptance
 
     def marker?(name) = new_files.any? { File.basename(it) == name }
 
-    # Files of the backup itself: whatever lies beside the markers.
-    def archives = new_files.reject { MARKERS.include?(File.basename(it)) || File.basename(it).start_with?(".") }
+    # Files of the backup itself: whatever lies beside the markers, and beside those that are only prepared (returned.next).
+    def archives = new_files.reject { MARKERS.include?(File.basename(it, ".next")) || File.basename(it).start_with?(".") }
 
     def pinned? = @world.project.override.include?(":#{@version}@")
 

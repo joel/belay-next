@@ -3,6 +3,8 @@
 Whoever controls Docker on a server controls the server, and Belay controls Docker. So no code of a plugin ever runs inside Belay. Two locks stand in between. They make it reasonable to try out the plugin of a stranger. They
 do not make every plugin harmless, and this page says where the line is.
 
+![A plugin runs in a container without a network and without your files. It asks the engine for an address. The engine compares it with the list in plugin.yml, puts the secret in, and hands back the answer.](../diagrams/plugin-sandbox.svg)
+
 ## The first lock: the container
 
 Belay starts your program like this, for one question, and removes the container afterwards:
