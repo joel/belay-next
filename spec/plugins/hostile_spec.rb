@@ -6,7 +6,7 @@ require "timeout"
 RSpec.describe "A hostile plugin", :docker do
   let(:shelf) { Belay::Plugins::Shelf.new(File.join(plugin_room, "state")) }
   let(:wire) { web("GET http://192.0.2.9/" => page("hello")) }
-  let(:given) { {"tester" => Struct.new(:settings, :secrets).new({"server" => "http://192.0.2.9"}, {"token" => "the-real-secret"})} }
+  let(:given) { {"tester" => written(from: "direct", settings: {"server" => "http://192.0.2.9"}, secrets: {"token" => "the-real-secret"})} }
   let(:host) { Belay::Plugins::Host.new(shelf:, clearance: Belay::Plugins::Clearance.new(given:, registries:), sandbox: DockerSandbox.new, wire:, given:) }
 
   after { expect(DockerSandbox.left).to eq 0 }
@@ -80,7 +80,7 @@ RSpec.describe "A hostile plugin", :docker do
       while read -r _; do n=$((n + 1)); done < /tmp/count
       printf '{"answer": {"versions": [{"version": "1.0", "notes": "%s"}]}}\n' "$n"
     SH
-    given.clear
+    given["tester"] = written(from: "direct")
     shelf.stage(plugin(bomb)) { shelf.install(it, source: "x", registry: "direct") }
     expect(host.versions("tester", service, {})["1.0"].text.to_i).to be_between(30, 64)
   end
@@ -127,7 +127,7 @@ RSpec.describe "A hostile plugin", :docker do
 
   it "cannot stay after its answer" do
     shelf.stage(plugin("echo '{\"answer\": {\"versions\": []}}'; trap '' TERM; sleep 300")) { shelf.install(it, source: "x", registry: "direct") }
-    given.clear
+    given["tester"] = written(from: "direct")
     started = Time.now
     expect(host.versions("tester", service, {})).to eq({})
     expect(Time.now - started).to be < 8

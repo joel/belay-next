@@ -28,6 +28,27 @@ RSpec.describe Belay::Plugins::Shelf do
     File.umask(before)
   end
 
+  it "is written by one process at a time, so that the engine and a command lose nothing" do
+    names = (1..6).map { "tester-#{it}" }
+    folders = names.map { |name| plugin("echo", name:) }
+    folders.map { |folder| fork { add(folder) && exit!(0) } }.each { Process.wait(it) }
+    expect(shelf.entries.map(&:name)).to eq names
+    expect(shelf.entries).to all(be_untouched)
+  end
+
+  it "knows where something from before there were registries is from" do
+    {"npm" => "npm", "mine" => "/srv/mine"}.each { |name, source| shelf.stage(plugin("echo", name:)) { shelf.install(it, source:, registry: "direct") } }
+    lock = File.join(place, "plugins.lock")
+    File.write(lock, File.read(lock).gsub(/^ +registry: .*\n/, ""))
+    expect(shelf.entries.to_h { [it.name, [it.registry, it.early]] }).to eq("npm" => ["belay", true], "mine" => ["direct", true])
+    given = {"mine" => written(settings: {})}
+    clearance = Belay::Plugins::Clearance.new(given:, registries:)
+    expect(clearance.objection(shelf.find("mine"), "versions")).to be_nil
+    expect(clearance.advice(shelf.find("mine"))).to match(/Write plugins: \{ mine: \{ from: direct \} \}/)
+    add(plugin("echo changed", name: "mine"))
+    expect(clearance.objection(shelf.find("mine"), "versions")).to match(/means mine from belay, and the one that is here is from direct/)
+  end
+
   it "does not follow a link that somebody puts in place while the files are read" do
     source = plugin("echo", files: {"lib/more.txt" => "x"})
     swaps = {"plugin.sh" => "/etc/hosts"}

@@ -56,6 +56,17 @@ RSpec.describe "plugins from registries on the command line" do
     expect(belay("update", "gotfy")).to match [1, /no plugin called gotfy here.*Did you mean gotify/]
   end
 
+  it "brings a newer version in place of one whose description an older Belay approved" do
+    belay("add", "gotify", "--yes")
+    lock = File.join(plugin_room, "state/plugins/plugins.lock")
+    File.write(lock, File.read(lock).sub("answers:", "answer:"))
+    expect(shelf.find("gotify").manifest.answers).to be_empty
+    expect(belay("list").first).to eq 0
+    home.publish(gotify("1.1.0"))
+    expect(belay("update", "--yes").first).to eq 0
+    expect(shelf.find("gotify").manifest.version).to eq "1.1.0"
+  end
+
   it "stays with its registry" do
     belay("add", "gotify", "--yes")
     team.publish(gotify("2.0.0"))

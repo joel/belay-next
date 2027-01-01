@@ -16,7 +16,7 @@ An engine with an invented world, for `belay demo`, for the pictures in the docu
 
 ## Who does what
 
-`World`: the services, their past and the plugins of a scene. `Resident`: one service. `Offer`: what could be installed. `Journey`: one run.
+`World`: the services, their past and the plugins of a scene. `Fair`: the registries and what they offer. `Resident`: one service. `Offer`: what could be installed. `Journey`: one run.
 
 ## Decisions
 

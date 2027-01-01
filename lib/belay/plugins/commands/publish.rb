@@ -26,7 +26,11 @@ module Belay
           raise Refuse, "#{here.name} says private: true in its plugin.yml, so it is not for others" if here.private
           source = Source.new(address(folder))
           say source.announcement
-          source.open { |files| propose(files, source) }
+          reached = false
+          source.open { |files| (reached = true) && propose(files, source) }
+        rescue Fail => e
+          raise if reached || source.nil?
+          raise Refuse, "nobody else can fetch this commit from #{source.url}. Push it, and look whether the repository is public. #{e.message}"
         end
 
         # The address of the commit that is checked out, as everybody can fetch it.

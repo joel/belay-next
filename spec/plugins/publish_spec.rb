@@ -81,6 +81,14 @@ RSpec.describe Belay::Plugins::Commands::Publish do
     expect(belay(folder)).to match [1, /not an address that others can fetch/]
   end
 
+  it "says so when the commit was never pushed" do
+    folder = author
+    allow(Belay::Plugins::Source).to receive(:new).and_wrap_original do |original, text, **more|
+      original.call(text, **more).tap { |source| allow(source).to receive(:open).and_raise(Belay::Fail, "git fetch: not our ref") }
+    end
+    expect(belay(folder)).to match [1, /nobody else can fetch this commit from https:\/\/git\.example\.org\/me\/plugins\. Push it/i]
+  end
+
   it "shows what may be private, and asks" do
     secret = ["server: http://192.168.1.20:8080", "host: nas.lan and printer.local", "me: somebody@mail.test", "git@git.example.org:me/x.git", "version 10.2.3, 1.10.0.0.1.5", "somebody@example.org", "x@sha256:abc", "fd12:3456::1"].join("\n")
     folder = author(files: files.merge("notes.txt" => secret))
