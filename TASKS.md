@@ -90,35 +90,6 @@ When an image appears before its release notes, Belay can ask the reader too ear
 
 Reproduce it with the stand-in for GitHub.
 
-### BELAY-0020 — The reader scenario that failed once on GitHub
-
-- Status: ready
-- Priority: normal
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: none
-- Approval: not-required
-- Approval-packet: none
-- Evidence: none yet
-
-#### Objective
-
-`spec/acceptance/reader_spec.rb` failed in run 53156187832: the stand-in's release notes never arrived. The cause is not proven. Zone, certificate, ports and Belay's memory were looked at; a failed scenario now prints what the engine said and what the stand-in was asked.
-
-#### Acceptance criteria
-
-- The next failure is explained by its own output, or twenty runs pass
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-Wait for the next failure and read its last lines.
-
 ### BELAY-0013 — No date for a service that Belay refuses
 
 - Status: ready
@@ -189,6 +160,35 @@ Look at the pull request with the page in a browser. Its specs pass.
 - None.
 
 ## Completed
+
+### BELAY-0020 — The reader scenario that failed once on GitHub
+
+- Status: completed
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: runs 53156187832 and 53197767825; a probe on 64 runners: 5 lead `api.github.com` to 127.0.0.2, where a proxy of the runner listens, and there Ruby takes no proxy. With the name in `/etc/hosts` all 64 take it. The line is in `.github/workflows/acceptance.yml`
+
+#### Objective
+
+`spec/acceptance/reader_spec.rb` failed in run 53156187832: the stand-in's release notes never arrived. Find out why.
+
+#### Acceptance criteria
+
+- The next failure is explained by its own output, or twenty runs pass
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
 
 ### BELAY-0014 — Registries in Belay
 

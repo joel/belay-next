@@ -21,7 +21,7 @@
 
 - A proposal from a fork, by somebody without rights in the registry (BELAY-0023).
 - `home-assistant` against a real Home Assistant, since it learned to find versions. Its stand-in follows the documentation.
-- An update of a real app that goes in by itself at its planned time. One is planned for 5 January, and it is refused until its owner has repaired the service (BELAY-0013 is about how that looks).
+- An update of a real app that goes in by itself at its planned time. One is planned for 5 January.
 - The repair of a service that Belay could not bring back, outside of the acceptance suite and the guide's walk-through.
 
 ## Verified milestones
@@ -34,4 +34,4 @@
 - 2027-01-01: 1.0.2 released, and installed over 1.0.0 the documented way.
 - 2027-01-01: the public registry and its website, and the first proposal through to the signed list.
 - 2027-01-01: an attack on the registries, 13 repairs.
-- 2027-01-01: 1.1.0 released, and installed on the first server with a private registry.
+- 2027-01-01: 1.1.0 released, and installed on the first server with a private registry. 1.1.1 followed on the same evening.
