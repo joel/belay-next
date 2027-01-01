@@ -10,26 +10,27 @@ module Belay
       def call
         live = workshop.live(service)
         ensure_room(live)
-        pins, tally = live.pins, healthy_now(live)
+        pins = live.pins
+        healthy_now(live)
         enter(:copy)
         live.verify(pins)
-        rehearse(live) do |_, hop|
+        rehearse(live) do |hop, tally|
           enter(:drill)
           hop.drill(pins:, tally:)
         end
         say("the drill passed: the copy came back with all its data")
         return ledger.drilled(run, service, setup: live.setup) if run.kind == :drill
-        adopt(live, pins, tally)
+        adopt(live, pins)
       end
 
       private
 
-      def adopt(live, pins, tally)
+      def adopt(live, pins)
         live.verify(pins)
         journal = open_journal("before-belay")
         keep_images(pins, run.from)
         setup, digests = live.setup, pins.transform_values { it.image.digest }
-        now = hop(live, journal).call(tally:, facts: facts(setup:, digests:)) { it.pin(pins) }
+        now = hop(live, journal).call(tally: healthy_now(live), facts: facts(setup:, digests:)) { it.pin(pins) }
         ledger.adopted(run, service, setup:, digests:, tally: now)
       end
     end

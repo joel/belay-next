@@ -1,0 +1,6 @@
+# The workflows name exact commits and the gems exact versions. This brings their updates as pull requests.
+version: 2
+updates:
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, groups: { actions: { patterns: ["*"] } } }
+  - { package-ecosystem: bundler, directory: /, schedule: { interval: weekly }, groups: { gems: { patterns: ["*"] } } }
+  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly } }

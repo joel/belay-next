@@ -1,0 +1,14 @@
+# What the release for a server contains.
+*
+!bin
+!lib
+!plugins
+!deploy/NOTICES.md
+!deploy/belay.service
+!deploy/install.sh
+!deploy/launcher
+!belay.example.yml
+!CHANGELOG.md
+!Gemfile
+!Gemfile.lock
+!LICENSE

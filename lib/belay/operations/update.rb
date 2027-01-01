@@ -11,31 +11,31 @@ module Belay
         ensure_drilled
         ensure_room(@live)
         @before, @running = @live.pins, @live.running
-        tally = healthy_now(@live)
-        attempt(run.steps, tally)
+        healthy_now(@live)
+        attempt(run.steps)
       rescue Fell => e
         steps = better_steps(e) or raise
-        attempt(steps, tally)
+        attempt(steps)
       end
 
       private
 
-      def attempt(steps, tally)
+      def attempt(steps)
         pins = pins_with(steps)
         enter(:download)
         pins.each_value { workshop.images.fetch(it.image) }
         enter(:copy)
         model = @live.verify(pins)
-        rehearse_update(pins, steps, tally)
+        rehearse_update(pins, steps)
         raise Fail, "the files in #{service.folder} changed while Belay was working" if @live.verify(pins) != model
         journal = open_journal("#{run.from}-to-#{run.to}")
         keep_images(@before, run.from)
-        now = hop(@live, journal).call(tally:, facts: facts(digests: @release.digests)) { change(it, pins, steps) }
+        now = hop(@live, journal).call(tally: healthy_now(@live), facts: facts(digests: @release.digests)) { change(it, pins, steps) }
         ledger.installed(run, service, digests: @release.digests, steps:, tally: now)
       end
 
-      def rehearse_update(pins, steps, tally)
-        rehearse(@live) { |_, hop| hop.call(tally:) { change(it, pins, steps) } }
+      def rehearse_update(pins, steps)
+        rehearse(@live) { |hop, tally| hop.call(tally:) { change(it, pins, steps) } }
       rescue Fell => e
         raise Fell.new("on the copy, #{e.message}", :rehearsal, logs: e.logs)
       end
