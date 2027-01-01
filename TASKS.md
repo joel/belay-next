@@ -2,6 +2,65 @@
 
 ## Active
 
+### BELAY-0019 — Release notes that come after the image
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+When an image appears before its release notes, Belay can ask the reader too early, say that nobody could read them, and try again only a day later. Read in the code, not reproduced.
+
+#### Acceptance criteria
+
+- An example shows a major version whose notes come an hour after the image
+- The owner is not told that nobody could read them while the notes are only late
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Reproduce it with the stand-in for GitHub.
+
+### BELAY-0020 — The reader scenario that failed once on GitHub
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+`spec/acceptance/reader_spec.rb` failed in run 53156187832: the stand-in's release notes never arrived. The cause is not proven. Zone, certificate, ports and Belay's memory were looked at; a failed scenario now prints what the engine said and what the stand-in was asked.
+
+#### Acceptance criteria
+
+- The next failure is explained by its own output, or twenty runs pass
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Wait for the next failure and read its last lines.
+
 ### BELAY-0014 — Registries in Belay
 
 - Status: ready

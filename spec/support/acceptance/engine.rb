@@ -114,6 +114,8 @@ module Acceptance
       end
     end
 
+    def last_words = File.exist?(log) ? File.readlines(log).last(15).join : "it said nothing"
+
     def forget_everything = Dir.glob("#{state}/belay.db*").each { File.delete(it) }
 
     private
@@ -176,7 +178,5 @@ module Acceptance
         sleep 0.15
       end
     end
-
-    def last_words = File.exist?(log) ? File.readlines(log).last(15).join : "it said nothing"
   end
 end

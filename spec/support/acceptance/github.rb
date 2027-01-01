@@ -6,13 +6,14 @@ require "socket"
 
 module Acceptance
   # Stands in for api.github.com, because release notes come from there and nowhere else. The engine gets there through a proxy,
-  # like many servers in offices do. This proxy leads here, whatever address it is asked for, so nothing leaves the machine.
+  # like many servers in offices do. This proxy leads here, whatever address it is asked for, so nothing leaves the machine
+  # but the question for the name api.github.com: Ruby looks it up before it takes a proxy, and takes none for an address of its own.
   class GitHub
     PROJECT = "example/notes"
 
     def initialize(folder)
       @certificate_file = "#{folder}/github.pem"
-      @notes = {}
+      @notes, @diary = {}, []
     end
 
     def start
@@ -32,6 +33,11 @@ module Acceptance
     # {version => text}
     attr_writer :notes
 
+    # What became of the questions, in the order of their ends. Without any, the engine never came here.
+    attr_reader :diary
+
+    def forget = @diary.clear
+
     # Lower case, because that is the only spelling that every program understands.
     def env
       proxy = "http://127.0.0.1:#{@door.addr[1]}"
@@ -50,8 +56,9 @@ module Acceptance
       secure.write("HTTP/1.1 #{found ? "200 OK" : "404 Not Found"}\r\nContent-Type: application/json\r\n" \
         "Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
       secure.close
-    rescue SystemCallError, IOError, OpenSSL::SSL::SSLError
-      nil # the engine was killed while it asked
+      @diary << "#{asked.lines.first&.strip.inspect} got #{found ? "#{@notes.size} releases" : "404"}"
+    rescue SystemCallError, IOError, OpenSSL::SSL::SSLError => e
+      @diary << "no answer: #{e.class}: #{e.message}" # harmless when the engine was killed while it asked
     ensure
       line.close
     end

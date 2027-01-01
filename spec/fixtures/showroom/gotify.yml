@@ -1,0 +1,66 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/gotify
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5b78c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10.5 21.5h3"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-01T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: gotify
+      version: 0.1.0
+      title: Gotify
+      about: Sends what Belay did to your phone through your own Gotify server.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/gotify
+      licence: MIT
+
+      image: belay
+      run: [sh, /plugin/plugin.sh]
+      answers: [event]
+      events:
+        - update.waiting
+        - update.installed
+        - update.refused
+        - update.caught
+        - drill.failed
+        - look.failing
+        - updates.halted
+        - updates.resumed
+
+      settings:
+        server: { type: url, about: "the address of Gotify" }
+        priority: { type: number, default: 5, about: "how loud, from 0 to 10; halted updates always use 10" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { place: header X-Gotify-Key, about: "the token of an application, from the page Apps in Gotify" }
+readme: |
+  # Gotify
+
+  Sends what Belay did to your phone through your own [Gotify](https://gotify.net) server. It is written in plain shell with `jq`, in about twenty lines: no language is special for Belay.
+
+  ## Settings
+
+  ```yaml
+  plugins:
+    gotify:
+      settings: { server: "https://push.example.org", priority: 5 }
+      secrets: { token: /etc/belay/secrets/gotify-token }
+  ```
+
+  | Setting | Meaning | Default |
+  | --- | --- | --- |
+  | `server` | The address of Gotify | |
+  | `priority` | How loud, from 0 to 10. When all updates are stopped, it is always 10 | `5` |
+  | `token` | A secret: the token of an application. In Gotify, open *Apps* and create one for Belay. It can send messages and nothing else | |
+
+  The events it passes on are listed in [plugin.yml](plugin.yml). While Gotify is down, Belay tries again for three days.
+
+  ## Try it
+
+  ```sh
+  belay plugin test gotify
+  belay plugin run gotify event --set server=https://push.example.org --secret token=./token.txt --text "Hello from Belay"
+  ```

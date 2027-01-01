@@ -1,0 +1,16 @@
+# A registry as it could look one day. Belay and its own plugins are real; every other person, address and date is invented.
+format: 1
+name: belay
+title: Belay plugins
+about: Small programs that teach Belay one more place to look, one more check, or one more way to tell you. Each runs locked in, and fetches only what its page says.
+homepage: https://plugins.example.org/
+serial: 12
+made: "2027-01-01T08:00:00Z"
+plugins: [apprise, end-of-life, forgejo, github-advisories, gotify, grafana, home-assistant, json-versions, npm, numbers, prometheus, task-list]
+stopped:
+  - name: json-versions
+    versions: ["0.2.0"]
+    level: withdrawn
+    why: It took the oldest version in a list for the newest one.
+    link: https://git.example.org/mvale/belay-json-versions/releases
+    since: "2026-12-27T09:00:00Z"

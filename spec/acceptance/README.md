@@ -38,6 +38,7 @@ Only `install_spec.rb` needs the internet. The images of the suite (`docker:29-d
 - **Notes** (`spec/support/acceptance/app`) is one small shell script. How a version misbehaves is chosen when it is published: `publish "1.1.0", that: :loses_notes`.
 - **`flags/`** is a folder that `belay.yml` lists under `ignore`. A copy gets it empty. So a version can work in the rehearsal and fail for real, without a trick inside Belay.
 - **Release notes** come from GitHub, so the suite plays GitHub: the engine gets a proxy that leads to `github.rb`, whatever it asks for.
+- **A failure** comes with the last words of the engine and with what GitHub was asked, because this world is gone by the time somebody reads about it.
 - **The clock.** Each engine gets a time zone in which it is the time that the scenario wants. Nothing waits for half past ten.
 - **Adoption** takes most of a minute, so it is done once for each layout and file. Then the folders and volumes are put back as they were.
 - **Crashes.** `die :pinned, during: "1.1.0"` watches the files and the events of Docker, and kills the engine and its children with SIGKILL at that moment. Then it looks whether the
