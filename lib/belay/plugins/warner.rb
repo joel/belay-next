@@ -14,6 +14,9 @@ module Belay
         {} if manifest.settings.values.select { it.per_service? && it.required? && it.for?("warnings") }.all? { it.found_in(service) || common[it.name] }
       end
 
+      # What an answer depends on beside the service. When it changes, the plugin is asked again at once.
+      def made_of = [manifest.version, common]
+
       def call(service) = host.warnings(name, service, settings(service))
     end
   end

@@ -91,9 +91,11 @@ RSpec.describe Belay::Plugins::Contract do
       expect { warnings({**hole, affected: []}) }.to raise_error Belay::Fail, /affected is empty/
     end
 
-    it "cannot be endless, and no range is cut, because half of one means something else" do
+    it "cannot be endless, and half a range is one that nobody can read" do
       expect { warnings(*[hole] * 301) }.to raise_error Belay::Fail, /newest 300 at most/
-      expect { warnings({**hole, affected: ["< 1.0" + " " * 300]}) }.to raise_error Belay::Fail, /a text with 305 characters/
+      long = warnings({**hole, affected: ["< 1.0, " * 100]}).first
+      expect(long.affected.first.length).to be <= described_class::TITLE
+      expect(long.about?(Belay::Domain::Version["2.0"])).to be_nil
     end
 
     it "are looked through for typing errors" do

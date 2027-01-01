@@ -23,7 +23,7 @@ end
 ask = JSON.parse($stdin.gets)
 
 # A condition that has nothing to do with the new version, such as a fresh backup, belongs in here: if ask["moment"] == "before".
-# Afterwards it would take a good version back for nothing.
+# Afterwards it would take a good version back for nothing. Then write contract: "0.10" in plugin.yml.
 
 reply = fetch("service:/api/entries")
 wait("the list does not answer: #{reply["status"] || reply["error"]["message"]}") unless reply["status"] == 200

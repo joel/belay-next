@@ -105,6 +105,23 @@ RSpec.describe Belay::Operations::Warnings do
     expect(warner.asked.size).to eq 2
   end
 
+  it "asks only once a day what the owner has to repair, and at once after the restart that follows a repair" do
+    list["wiki"] = Belay::Refuse.new("the token is missing")
+    settle
+    later(7200)
+    expect(warner.asked.size).to eq 1
+    list["wiki"] = [hole("A-1")]
+    described_class.new(ports.with(plugins: host), services:).call
+    expect(storage.warnings.of("wiki")).to eq("some-list" => [hole("A-1")])
+  end
+
+  it "asks at once when the plugin or its common settings are others" do
+    settle
+    warner.made_of = ["0.2.0", {"server" => "https://other.example.org"}]
+    later(described_class::LULL)
+    expect(warner.asked.size).to eq 2
+  end
+
   it "lets nothing out that could stop the engine" do
     allow(host).to receive(:warners).and_raise(SystemCallError, "the lock file")
     expect(warnings.call).to be false

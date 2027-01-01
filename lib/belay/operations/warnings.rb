@@ -11,7 +11,7 @@ module Belay
 
       def initialize(ports, services:, log: ->(_) {})
         @ports, @services, @log = ports, services, log
-        @round, @silent = [], {}
+        @round, @silent, @refused = [], {}, {}
       end
 
       # Asks one plugin about one service, when that is due. Returns true when it did, so that more important work can come
@@ -58,15 +58,17 @@ module Belay
           seen = care.seen(service)
           warners.filter_map do |warner|
             settings = warner.settings(seen) or next
-            Question.new(warner:, service: seen, version: care.version, about: [settings, seen.github, seen.image].inspect)
+            Question.new(warner:, service: seen, version: care.version, about: [settings, seen.github, seen.image, warner.made_of].inspect)
           end
         end
       end
 
       def due?(question, known)
-        return false if @silent[question.warner.name]&.>(now)
+        return false if @silent[question.warner.name]&.>(now) || @refused[key(question)]&.>(now)
         known.nil? || known.about != question.about || known.due_at <= now || known.due_at - now > DAY
       end
+
+      def key(question) = [question.service.id, question.warner.name, question.about]
 
       # Written down before, so that a question which ends the engine is not the first one after the restart.
       def ask(question)
@@ -75,7 +77,10 @@ module Belay
         list = question.warner.call(service)
         storage.transaction { keep(service, plugin, list) }
       rescue Refuse => e
-        store.wait(service.id, plugin, about: question.about, till: now + DAY) # only the owner can help
+        # Only the owner can help, so once a day is enough. It is not written down: after a repair comes a restart, and then
+        # the plugin is asked at once.
+        @refused[key(question)] = now + DAY
+        store.wait(service.id, plugin, about: question.about, till: now)
         @log.call("#{service.id}: no warnings: #{e.message}")
       rescue Fail => e
         @round.reject! { it.warner.name == plugin } # it would say the same about the next service

@@ -40,7 +40,7 @@ module Fakes
   end
 
   # A plugin that knows warnings. list: {service id => warnings}; a Fail in the place of warnings is raised
-  Warner = Struct.new(:name, :list, :asked) do
+  Warner = Struct.new(:name, :list, :asked, :made_of) do
     def settings(service) = ({} unless service.warnings.fetch(name, {}).nil?)
 
     def call(service)

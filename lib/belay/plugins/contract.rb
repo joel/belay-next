@@ -150,13 +150,12 @@ module Belay
 
       def optional(value, place, max) = (needed(value, place, max) unless value.nil? || value == "")
 
-      # As the project wrote them, never cut: half a range would mean something else. An empty list would read as "not affected".
+      # As the project wrote them. One that is cut ends with "…", and Belay cannot read that, so it means "cannot tell". An empty list would read as "not affected".
       def ranges(list, place, needed: false)
         raise Broken, "#{place} must be a list of texts, such as [\">= 3.0, < 3.8.2\"]" unless list.is_a?(Array) && list.all?(String)
         raise Broken, "#{place} is empty. Say which versions are meant, or send [\"unknown\"] when nobody knows" if needed && list.empty?
         raise Broken, "#{place} holds #{list.size} texts, and #{RANGES} are allowed" if list.size > RANGES
         list.map do |text|
-          raise Broken, "#{place} holds a text with #{text.length} characters, and #{TITLE} are allowed" if text.length > TITLE
           PlainText.line(text, TITLE)
         end
       end

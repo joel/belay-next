@@ -242,7 +242,7 @@ What Belay makes of a failure, whether you said `error`, crashed or were too slo
 | `versions`, `running` | the service shows the error, and keeps what was known |
 | `check` | like `wait`: unknown, and unknown is never good |
 | `event` | tried again later |
-| `warnings` | the newest answer stays, and Belay asks again an hour later, or a day later after `"retry": false`. Never counts towards a rest |
+| `warnings` | the newest answer stays, and Belay asks again an hour later, or after `"retry": false` a day later or when Belay starts again. Never counts towards a rest |
 
 After five failures in a row a plugin **rests** for an hour, then for two, up to a day. Checks are an exception: they are always asked.
 
