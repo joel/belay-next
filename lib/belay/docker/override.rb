@@ -45,10 +45,12 @@ module Belay
         Domain::Pin.new(image: parts["image"].node.value, environment: values(parts["environment"]))
       end
 
+      # In a block that the owner wrote, their own variables stay beside the new ones.
       def pin(service, pin)
+        pin = pin.with(environment: values(sections(service)["environment"]).merge(pin.environment)) unless pin_of(service)
         changed = @services[service] ? change(service, pin) : add(service, block(service, pin))
-        raise Refuse, "Belay cannot write its pin for #{service} into docker-compose.override.yml" unless changed.pin_of(service) == pin
-        changed
+        return changed if changed.pin_of(service) == pin && changed.others(service) == others(service)
+        raise Refuse, "Belay cannot write its pin for #{service} into docker-compose.override.yml without changing something else"
       end
 
       # The lines of a service as they are, to put them back later with `put`. Nil when there are none.
@@ -59,7 +61,27 @@ module Belay
         @services[service] ? splice(@services[service].lines => block) : add(service, block)
       end
 
+      protected
+
+      # Everything except the three things that Belay writes for this service. It must be the same after every change.
+      def others(service)
+        rest = @root.except("services").transform_values { plain(it.node) }
+        rest["services"] = @services.to_h do |name, entry|
+          [name, (name == service) ? sections(name).except("image", "labels", "environment").transform_values { plain(it.node) } : plain(entry.node)]
+        end
+        rest["services"].delete(service) if rest["services"][service] == {}
+        rest["services"].empty? ? rest.except("services") : rest
+      end
+
       private
+
+      def plain(node)
+        case node
+        when Psych::Nodes::Scalar then [node.tag, node.anchor, node.value]
+        when Psych::Nodes::Alias then [:alias, node.anchor]
+        else [node.class.name, node.tag, node.anchor, node.children.map { plain(it) }]
+        end
+      end
 
       def remove(service)
         return self unless @services[service]
@@ -116,10 +138,15 @@ module Belay
       # Labels and variables can be written as a mapping or as a list of NAME=value.
       def values(entry)
         node = entry&.node
-        raise Refuse, "docker-compose.override.yml uses #{node.tag} where Belay has to write" if node&.tag&.start_with?("!over", "!reset")
+        return {} if node.nil?
+        raise Refuse, "docker-compose.override.yml uses #{node.tag} where Belay has to write" if node.tag&.start_with?("!over", "!reset")
+        inside = node.children || []
+        unless inside.all?(Psych::Nodes::Scalar) && !node.is_a?(Psych::Nodes::Alias) && inside.none? { it.value == "<<" }
+          raise Refuse, "docker-compose.override.yml uses an anchor where Belay has to write; write #{entry.name} out in full"
+        end
         case node
-        when Psych::Nodes::Mapping then node.children.each_slice(2).to_h { |key, value| [key.value, scalar(value)] }
-        when Psych::Nodes::Sequence then node.children.to_h { it.value.split("=", 2) }.transform_values { it && unescape(it) }
+        when Psych::Nodes::Mapping then inside.each_slice(2).to_h { |key, value| [key.value, scalar(value)] }
+        when Psych::Nodes::Sequence then inside.to_h { |item| item.value.split("=", 2).then { |name, value| [name, value && unescape(value)] } }
         else {}
         end
       end
