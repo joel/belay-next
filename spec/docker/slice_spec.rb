@@ -109,7 +109,7 @@ RSpec.describe "A service on a real Docker", :docker do
     # An update that works.
     live.verify(pin("2.0"))
     workshop.images.fetch(pin("2.0")["app"].image)
-    hop(live, journals.open("wiki", "1.0-2.0")).call(pins: pin("2.0"), tally:)
+    hop(live, journals.open("wiki", "1.0-2.0")).call(tally:) { |stack| stack.pin(pin("2.0")) }
     expect(page).to eq "three rows"
     expect(workshop.live(service).running["app"].image.tag).to eq "2.0"
     expect(policy).to eq "always"
@@ -118,7 +118,7 @@ RSpec.describe "A service on a real Docker", :docker do
     live = workshop.live(service)
     live.verify(pin("3.0"))
     workshop.images.fetch(pin("3.0")["app"].image)
-    expect { hop(live, journals.open("wiki", "2.0-3.0")).call(pins: pin("3.0"), tally:) }
+    expect { hop(live, journals.open("wiki", "2.0-3.0")).call(tally:) { |stack| stack.pin(pin("3.0")) } }
       .to raise_error(Belay::Operations::Fell, /answered 404/) { expect(it.outcome).to eq :caught }
     expect(page).to eq "three rows"
     expect(File.read("#{@folder}/data/seen")).to eq "1.0\n2.0\n2.0\n" # and no trace of 3.0

@@ -32,8 +32,8 @@ module Belay
 
       # Deletes the oldest ones of a service. Never an unfinished one, and never one of `except`.
       def prune(service_id, keep:, except: [])
-        candidates = of(service_id).reject { it.begun? || except.include?(it.folder) }
-        candidates[...-keep].to_a.each { FileUtils.rm_rf(it.folder) }
+        old = of(service_id).reject(&:begun?)[...-keep].to_a
+        old.reject { except.include?(it.folder) }.each { FileUtils.rm_rf(it.folder) }
       end
     end
   end

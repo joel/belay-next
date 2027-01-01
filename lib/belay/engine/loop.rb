@@ -87,7 +87,10 @@ module Belay
           tried = @storage.opinions.tried(service.id, plan.id)
           next if tried && @clock.now - tried < AGAIN
           next if @storage.runs.open?(service.id)
-          queue(service, plan, :review)
+          @storage.transaction do
+            @storage.opinions.save(service.id, plan.id, nil) # tried, whatever happens to the run; otherwise a fault would repeat it all day
+            queue(service, plan, :review)
+          end
           return true
         end
         false

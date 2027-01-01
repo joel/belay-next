@@ -28,6 +28,10 @@ module Belay
         belay demo                   the page with invented services, to look around
         belay setup-code             the code for the first visit of the page
 
+      Coming from Belay 0.1
+        belay move-in FOLDER         take over what Belay 0.1 knew; FOLDER is its state, such as /var/lib/belay
+        belay move-out FOLDER        give it back, with everything that happened since
+
       The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
     TEXT
 
@@ -52,6 +56,7 @@ module Belay
       when "events" then events
       when "check" then ask(:check) && 0
       when "works-again" then ask(:works_again) && say("Good. Belay goes on.")
+      when "move-in", "move-out" then move(command, rest.first)
       when "plugin" then Plugins::Commands.new(settings: -> { settings }, out: @out, err: @err, input: @in, env: @env).call(rest)
       when "drill", "adopt" then follow(ask(command, service: service(command, rest)))
       when "update" then update(service(command, rest))
@@ -102,6 +107,12 @@ module Belay
         last = page.last[:seq]
       end
       0
+    end
+
+    def move(command, folder)
+      raise Fail, "Where is the state of Belay 0.1? belay #{command} /var/lib/belay" unless folder
+      system = Engine::System.new(settings, log: ->(_) {}, env: @env)
+      say((command == "move-in") ? system.move_in(folder) : system.move_out(folder))
     end
 
     def update(id)

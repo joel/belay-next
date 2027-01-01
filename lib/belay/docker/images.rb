@@ -15,16 +15,20 @@ module Belay
       # as: [service, compose service, version]
       def keep(image, as:)
         found = @daemon.image(image.to_s)
-        @daemon.docker("tag", found["Id"], "#{kept(as[0], as[1])}:#{as[2].gsub(/[^\w.-]/, "-")}") if found
+        @daemon.docker("tag", found["Id"], "#{kept(as[0], as[1])}:#{tag(as[2])}") if found
       end
 
       # Gives back the space of versions that no backup needs any more. An image that still runs is never removed.
+      # except: the versions to keep
       def forget(service_id, except:)
-        names = @daemon.docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}", "--filter", "reference=#{KEPT}/#{service_id}/*").split
-        names.reject { except.include?(it[/[^:]+\z/]) }.each { @daemon.try("rmi", it) }
+        wanted = except.map { tag(it) }
+        names = @daemon.docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}", "--filter", "reference=#{KEPT}/#{service_id.downcase}/*").split
+        names.reject { wanted.include?(it[/[^:]+\z/]) }.each { @daemon.try("rmi", it) }
       end
 
       private
+
+      def tag(version) = version.gsub(/[^\w.-]/, "-")
 
       def kept(service_id, compose_service) = "#{KEPT}/#{service_id}/#{compose_service}".downcase
     end
