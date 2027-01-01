@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# A release and the image carry their gems in vendor/, so nothing there needs Bundler. A checkout uses Bundler.
+#
+# __dir__ is the real folder, not the link that led here. That matters: an engine that is still finishing an update while
+# a new release is being installed keeps loading the files of its own release.
+root = File.expand_path("..", __dir__)
+packed = File.join(root, "vendor/bundler/setup.rb")
+
+if File.exist?(packed)
+  require packed
+else
+  ENV["BUNDLE_GEMFILE"] ||= File.join(root, "Gemfile")
+  require "bundler/setup"
+end
+
+$LOAD_PATH.unshift File.join(root, "lib")
+require "belay"
+
+Belay::CLI.start(ARGV)

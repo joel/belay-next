@@ -1,0 +1,8 @@
+# What goes into the image. Everything else stays out, so belay.yml and secrets can never end up in it by accident.
+*
+!bin
+!lib
+!plugins
+!Gemfile
+!Gemfile.lock
+!LICENSE
