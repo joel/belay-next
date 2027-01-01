@@ -1,0 +1,223 @@
+# The contract
+
+What Belay and a plugin say to each other, completely. This is version **0.9**. It can still change; from 1.0 on, smaller versions only add. A spec in the repository compares this page with the code.
+
+## The talk
+
+1. Belay starts your program in a new container and writes **one line** to its stdin: the question.
+2. Your program writes lines to stdout. Each is **one JSON object on one line** and holds exactly one of `fetch`, `answer` and `error`.
+3. After a `fetch`, read one line: the reply. Fetch as often as you need, one after the other.
+4. `answer` or `error` ends the talk. Belay does not read what comes after it. The container is removed, two seconds later at the latest.
+
+Everything on **stderr** is a log. `belay plugin run` shows it. On the server only the last words are kept, and only when the program ends without an answer. The exit status does not matter.
+
+**Ignore fields that you do not know.** A newer Belay may say more. Belay ignores unknown fields as well, and the test kit tells you about them, because most are typing errors.
+
+## The question
+
+```json
+{"belay": "0.9", "ask": "versions", "seconds": 60, "settings": {"server": "https://git.example.org", "repo": "team/wiki"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "service": {"id": "wiki", "title": "Wiki"}}
+```
+
+| Field | |
+| --- | --- |
+| `belay` | the version of the contract that this Belay speaks |
+| `ask` | `versions`, `running`, `check` or `event`; only what your `plugin.yml` lists under `answers` |
+| `seconds` | how long the whole talk may take, the start of the container included |
+| `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and an address has no `/` at its end. An optional setting that is not there is missing here |
+| `secrets` | a **stand-in** for each secret that the owner gave; see [below](#secrets) |
+| `service` | `id` and `title` of the service that this is about. Not there for an event |
+| `event` | only for `event` |
+
+## fetch
+
+```json
+{"fetch": {"url": "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30", "headers": {"Authorization": "token belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}}}
+```
+```json
+{"fetch": {"url": "https://git.example.org/api/v1/repos/team/ops/issues", "method": "POST", "headers": {"Content-Type": "application/json"}, "body": "{\"title\": \"Wiki stays on 1.24.0\"}"}}
+```
+
+| Field | |
+| --- | --- |
+| `url` | a complete address on one of your `hosts`, or `service:/path` in a check. Spaces and other letters must be written as `%20` |
+| `method` | `GET` (if you leave it out), `POST`, `PUT`, `PATCH`, `DELETE` |
+| `headers` | an object with texts. `Host`, `Connection`, `Content-Length`, `Accept-Encoding` and a few others that belong to the connection are set by Belay |
+| `body` | a **text**. To send JSON, turn it into a text first, and set `Content-Type` |
+
+The reply is one line. Any status is a reply, also 404 and 500:
+
+```json
+{"status": 200, "url": "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30", "headers": {"content-type": "application/json"}, "body": "[{\"tag_name\": \"v1.25.0\"}]"}
+```
+
+`headers` has small letters. `body` is always text in UTF-8; what is not text arrives damaged, so you cannot load pictures or archives. Belay follows redirects of a `GET` on the same server, and `url` stays the
+one you asked for.
+
+When there was no answer, `error` stands there instead of `status`:
+
+```json
+{"error": {"code": "not_allowed", "message": "forgejo may not talk to https://example.com. The hosts in its plugin.yml allow: https://git.example.org"}}
+```
+
+| `code` | |
+| --- | --- |
+| `not_allowed` | Belay did not do it: another host, a redirect to another server, a secret in the wrong place, a forbidden header. That stays so until somebody changes the plugin or its settings. You can report it like any other failure |
+| `no_answer` | nobody there, too slow, or a certificate that nobody trusts |
+| `too_large` | the body is over the limit |
+| `too_many` | no more requests for this question |
+
+**Plain `http://`** works only for an address at home that the owner wrote in a setting. Everything else needs `https://`.
+
+## secrets
+
+Your program never gets a real secret. It gets a random stand-in, a new one for each question. Put it where the secret belongs, and Belay replaces it on the way out:
+
+- only towards the hosts of that secret, and
+- only in the one place that `plugin.yml` names: a header (`Authorization` if you do not say), `url`, or `body`.
+
+A stand-in anywhere else makes Belay refuse the request with `not_allowed`. Words around it are fine, such as `Bearer belay-standin-…`. What does not work is *calculating* with a secret: Base64 for a basic login, or a
+signature. For a basic login, ask the owner to put the whole value, `Basic dXNlcjpwYXNz`, into the file.
+
+When an answer from the web holds the secret, you see the stand-in there.
+
+## versions
+
+Which versions are out? Order does not matter. Send the newest; nobody needs the first ten years.
+
+```json
+{"answer": {"versions": [{"version": "1.25.0", "published": "2026-12-20T10:00:00Z", "url": "https://git.example.org/team/wiki/releases/tag/v1.25.0", "notes": "## Breaking\n- The search index is built again."}, {"version": "1.24.0"}]}}
+```
+
+| Field | |
+| --- | --- |
+| `version` | **needed.** A text with one to four numbers and dots between them: `"1.25.0"`, `"2026.12"`. A `v` in front is fine. Belay leaves out everything else, such as `2.0.0-rc1`, because it could not compare it |
+| `published` | when it came out, as ISO 8601 with a time and a zone. It is shown, and **never shortens the waiting**: that counts from the day on which Belay first saw the version |
+| `url` | a page about it |
+| `notes` | the release notes as Markdown. People and the reader of Belay see them |
+
+When you cannot find out, answer with an `error`. An empty list means that there are no versions.
+
+## running
+
+Which version runs? Only asked for services that Belay watches and does not update.
+
+```json
+{"belay": "0.9", "ask": "running", "seconds": 30, "settings": {"server": "http://192.0.2.7"}, "secrets": {}, "service": {"id": "router", "title": "Router"}}
+```
+```json
+{"answer": {"version": "7.16.2"}}
+```
+
+## check
+
+Does the service really work? Belay asks after its own checks have passed: before an update, then on the copy, then after the update, and again about every 15 seconds while you say `wait`.
+
+```json
+{"belay": "0.9", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}}
+```
+
+Read from the service itself with `service:` and a path. Belay knows whether that is the copy or the real one, and does not tell you. Only `GET` is possible, and the reply looks like every other.
+
+```json
+{"fetch": {"url": "service:/api/stats"}}
+```
+
+Then say one of these:
+
+```json
+{"answer": {"state": "ok", "numbers": {"pages": 412}}}
+```
+```json
+{"answer": {"state": "wait", "why": "the search index is still being built"}}
+```
+```json
+{"answer": {"state": "broken", "why": "the search index is damaged"}}
+```
+
+| `state` | |
+| --- | --- |
+| `ok` | as far as you can see, all is well |
+| `wait` | not yet. Belay asks again until the service had enough time; then the update counts as failed |
+| `broken` | more time cannot help. Belay ends the waiting at once. When unsure, say `wait` |
+
+`why` is needed for `wait` and `broken`: one short sentence for the owner. `numbers` are optional. Belay compares them with the ones from before the update. When one is lower, or missing, data was lost, and the old
+version comes back. So send only numbers that cannot fall on a good day: pages and photos, but not backups when old ones are deleted. There is no way to send a number that is only shown.
+
+A check can only say no. An `error`, a crash or silence never counts as `ok`.
+
+## event
+
+Something happened. It is a fact: your answer changes nothing about it.
+
+```json
+{"belay": "0.9", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+```
+```json
+{"answer": {}}
+```
+
+| Field | |
+| --- | --- |
+| `id` | always the same for the same event. **You can get an event twice**, for example when your answer got lost |
+| `type` | one of the list below |
+| `time` | when it happened |
+| `subject` | the id of the service, or `null` when it is about all of Belay |
+| `data.text` | the finished sentence; always there. Other fields in `data` differ from type to type and are not promised |
+
+`{"answer": {}}` means "done". After an `error` Belay tries again after 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days. Events can arrive in another order than they happened.
+
+| `type` | |
+| --- | --- |
+| `version.found` | Belay saw a release for the first time |
+| `update.waiting` | a release needs a decision of the owner |
+| `update.started` | an update began |
+| `update.installed` | the new version runs and passed every check |
+| `update.refused` | the update did not happen, and the service runs as before |
+| `update.caught` | the new version failed, and the old one is back with its data |
+| `service.adopted` | the fire drill passed, and Belay looks after the service from now on |
+| `service.went_back` | the owner went back to the version before |
+| `drill.passed` | a fire drill on a copy brought everything back |
+| `drill.failed` | a fire drill did not bring everything back; the service will not be updated |
+| `look.failing` | Belay could not find out the versions of a service for a whole day |
+| `updates.halted` | going back failed, so all updates are stopped until the owner looks at it |
+| `updates.resumed` | the owner repaired the service, and its check agrees |
+
+## error
+
+Say it when you cannot answer.
+
+```json
+{"error": {"message": "the server does not accept the token", "retry": false}}
+```
+
+`message` is a sentence for the owner, without jargon. `retry` is `true` if you leave it out. `false` means that only a person can help, for example when a token is wrong; for an event, Belay then gives up at once.
+
+What Belay makes of a failure, whether you said `error`, crashed or were too slow:
+
+| Question | |
+| --- | --- |
+| `versions`, `running` | the service shows the error, and keeps what was known |
+| `check` | like `wait`: unknown, and unknown is never good |
+| `event` | tried again later |
+
+After five failures in a row a plugin **rests** for an hour, then for two, up to a day. Checks are an exception: they are always asked.
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| the whole talk | 60 seconds for `versions`, 30 for `running`, 20 for `check`, 30 for `event` |
+| one request | 30 seconds |
+| requests for one question | 20, redirects included |
+| body of a reply | 10 MB |
+| one line that you write | 4 MB |
+| stderr | 64 KB |
+| versions in one answer | 1000 |
+| `notes` | 65536 characters |
+| `why` and `message` | 500 characters |
+| `numbers` | 50 |
+
+Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.
+
+Your program has 256 MB of memory, one processor, 64 processes, 16 MB in `/tmp`, and nowhere else to write. Nothing is kept between two questions.

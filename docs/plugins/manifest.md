@@ -1,0 +1,124 @@
+# plugin.yml
+
+It says who a plugin is and what it may touch. Belay reads it without starting anything, shows it to the owner, and holds the program to it. Names that Belay does not know are mistakes, so a typing error never passes in
+silence. `belay plugin test` shows all mistakes at once.
+
+```yaml
+contract: "0.9"
+name: team-issues
+version: 1.2.0
+title: Team issues
+about: Opens an issue in your tracker when an update fails.
+homepage: https://example.org/belay-team-issues
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [event]
+events: [update.caught, updates.halted]
+
+settings:
+  server: { type: url, about: "the address of the tracker" }
+  project: { about: "where the issues go, such as team/ops" }
+  urgency: { type: choice, choices: [low, high], default: low, about: "how urgent an issue is" }
+
+hosts: ["{server}"]
+
+secrets:
+  token: { about: "an access token with the right to write issues, and no other" }
+```
+
+## Who it is
+
+| | |
+| --- | --- |
+| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"` |
+| `name` | small letters, digits and dashes, 2 to 40 of them. It is the name in `belay.yml` |
+| `version` | three numbers, such as `1.2.0` |
+| `title` | the name for people, up to 60 characters |
+| `about` | one sentence, up to 200 characters |
+| `homepage` | an `https://` address; optional, and needed to [publish](publishing.md) it |
+| `licence` | such as `MIT`; optional, and needed to publish it |
+
+A file `icon.svg` beside it is its picture: square, drawn with shapes only, up to 16 KB, and in colours that can be seen on white and on black.
+
+## How it runs
+
+**`image`** is `belay`, or another image.
+
+`belay` is the image of the Belay that runs, with Ruby 4.0, `sh` and `jq`. It is always there, and your plugin stays small. Use only Ruby's standard library and these tools.
+
+For another language, name a public image with its digest, so that nobody can replace it later:
+
+```yaml
+image: python:3.14-alpine@sha256:<64 letters and digits>
+run: [python, /plugin/plugin.py]
+```
+
+`docker image inspect --format '{{index .RepoDigests 0}}' python:3.14-alpine` prints the digest of an image that you have. To `test` and `run`, a name without a digest is enough; `add` refuses it. An image with a
+`VOLUME` is refused too, because it could fill the disk of the server.
+
+**`run`** is the program and its arguments, as a list. Your folder is `/plugin`, and nobody can write to it. There is no shell in between, and the image's own start command does not count. Write
+`[sh, /plugin/plugin.sh]` and not `[/plugin/plugin.sh]`; then it does not matter whether the file is marked as a program.
+
+A plugin has up to 200 files with 5 MB together, and no links. `.git` is not copied.
+
+## What it does
+
+**`answers`** lists its questions: `versions`, `running`, `check`, `event`. One program can answer several; look at `ask`.
+
+**`events`** lists the events it wants to hear of, and is only for `event`. The types are in [the contract](contract.md#event). Take only what you need.
+
+## What it wants to know
+
+**`settings`** are filled in by the owner in `belay.yml`.
+
+| | |
+| --- | --- |
+| `about` | **needed.** What to write there, in a few words, with an example |
+| `type` | `text` (if you do not say), `url`, `number`, `yes_no`, or `choice` together with `choices` |
+| `per` | `service` when each service has its own. Without it, the setting belongs to the plugin as a whole, and a service can still name another value |
+| `default` | the value when the owner writes nothing |
+| `optional` | `true` when it may be missing and has no default |
+
+Names have small letters, digits and `_`. A name such as `token` or `password` is refused: that belongs under `secrets`.
+
+`belay plugin add` prints the lines for `belay.yml`. For a setting with and one without `per: service` they look like this:
+
+```yaml
+# belay.yml
+plugins:
+  forgejo:
+    settings: { server: "https://git.example.org" }
+    secrets: { token: /etc/belay/secrets/forgejo-token }
+services:
+  wiki:
+    versions: { forgejo: { repo: team/wiki } }          # a plugin for versions
+    check: { plugins: { numbers: { path: /api/stats, names: pages } } }
+  router:
+    running: { plugin: { some-router: { room: attic } } }
+```
+
+A plugin for events needs no line under `services`.
+
+## Where it may go
+
+**`hosts`** are the only places that Belay fetches from for it. Leave it out when a plugin only reads from `service:` in a check.
+
+- `registry.example.org`: exactly this name, over `https://`. `registry.example.org:8443` names a port. `*` is not possible.
+- `"{server}"`: the address that the owner writes in the setting `server`, which must have the type `url`. Only this way a plugin can reach something at home, also over `http://`.
+
+Name as few as you can. People read this line first.
+
+## Secrets
+
+Your program [never sees them](contract.md#secrets).
+
+| | |
+| --- | --- |
+| `about` | **needed.** What it is, where to get it, and which rights are enough |
+| `place` | `header Authorization` (if you do not say), another header such as `header X-Api-Key`, `url`, or `body`. Use a header if you can: an address ends up in logs, and a body may be shown to others |
+| `hosts` | which of your `hosts` may get it. Needed when you have more than one |
+| `optional` | `true` when the plugin also works without it |
+
+A secret belongs to the address beside it, under `plugins` in `belay.yml`. When a service names another `server`, the secret is not sent there.

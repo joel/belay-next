@@ -1,0 +1,17 @@
+contract: "0.9"
+name: my-plugin
+version: 0.1.0
+title: My plugin
+about: Tells which version of a service runs, by asking its server.
+homepage: https://example.org/my-plugin
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [running]
+
+settings:
+  server: { type: url, per: service, about: "the address of the service" }
+
+# Belay fetches for you, and only from here.
+hosts: ["{server}"]

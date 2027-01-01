@@ -1,0 +1,120 @@
+# frozen_string_literal: true
+
+RSpec.describe Belay::Plugins::Kit::Conformance do
+  let(:sandbox) { PluginHelpers::LocalSandbox.new }
+
+  example = <<~YAML
+    ask: versions
+    web:
+      https://api.example.org/v: { body: 1.2.0 }
+    expect:
+      versions: [{ version: 1.2.0 }]
+  YAML
+
+  good = <<~SH
+    read ask
+    echo '{"fetch": {"url": "https://api.example.org/v"}}'
+    read reply
+    case $reply in
+      *'"status":200'*1.2.0*) echo '{"answer": {"versions": [{"version": "1.2.0"}]}}' ;;
+      *) echo '{"error": {"message": "no luck"}}' ;;
+    esac
+  SH
+
+  define_method(:tested) do |script = good, files: {}, yaml: example, **manifest|
+    folder = plugin(script, hosts: ["api.example.org"], files: {"README.md" => "x", "icon.svg" => '<svg viewBox="0 0 1 1"></svg>', "examples/one.yml" => yaml, **files}, **manifest)
+    described_class.new(folder, sandbox:).call
+  end
+
+  def advice(checks, name = nil) = checks.select { name.nil? || it.name.include?(name) }.flat_map(&:advice).join("\n")
+
+  it "has nothing to say about a good plugin" do
+    checks = tested
+    expect(advice(checks)).to eq ""
+    expect(checks.map(&:group).uniq).to eq ["The folder", "Your examples", "A bad day"]
+  end
+
+  it "shows the difference between what was expected and what came" do
+    yaml = example.sub("version: 1.2.0 }]", "version: 1.3.0, notes: New }, { version: 1.2.0 }]")
+    expect(advice(tested(yaml:), "one")).to include("versions has 1 instead of 2", 'versions[0].version is "1.2.0", and you expected "1.3.0"', 'versions[0].notes is missing, and you expected "New"', "examples/one.yml")
+  end
+
+  it "finds an answer that was made up when nobody was reached" do
+    checks = tested("read ask\necho '{\"fetch\": {\"url\": \"https://api.example.org/v\"}}'\nread reply\necho '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\"}]}}'")
+    expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: the web says 401, please log in", "versions: the web says 404, not found", "versions: the web says 500, it is broken itself", "versions: the web does not answer"]
+    expect(advice(checks)).to include "Answer with an error; otherwise Belay thinks that there is nothing new"
+  end
+
+  it "finds a list without versions that hides an answer without sense" do
+    checks = tested(good.sub('"no luck"}}', '"no luck"}}').sub("case $reply in", "case $reply in\n  *'log in'*'\"status\":200'*|*'\"status\":200'*'log in'*) echo '{\"answer\": {\"versions\": []}}' ;;"))
+    expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: the web answers with a web page"]
+    expect(advice(checks)).to include "Answer with an error, so that the owner hears of it"
+  end
+
+  it "asks for a good day when every example expects an error" do
+    checks = tested(yaml: example.sub("{ body: 1.2.0 }", "{ status: 500 }").sub(/versions: \[.*/, "error: { message: no luck }"))
+    expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: could be tried"]
+    expect(advice(checks)).to include "Add one that expects an answer"
+  end
+
+  it "knows that YAML turns 1.10 into another number" do
+    checks = tested(good.gsub("1.2.0", "1.10"), yaml: example.sub("body: 1.2.0", 'body: "1.10"').sub("1.2.0", "1.10"))
+    expect(advice(checks, "one")).to include "you expected 1.1. Put it in quotes in your example"
+  end
+
+  it "explains a crash on an odd answer with the last words of the program" do
+    checks = tested(good.sub('*) echo \'{"error": {"message": "no luck"}}\'', "*) echo 'cannot read this' >&2; exit 1"))
+    expect(advice(checks, "answers with null")).to match(/It ended without an answer\. Its last words: cannot read this/)
+  end
+
+  it "finds typing errors, forgotten recordings and hosts that are not in the manifest" do
+    checks = tested("read a; echo '{\"fetch\": {\"url\": \"https://api.example.org/other\", \"header\": {}}}'; read b; echo '{\"fetch\": {\"url\": \"https://evil.example.org/\"}}'; read c; echo '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\", \"note\": \"x\"}]}}'")
+    expect(advice(checks, "one")).to include("It asked for GET https://api.example.org/other, and the example has no answer", "fetch.header is not a field of the contract, so Belay ignores it. Did you mean headers?",
+      "answer.versions[0].note is not a field", "tester may not talk to https://evil.example.org")
+  end
+
+  it "says which versions Belay cannot compare" do
+    checks = tested(good.sub('[{"version": "1.2.0"}]', '[{"version": "1.2.0"}, {"version": "2.0.0-rc1"}]'), yaml: example.sub("versions: [{ version: 1.2.0 }]", "versions: [{}, {}]"))
+    expect(advice(checks, "one")).to include "Belay cannot compare 2.0.0-rc1 and leaves it out"
+  end
+
+  it "looks at the folder before anything runs" do
+    checks = tested(files: {"icon.svg" => '<svg onload="alert(1)">'}, run: ["sh", "/plugin/plugn.sh"], answers: %w[versions running], image: "example/mine:1")
+    expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
+  end
+
+  it "says everything that is wrong with an example" do
+    checks = tested(yaml: "ask: version\nwebb: {}\nweb: { https://api.example.org/v: { file: gone.json } }")
+    expect(advice(checks, "one.yml").lines(chomp: true)).to contain_exactly(/webb is not known here\. Did you mean web\?/, /ask must be one of/, %r{no file examples/gone\.json}, /expect is missing/)
+  end
+
+  it "stops with one clear sentence when the image is missing" do
+    sandbox.here = false
+    expect(tested.select(&:wrong?).map(&:advice)).to match [[/docker pull belay, or name a local one in BELAY_PLUGIN_IMAGE/]]
+  end
+
+  describe "a check" do
+    yaml = "ask: check\nweb: { service:/ok: { body: yes } }\nexpect: { state: ok }"
+
+    it "may not say ok when the service is down" do
+      checks = tested("read a; echo '{\"fetch\": {\"url\": \"service:/ok\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml:, answers: ["check"], hosts: nil)
+      expect(advice(checks, "the service does not answer")).to include "It said ok although the service did not answer properly"
+    end
+  end
+
+  describe "an event" do
+    yaml = <<~YAML
+      ask: event
+      event: { text: All is well }
+      web: { "POST https://api.example.org/m": { body: thanks } }
+      expect: { requests: [{ json: { text: All is well } }] }
+    YAML
+
+    it "has to arrive to the letter" do
+      script = "read ask; text=$(printf '%s\\n' \"$ask\" | sed 's/.*\"text\":\"\\([^\"]*\\).*/\\1/'); printf '%s\\n' \"{\\\"fetch\\\": {\\\"method\\\": \\\"POST\\\", \\\"url\\\": \\\"https://api.example.org/m\\\", \\\"body\\\": \\\"{\\\\\\\"text\\\\\\\": \\\\\\\"$text\\\\\\\"}\\\"}}\"; read r; case $r in *'\"status\":200'*) echo '{\"answer\": {}}' ;; *) echo '{\"error\": {\"message\": \"no\"}}' ;; esac"
+      checks = tested(script, yaml:, answers: ["event"], events: ["update.installed"])
+      expect(advice(checks, "event")).not_to eq ""
+      expect(checks.select(&:wrong?).map(&:name)).to eq ["event: the text holds quotes, a line break and $(…)"]
+    end
+  end
+end
