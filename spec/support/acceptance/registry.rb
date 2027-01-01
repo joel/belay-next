@@ -18,13 +18,16 @@ module Acceptance
 
     def name(repository) = "localhost:#{@port}/#{repository}"
 
+    # The publisher calls the same registry by another name. Otherwise publishing would rename images that the server has pulled.
+    def published_as(repository) = "127.0.0.1:#{@port}/#{repository}"
+
     # publish("notes", "1.1.0", that: :loses_notes)
     # that: what goes wrong; see app/start.sh. dated: the date its publisher claims. build: another number is another image.
     def publish(repository, *versions, that: :works, dated: Time.utc(2026, 1, 1), build: 1)
       versions.each do |version|
         image = build_once(version, that, dated.to_i, build)
-        @daemon.docker!("tag", image, "#{name(repository)}:#{version}")
-        push("#{name(repository)}:#{version}")
+        @daemon.docker!("tag", image, "#{published_as(repository)}:#{version}")
+        push("#{published_as(repository)}:#{version}")
       end
     end
 

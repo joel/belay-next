@@ -22,14 +22,15 @@ module Acceptance
     # clock: what the clock on the wall of this server shows when the engine starts.
     def start(clock: "15:00:00")
       write_settings
-      @pid = Process.spawn(env(clock), *@driver.command("engine"), chdir: @root, pgroup: true, in: :close, %i[out err] => [log, "a"])
+      @started_at, @started = clock, Time.now
+      @pid = Process.spawn(env(clock), *@driver.command("engine"), :chdir => @root, :pgroup => true, :in => :close, %i[out err] => [log, "a"])
       settle
     end
 
     # A second one beside it, until it gives up. Returns what it said, or nil when it did not give up.
     def start_another(seconds: 8)
       said = "#{@root}/another.log"
-      pid = Process.spawn(env("15:00:00"), *@driver.command("engine"), chdir: @root, pgroup: true, in: :close, %i[out err] => [said, "w"])
+      pid = Process.spawn(env("15:00:00"), *@driver.command("engine"), :chdir => @root, :pgroup => true, :in => :close, %i[out err] => [said, "w"])
       (seconds * 10).times do
         return File.read(said) if Process.wait(pid, Process::WNOHANG)
         sleep 0.1
@@ -39,6 +40,18 @@ module Acceptance
     end
 
     def configure(**settings) = @settings = settings
+
+    def write_settings
+      everything = {box: "testbox", state:, backups:, socket:}.merge(@settings)
+      everything[:schedule] = {time: "10:30", wait_days: 0}.merge(@settings.fetch(:schedule, {}))
+      File.write(settings_file, JSON.parse(JSON.generate(@driver.settings(everything))).to_yaml)
+    end
+
+    # Lets time pass until the clock on the wall shows this.
+    def wait_until(clock)
+      seconds = seconds_of(clock) - seconds_of(@started_at) - (Time.now - @started)
+      sleep(seconds) if seconds.positive?
+    end
 
     def stop
       return unless @pid
@@ -112,23 +125,17 @@ module Acceptance
     def socket = "#{@root}/engine.sock"
     def settings_file = "#{@root}/belay.yml"
 
-    def write_settings
-      everything = {box: "testbox", state:, backups:, socket:}.merge(@settings)
-      everything[:schedule] = {time: "10:30", wait_days: 0}.merge(@settings.fetch(:schedule, {}))
-      File.write(settings_file, JSON.parse(JSON.generate(@driver.settings(everything))).to_yaml)
-    end
-
     def env(clock) = {**@docker_env, **@driver.env, "BELAY_CONFIG" => settings_file, "TZ" => zone(clock)}
 
     # A time zone in which it is that time now. So a scenario never waits for half past ten, and never runs into midnight.
     def zone(clock)
-      hours, minutes, seconds = clock.split(":").map(&:to_i)
-      now = Time.now.utc
-      behind = (now.hour * 3600 + now.min * 60 + now.sec) - (hours * 3600 + minutes * 60 + seconds)
+      behind = seconds_of(Time.now.utc.strftime("%T")) - seconds_of(clock)
       behind -= 86_400 if behind > 43_200
       behind += 86_400 if behind < -43_200
       format("ACC%s%d:%02d:%02d", (behind.negative? ? "-" : "+"), behind.abs / 3600, behind.abs / 60 % 60, behind.abs % 60)
     end
+
+    def seconds_of(clock) = clock.split(":").map(&:to_i).reduce { |sum, part| sum * 60 + part }
 
     # Stopped first, so that it cannot go on while its children are being looked up.
     def kill_family(pid)

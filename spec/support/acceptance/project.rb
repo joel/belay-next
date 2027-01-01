@@ -41,7 +41,7 @@ module Acceptance
 
     def container(service)
       id = compose!("ps", "-aq", service).lines.first&.strip or return
-      about(@daemon.inspect(id))
+      about(@daemon.facts_of(id))
     end
 
     # Every container of the project: {compose service => Container}
@@ -51,6 +51,8 @@ module Acceptance
     def answer
       version, notes, greeting = get("/").split(" ", 3)
       Answer.new(version:, notes: notes.to_i, greeting: greeting.to_s.strip)
+    rescue SystemCallError, IOError, Net::ProtocolError, Timeout::Error => e
+      Answer.new(version: "no answer: #{e.message}", notes: 0, greeting: "")
     end
 
     def add_note = get("/cgi-bin/add")

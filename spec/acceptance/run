@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs the files of this folder side by side, each in an RSpec and a world of its own. Most of an update is waiting, so three
+# at a time take a third of the time.
+#
+#   spec/acceptance/run [-j 3] [files]
+
+require "optparse"
+
+jobs = 3
+OptionParser.new { |options| options.on("-j N", Integer) { jobs = it } }.parse!
+# The long ones first, so that none of them runs alone at the end.
+files = ARGV.empty? ? Dir["#{__dir__}/*_spec.rb"].select { File.read(it).include?(":docker") }.sort_by { -File.read(it).scan(/^ *it "| die|adopted_service/).size } : ARGV
+queue = Thread::Queue.new(files).close
+failed = Thread::Queue.new
+began = Time.now
+
+Array.new(jobs) do
+  Thread.new do
+    while (file = queue.pop)
+      since = Time.now
+      said = IO.popen(["bundle", "exec", "rspec", "--tag", "docker", "--format", "documentation", file, err: %i[child out]], &:read)
+      failed << file unless $?.success?
+      puts "\n=== #{File.basename(file)}, #{(Time.now - since).round} s#{" FAILED" unless $?.success?}\n#{said}"
+    end
+  end
+end.each(&:join)
+
+puts "\n#{files.size} files in #{((Time.now - began) / 60).round(1)} minutes, #{failed.size} with failures"
+exit failed.empty?

@@ -9,14 +9,36 @@ module Acceptance
       # What is known to be wrong there, and how that looks. The numbers are those of docs/research/first-generation.md.
       # A scenario that shows one of these must fail, and in this way. N marks promises the first generation never made.
       Weakness = Data.define(:why, :symptom)
-      WEAKNESSES = {}.freeze
+      WEAKNESSES = {
+        "F1" => Weakness.new("its database decides about a neighbour's pin, not the file", /shelf:17/),
+        "F1, own lines" => Weakness.new("it refuses an override file with lines of the owner", /was written by hand/),
+        "F2" => Weakness.new("it tries a version again that stopped everything", /expected: "held"\s+got: "planned"/),
+        "F3" => Weakness.new("a newer version that is not ready keeps an older one from going in", /expected nil to include/),
+        "F4" => Weakness.new("a variable in a list or in an env_file is taken away in the copy, but not for real", /app" => .*started_at/m),
+        "F4, environment" => Weakness.new("the engine's own environment wins over the .env of the project", /Europe\/Paris/),
+        "F5" => Weakness.new("going back is offered although a neighbour wrote to the same data since", /expected: nil\s+got: .*"version" => "17.1.0"/m),
+        "F7" => Weakness.new("skipping a major version hides the fixes for the line that runs", /expected nil to include/),
+        "F8" => Weakness.new("the waiting counts from a date that the publisher chooses", /expected.*(1970|2026)-01-0/m),
+        "F9" => Weakness.new("what people delete during the rehearsal counts as lost data", /fell from 3 to 2/),
+        "F10" => Weakness.new("an old line in the log fails the check for ever", /ERR one mail was not sent/),
+        "F12" => Weakness.new("only 25 versions are kept, so it can jump over a major one", /"release" => "3\.2\d\.0"/),
+        "F14" => Weakness.new("its refusals and the settings also stand in the way of a rescue", /refused|notes|no answer/),
+        "F16" => Weakness.new("a drill counts for ever, whatever changes", /expected true\s+got false/),
+        "F17" => Weakness.new("an edit that was never applied goes in with the next update", /expected: "refused"\s+got: "ok"/),
+        "F24" => Weakness.new("a rebuild is not looked for while something newer waits", /"release" => "2\.0\.0"/),
+        "F31" => Weakness.new("a second engine takes over from the first", /expected nil to match/),
+        "F37" => Weakness.new("a check that can never work looks like a slow start", /refused, but it ended as failed/),
+        "N1" => Weakness.new("there is no file that says an update has begun", /ended before it came to this moment/),
+        "N2" => Weakness.new("without its database it does not know what it has to finish", /no answer/),
+        "N3" => Weakness.new("Docker starts a service at boot that was stopped on purpose", /expected: value != "always"/)
+      }.freeze
 
       ACTIONS = {"service" => "detail", "go_back" => "rollback"}.freeze
       STATUS = {"newer" => "watched", "waits" => "waiting"}.freeze
       LIVE = %w[backup update check back].freeze
 
-      def initialize
-        @home = ENV.fetch("BELAY_CLASSIC") { abort "Set BELAY_CLASSIC to a checkout of the first generation (version 0.1.2)." }
+      def initialize(home: ENV["BELAY_CLASSIC"])
+        @home = home or abort "Set BELAY_CLASSIC to a checkout of the first generation (version 0.1.2)."
         own = "#{@home}/.venv/bin/python"
         @python = ENV.fetch("BELAY_CLASSIC_PYTHON", File.exist?(own) ? own : "python3")
       end
@@ -28,6 +50,12 @@ module Acceptance
       def command(*words) = [@python, "-B", "-m", "belay", *words]
       def env = {"PYTHONPATH" => @home, "PYTHONUNBUFFERED" => "1", "PYTHONDONTWRITEBYTECODE" => "1"}
       def go_back = "rollback"
+
+      # From inside the container of the web page: does the engine answer?
+      def ask_from_the_web
+        ["python3", "-c", "import json, os; from belay import api; print(json.dumps(api.call(os.environ['BELAY_SOCKET'], 'overview')['ok']))"]
+      end
+
       def weakness(id) = WEAKNESSES[id]
 
       def settings(settings) = settings.transform_keys(reader: :agent)

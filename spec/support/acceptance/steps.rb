@@ -18,12 +18,12 @@ module Acceptance
       belay.start
     end
 
-    def an_adopted_service(name = :notes, **settings)
+    def an_adopted_service(name = :notes, clock: "15:00:00", **settings)
       layout = world.layouts.public_send(name)
       world.prepare_adopted(name, layout, **settings) do
         layout.adopts.each { expect(adopt(it)).to have_ended "ok" }
       end
-      belay.start
+      belay.start(clock:)
     end
 
     def publish(*versions, of: "notes", **) = world.registry.publish(of, *versions, **)
@@ -50,6 +50,13 @@ module Acceptance
       offer = belay.service(id)["next"] or raise "nothing is on offer for #{id}: #{belay.service(id)["error"]}"
       expect(offer["release"]).to eq to
       belay.ask!("update", service: id, release: to, approval: offer["approval"])["run"]
+    end
+
+    # The same when Belay may say no, at once or later.
+    def try_update(id = :notes, to:)
+      look
+      answer = belay.ask("update", service: id, release: to, approval: offer(id)&.fetch("approval"))
+      answer["ok"] ? belay.finished(answer["run"]) : {"status" => "refused", "error" => answer["error"], "touched_live" => false}
     end
 
     def go_back(id = :notes) = finish("go_back", service: id, run: belay.service(id).fetch("back").fetch("run"))
@@ -91,6 +98,19 @@ module Acceptance
 
     def offer(id = :notes) = belay.service(id)["next"]
     def text_of(run) = belay.run(run["id"])["lines"].map(&:last).join("\n")
+
+    # After a crash: the service is well, nothing of the update is left, and another start finds nothing to do.
+    def expect_recovery(version, notes: 3)
+      belay.start
+      expect(belay.overview["halted"]).to be_nil
+      expect(project).to runs(version, notes:)
+      expect(belay.service(:notes)["version"]).to eq version
+      expect(project.containers.transform_values(&:restart)).to eq("app" => "always", "shelf" => "unless-stopped")
+      expect(world.leftovers).to be_empty
+      before = whole_state
+      belay.restart
+      expect(whole_state).to eq before
+    end
 
     # Everything that a start of the engine could change.
     def whole_state

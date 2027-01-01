@@ -19,7 +19,7 @@ module Acceptance
     # Two services of Belay in one folder, with the same data, like an app and its database.
     def pair = Layout.new(compose: compose, services: {notes: about_notes, shelf: about_notes(update: ["shelf"], with: ["app"], counts: [])})
 
-    def variables_in_a_list = with_app(environment: ["GREETING=he$$llo", "COLOUR=blue"])
+    def variables_in_a_list = with_app({environment: ["GREETING=he$$llo", "COLOUR=blue"]})
 
     def variables_in_a_file
       with_app({environment: {COLOUR: "blue"}, env_file: ["app.env"]}, files: {"app.env" => "GREETING=hello\n"})

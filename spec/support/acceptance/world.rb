@@ -39,6 +39,7 @@ module Acceptance
       daemon.start
       daemon.load(Registry::IMAGE, "busybox:1.36", *driver.helper_images)
       registry.start
+      @own_volumes = volumes
     rescue
       remove
       raise
@@ -71,17 +72,16 @@ module Acceptance
     def leftovers
       containers = daemon.docker!("ps", "-a", "--format", "{{.Names}}").split.reject { it == "registry" || it.start_with?("notes-") }
       networks = daemon.docker!("network", "ls", "--format", "{{.Name}}").split - %w[bridge host none notes_default]
-      volumes = daemon.docker!("volume", "ls", "-q").split - ["notes_shelf"]
       notes = daemon.sh!("find #{engine.state} -name 'notes.*'").split
-      containers + networks + volumes.grep_v(/\A\h{64}\z/) + notes
+      containers + networks + (volumes - ["notes_shelf", *@own_volumes]) + notes
     end
 
     def clear
       engine&.kill
       others = daemon.docker!("ps", "-aq", "--filter", "name=.").split - daemon.docker!("ps", "-aq", "--filter", "name=^registry$").split
       daemon.docker!("rm", "-fv", *others) if others.any?
-      volumes = daemon.docker!("volume", "ls", "-q", "--filter", "label=com.docker.compose.project").split
-      daemon.docker!("volume", "rm", *volumes) if volumes.any?
+      others = volumes - @own_volumes
+      daemon.docker!("volume", "rm", *others) if others.any?
       daemon.docker!("network", "prune", "-f")
       daemon.sh!("rm -rf #{root}/apps #{root}/belay #{root}/engine.*")
       registry.clear
@@ -126,6 +126,7 @@ module Acceptance
       project.up
     end
 
+    def volumes = daemon.docker!("volume", "ls", "-q").split
     def volume = "/var/lib/docker/volumes/notes_shelf/_data"
 
     def free_ports(count)

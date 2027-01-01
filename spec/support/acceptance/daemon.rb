@@ -37,7 +37,7 @@ module Acceptance
     def initialize(root:, api_port:, ports:)
       @root, @api_port, @ports = root, api_port, ports
       @name = "belay-acceptance-#{Process.pid}"
-      @env = {"DOCKER_CONFIG" => "#{root}/docker"}
+      @env = {"DOCKER_CONFIG" => "#{root}/docker", "TZ" => nil} # a TZ of the developer would win over the .env of a project
     end
 
     def start
@@ -72,7 +72,7 @@ module Acceptance
     # As root on the machine of the daemon: for the files that containers wrote.
     def sh!(script) = outside!("exec", @name, "sh", "-ec", script)
 
-    def inspect(name)
+    def facts_of(name)
       found = docker("inspect", name)
       JSON.parse(found.out).first if found.ok?
     end
