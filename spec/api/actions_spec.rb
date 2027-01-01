@@ -20,7 +20,7 @@ RSpec.describe Belay::API::Actions do
   end
   let(:agenda) { Belay::Engine::Agenda.new(settings, storage, clock:) }
   let(:woken) { [] }
-  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Belay::Engine::NoPlugins.new, clock:, fingerprint: ->(_) { "files" }) }
+  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Fakes::NoPlugins.new, clock:, fingerprint: ->(_) { "files" }) }
   let(:rescuer) { -> { storage.facts[:halted] = nil } }
   let(:api) do
     described_class.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:,
