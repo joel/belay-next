@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "tmpdir"
+
 RSpec.describe Belay::Sources::Registry do
   let(:strict) { tiny_registry(token: "open") }
 
