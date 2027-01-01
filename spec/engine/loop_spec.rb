@@ -117,6 +117,9 @@ RSpec.describe Belay::Engine::Loop do
         storage.facts["notes_missing:wiki"] = true
         settle
         expect(done).to be_empty
+        storage.facts["notes_missing:wiki"] = nil # the next look got them
+        settle
+        expect(done).to eq [[:review, "2.0.0"]]
       end
     end
   end
