@@ -74,6 +74,17 @@ RSpec.describe "the page for plugins" do
       end
     end
 
+    it "stays with the lists after they were asked for, and says that it fetches them" do
+      browser.get("/plugins")
+      browser.press("/plugins/look")
+      expect(browser.last["location"]).to eq "/plugins#market"
+      browser.get("/plugins")
+      expect(browser.text).to include "Fetching…"
+      clock.turn(5)
+      browser.get("/plugins")
+      expect(browser.text).to include "Fetch the lists now"
+    end
+
     it "keeps what was looked for in the form, and says when nothing fits" do
       browser.get("/plugins?q=%22%3Cb%3E&does=checks")
       expect(browser.text).to include "No plugin here fits."

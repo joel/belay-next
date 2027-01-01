@@ -61,7 +61,7 @@ The engine decides this, not the page. So somebody who has taken over the page c
 
 A plugin that warns knows which versions have a security hole, and when a line of versions gets its last repairs. You find it in three places:
 
-- **On the first page**, the headline counts the services with known holes, and each line says what the update closes.
+- **On the first page**, the sentence below the headline counts the services with known holes, and each line says what the update closes.
 - **On the page of a service**, "Known about 2.9.1" lists each warning with its risk, whether the next version closes it, and a link to read more.
 - **In a [message](messages.md)**, once for each new hole, and before a last day.
 

@@ -169,7 +169,7 @@ module Belay
             p(class: "small quiet", id: "password-help") { "Asked once more, in case you left this page open somewhere." }
             p(class: "field-wrong", id: "password-wrong", role: "alert") { @wrong } if @wrong
             input(id: "password", name: "password", type: "password", required: true, maxlength: Door::LENGTH.max, autocomplete: "current-password",
-              autofocus: !@wrong.nil?, aria_invalid: ("true" if @wrong), aria_describedby: ["password-help", ("password-wrong" if @wrong)].compact.join(" "))
+              aria_invalid: ("true" if @wrong), aria_describedby: ["password-help", ("password-wrong" if @wrong)].compact.join(" "))
           end
         end
 

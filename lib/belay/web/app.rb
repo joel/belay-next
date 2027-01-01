@@ -211,7 +211,7 @@ module Belay
 
       def look_for_plugins(_visit)
         @engine.call(:look_for_plugins)
-        Reply.to("/plugins")
+        Reply.to("/plugins#market")
       end
 
       def deed_for_all(visit)

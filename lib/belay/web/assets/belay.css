@@ -92,7 +92,7 @@ pre { overflow-x: auto; padding: var(--space-4); border: 1px solid var(--hairlin
 .button-text { border-color: transparent; padding-inline: 0; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--edge); text-underline-offset: 0.2em; font-weight: 400; }
 .button-text:hover { border-color: transparent; text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .button-text:active { background: none; }
-.button-text:disabled { text-decoration: none; }
+.button-text:disabled { border-color: transparent; text-decoration: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-5); }
 .hero .actions { gap: var(--space-3) var(--space-5); margin-top: var(--space-2); }
 

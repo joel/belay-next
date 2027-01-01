@@ -81,7 +81,7 @@ The engine and a command typed by root can write at the same time. So both lock 
 
 An entry of `plugins.lock` gets `registry: NAME`; for a folder or a commit `direct`. An entry without it is from before there were registries: when its `source` is the name of one of the five, it counts as `belay`, and otherwise as `direct`.
 
-Lists are fetched once a day by the engine, an hour after a failure, on "Look for new plugins" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the last good list counts, and the reason is shown.
+Lists are fetched once a day by the engine, an hour after a failure, on "Fetch the lists now" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the last good list counts, and the reason is shown.
 
 ## Names
 
