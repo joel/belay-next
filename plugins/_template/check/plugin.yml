@@ -1,0 +1,16 @@
+contract: "0.9"
+name: my-plugin
+version: 0.1.0
+title: My plugin
+about: Checks that a service can really do its work.
+homepage: https://example.org/my-plugin
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [check]
+
+settings:
+  at_least: { type: number, per: service, default: 1, about: "how many entries the list must have" }
+
+# A check reads from the service at service:/some/path and needs no hosts for that.

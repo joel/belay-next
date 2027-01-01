@@ -31,6 +31,13 @@ module EngineHelpers
 end
 
 module Fakes
+  # A server without plugins.
+  class NoPlugins
+    def subscribers = []
+    def installed = []
+    def available = []
+  end
+
   # Hands out one stack for everything, and remembers which images may go.
   class Workshop
     attr_accessor :stack

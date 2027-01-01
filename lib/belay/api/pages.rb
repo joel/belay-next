@@ -147,8 +147,8 @@ module Belay
 
       def installed(plugin)
         name = plugin.manifest.name
-        users = services.select { |service| [service.versions, service.check.plugins, service.running&.plugin || {}].any? { it.key?(name) } }
-        manifest(plugin.manifest).merge(used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
+        users = services.select { it.plugins.key?(name) }
+        manifest(plugin.manifest).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 
       def time(value) = value&.getlocal&.iso8601

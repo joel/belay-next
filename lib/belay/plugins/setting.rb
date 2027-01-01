@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require "uri"
+
+module Belay
+  module Plugins
+    # One thing that a plugin wants to know from the owner. Five types are enough, for a form as well as for a clear message.
+    Setting = Data.define(:name, :type, :about, :per, :optional, :default, :choices) do
+      def initialize(name:, type: "text", about: "", per: nil, optional: false, default: nil, choices: []) = super
+
+      # Belongs to a service in belay.yml, and not to the plugin as a whole.
+      def per_service? = per == "service"
+
+      def required? = !optional && default.nil?
+
+      # The value as the plugin gets it. belay.yml hands over texts as they stand there, so "3" has to become 3 here.
+      # Raises ArgumentError with the end of a sentence that begins with the name.
+      def read(value)
+        raise ArgumentError, "must be a single value" if value.is_a?(Hash) || value.is_a?(Array)
+        case type
+        in "text" then value.to_s
+        in "url" then address(value.to_s)
+        in "number" then number(value.to_s)
+        in "yes_no" then Setting::YES_NO.fetch(value.to_s) { raise ArgumentError, "must be true or false, not '#{value}'" }
+        in "choice"
+          choices.include?(value.to_s) ? value.to_s : raise(ArgumentError, "must be one of #{choices.join(", ")}, not '#{value}'")
+        end
+      end
+
+      def example
+        return default.to_s unless default.nil?
+        {"text" => "…", "url" => "https://server.example.org", "number" => "1", "yes_no" => "true", "choice" => choices.first}.fetch(type)
+      end
+
+      private
+
+      def number(text)
+        Integer(text, 10, exception: false) || Float(text, exception: false) || raise(ArgumentError, "must be a number, not '#{text}'")
+      end
+
+      # Without the slash at the end, so that a plugin can write "#{server}/api".
+      def address(text)
+        uri = URI.parse(text)
+        raise URI::InvalidURIError unless uri.is_a?(URI::HTTP) && !uri.host.to_s.empty?
+        raise ArgumentError, "must not hold a login; put the secret into a file, under secrets" if uri.userinfo
+        text.chomp("/")
+      rescue URI::InvalidURIError
+        raise ArgumentError, "must be an address such as https://server.example.org, not '#{PlainText.line(text, 80)}'"
+      end
+    end
+
+    Setting::TYPES = %w[text url number yes_no choice].freeze
+    Setting::YES_NO = {"true" => true, "yes" => true, "false" => false, "no" => false}.freeze
+  end
+end

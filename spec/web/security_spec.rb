@@ -181,6 +181,7 @@ RSpec.describe "who may do what" do
     expect(browser.post("/login", {"password" => "x"}, "CONTENT_TYPE" => "multipart/form-data; boundary=x").status).to eq 400
     expect(app.call(Rack::MockRequest.env_for("/login", :method => "POST", :input => "password[a]=1&password[b]=2", "HTTP_ORIGIN" => "http://belay.test", "HTTP_HOST" => "belay.test", "CONTENT_TYPE" => "application/x-www-form-urlencoded")).first).to eq 403
     expect(browser.get("/login?back=%FF").status).to eq 400
+    expect(browser.get("/login", "QUERY_STRING" => "back=%zz").status).to eq 400
     expect(browser.get("/services/%FF").status).to eq 303
     expect(browser.get("/", "HTTP_COOKIE" => "belay=%FF%00; belay-look=<b>").status).to eq 303
     expect(browser.get("/assets/../door.rb").status).to eq 404

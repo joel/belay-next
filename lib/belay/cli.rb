@@ -57,7 +57,7 @@ module Belay
       when "check" then ask(:check) && 0
       when "works-again" then ask(:works_again) && say("Good. Belay goes on.")
       when "move-in", "move-out" then move(command, rest.first)
-      when "plugin" then Plugins::Commands.new(settings: -> { settings }, out: @out, err: @err, input: @in, env: @env).call(rest)
+      when "plugin" then plugin(rest)
       when "drill", "adopt" then follow(ask(command, service: service(command, rest)))
       when "update" then update(service(command, rest))
       when "go-back", "rollback" then go_back(service("go-back", rest - ["--yes"]), sure: rest.include?("--yes"))
@@ -72,7 +72,9 @@ module Belay
 
     private
 
-    def settings = @settings ||= Settings.load(@env["BELAY_CONFIG"] || "/etc/belay/belay.yml")
+    def settings_file = @env["BELAY_CONFIG"] || "/etc/belay/belay.yml"
+
+    def settings = @settings ||= Settings.load(settings_file)
 
     def client = @client ||= API::Client.new(settings.socket)
 
@@ -107,6 +109,14 @@ module Belay
         last = page.last[:seq]
       end
       0
+    end
+
+    # An author of plugins has no belay.yml. Only adding and listing needs the folder of a real installation.
+    def plugin(words)
+      known = File.exist?(settings_file) ? settings : nil
+      users = ->(name) { known.to_h[:services].to_h.values.select { it.plugins.include?(name) }.map(&:id) }
+      Plugins::CommandLine.new(state: File.join(known&.state || "/var/lib/belay", "plugins"), given: known&.plugins || {}, reveal: SecretFile.method(:read),
+        users:, out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
     end
 
     def move(command, folder)
@@ -150,6 +160,9 @@ module Belay
     end
 
     def proven?(system, service)
+      plugins = system.plugin_host({}) # without the database, because this also runs before the engine ever did
+      troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings) }
+      raise Fail, troubles.join("; ") if troubles.any?
       system.workshop.live(service) unless service.watch?
       say("ok       #{service.id}")
     rescue Fail => e

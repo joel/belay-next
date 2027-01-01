@@ -24,7 +24,7 @@ module Belay
       def path = env["PATH_INFO"]
       def get? = %w[GET HEAD].include?(env["REQUEST_METHOD"])
       def part(name) = text(env.fetch(Hanami::Router::PATH_PARAMS, {})[name])
-      def query(name) = text(Rack::Utils.parse_query(env["QUERY_STRING"])[name])
+      def query(name) = text(parse(env["QUERY_STRING"])[name])
 
       # A field of the form, as text. Anything else than one plain value is no value.
       def field(name) = text(form[name])
@@ -35,10 +35,8 @@ module Belay
           raise Malformed unless env["CONTENT_TYPE"].to_s.split(";").first.to_s.strip.casecmp?("application/x-www-form-urlencoded")
           body = env["rack.input"]&.read(LIMIT + 1).to_s
           raise Malformed if body.bytesize > LIMIT
-          Rack::Utils.parse_query(body)
+          parse(body)
         end
-      rescue ArgumentError, RangeError, EncodingError, Rack::QueryParser::QueryLimitError
-        raise Malformed
       end
 
       def cookies = @cookies ||= Rack::Utils.parse_cookies(env)
@@ -79,6 +77,12 @@ module Belay
       def look_cookie(look) = "belay-look=#{look}; Path=/; Max-Age=#{400 * 86_400}; HttpOnly; SameSite=Lax"
 
       private
+
+      def parse(pairs)
+        Rack::Utils.parse_query(pairs)
+      rescue ArgumentError, RangeError, EncodingError, Rack::QueryParser::QueryLimitError
+        raise Malformed
+      end
 
       def cookie_name(name) = @settings.secure? ? "__Host-#{name}" : name
 

@@ -21,6 +21,9 @@ module Belay
       def manual? = mode == :manual
       def watch? = mode == :watch
 
+      # Every plugin that this service asks, with the settings for it: {name => settings}
+      def plugins = [versions, check.plugins, running&.plugin].compact.reduce({}) { |all, some| all.merge(some) { |_, one, other| one.merge(other) } }
+
       # Every Compose service that stops and starts during an update.
       def members = companions + updates
 

@@ -5,11 +5,17 @@
 
 ## Current focus
 
-Building the next generation in parallel branches, see `TASKS.md`. `next` is the integration branch; each `work/*` branch has one mission and its own folders.
+The engine, the command line and the page are on `next`. In parallel branches: the acceptance suite, the plugins, the website and the guide. See `TASKS.md`; each open task names its branch.
 
 ## Recent changes
 
-- The domain, the contracts and eleven decisions are written.
+- The engine runs real updates. Nine of the first ten acceptance scenarios passed at the first try; the tenth found a fault, which is repaired.
+- `belay move-in` and `belay move-out` carry the knowledge of Belay 0.1 over and back (ADR-0012).
+- Each folder of the core has a README.
+
+## Next
+
+Wire the plugins in, run the whole acceptance suite, have code and security reviewed by somebody who did not write it, then release.
 
 ## Open questions
 

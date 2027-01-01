@@ -23,7 +23,16 @@ module Belay
       def registry = @registry ||= Sources::Registry.new(http:)
       def notes = @notes ||= Sources::GitHub.new(http:, memory: storage.facts, clock:, token_file: settings.github_token_file)
       def sources = @sources ||= Sources::Look.new(registry:, notes:, plugin: plugins.method(:versions))
-      def plugins = @plugins ||= NoPlugins.new
+
+      def plugins = @plugins ||= plugin_host(storage.facts)
+
+      # memory: where it remembers failures
+      def plugin_host(memory)
+        Plugins::Host.new(registry: Plugins::Registry.new(plugin_folder), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
+          given: settings.plugins, reveal: SecretFile.method(:read), memory:, clock:)
+      end
+
+      def plugin_folder = File.join(settings.state, "plugins")
       def messengers = @messengers ||= Messengers.build(settings.messengers, http:)
 
       def reader
@@ -31,7 +40,7 @@ module Belay
       end
 
       # The engine itself.
-      def dispatcher = @dispatcher ||= Dispatcher.new(storage, messengers + plugins.subscribers, clock:, log:)
+      def dispatcher = @dispatcher ||= Dispatcher.new(storage, -> { messengers + plugins.subscribers }, clock:, log:)
       def ledger = @ledger ||= Operations::Ledger.new(storage, clock:, subscribers: dispatcher.method(:wanting))
       def agenda = @agenda ||= Agenda.new(settings, storage, clock:)
       def history = @history ||= Operations::History.new(storage, journals)

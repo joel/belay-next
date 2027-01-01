@@ -1,0 +1,18 @@
+contract: "0.9"
+name: my-plugin
+version: 0.1.0
+title: My plugin
+about: Finds versions in a list that a server has as JSON.
+homepage: https://example.org/my-plugin
+licence: MIT
+
+image: belay
+run: [ruby, /plugin/plugin.rb]
+answers: [versions]
+
+settings:
+  server: { type: url, about: "the address of the server" }
+  app: { per: service, about: "the name of the program on that server" }
+
+# Belay fetches for you, and only from here. A fixed name works as well: registry.example.org
+hosts: ["{server}"]

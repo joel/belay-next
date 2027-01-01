@@ -13,11 +13,12 @@ module Belay
     class Markdown
       LIMIT = 60_000 # characters; more than that nobody reads in a page
 
-      # Nothing here is tried twice (++), so a text that was written to keep the page busy cannot do so.
+      # Nothing here is tried twice (++), and an address ends where the next link could begin. So a text that was written
+      # to keep the page busy cannot do so.
       INLINE = /
         (?<tick>`{1,3})(?<code>[^`]++)\k<tick>
         | \*\*(?<strong>[^*]++)\*\* | __(?<strong>[^_]++)__
-        | !?\[(?<label>[^\[\]]*+)\]\([ ]?<?(?<url>[^\s)>]++)>?(?>[^)]{0,200})\)
+        | !?\[(?<label>[^\[\]]*+)\]\([ ]?<?(?<url>[^\s)<>\[\]]++)>?(?>[^)]{0,200})\)
         | (?<tag><\/?[a-zA-Z][a-zA-Z0-9]*+(?:\s[^<>]*+)?\/?>)
         | (?<bare>https:\/\/[^\s<>)\]]++)
       /x
