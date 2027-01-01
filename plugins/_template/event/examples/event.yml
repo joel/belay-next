@@ -1,0 +1,11 @@
+name: passes the sentence on
+ask: event
+settings: { server: "https://chat.example.org" }
+secrets: { token: an-invented-token }
+event: { type: update.caught, subject: recipes, text: Recipes stays on 3.1.4. }
+web:
+  POST https://chat.example.org/messages: { status: 201 }
+expect:
+  requests:
+    - headers: { Authorization: Bearer an-invented-token }
+      json: { text: Recipes stays on 3.1.4. }

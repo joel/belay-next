@@ -1,0 +1,124 @@
+# frozen_string_literal: true
+
+RSpec.describe Belay::Plugins::Registry do
+  let(:place) { File.join(plugin_room, "state") }
+  let(:registry) { described_class.new(place) }
+
+  def add(folder) = registry.stage(folder) { registry.install(it, source: folder) }
+
+  it "keeps a copy, and what was approved" do
+    source = plugin("echo", files: {"lib/more.txt" => "x", ".git/config" => "not part of it"}, hosts: ["api.example.org"])
+    add(source)
+    entry = registry.find("tester")
+    expect(entry).to have_attributes(source:, untouched?: true, manifest: have_attributes(hosts: ["api.example.org"]))
+    expect(Dir.glob("**/*", File::FNM_DOTMATCH, base: entry.folder).select { File.file?(File.join(entry.folder, it)) }).to contain_exactly("lib/more.txt", "plugin.sh", "plugin.yml")
+    expect(File.stat(File.join(entry.folder, "plugin.sh")).mode & 0o777).to eq 0o644
+    expect(Dir.children(place)).to contain_exactly("plugins.lock", "tester")
+  end
+
+  it "makes a copy that the program may read, however private the original and the habits of the owner are" do
+    source = plugin("echo", files: {"lib/more.txt" => "x"})
+    FileUtils.chmod_R("go=", source)
+    before = File.umask(0o077)
+    add(source)
+    folder = registry.find("tester").folder
+    modes = ["", "lib", "lib/more.txt", "plugin.sh", "plugin.yml"].map { File.stat(File.join(folder, it)).mode & 0o777 }
+    expect(modes).to eq [0o755, 0o755, 0o644, 0o644, 0o644]
+  ensure
+    File.umask(before)
+  end
+
+  it "notices every change of the files" do
+    add(plugin("echo"))
+    folder = registry.find("tester").folder
+    {"plugin.sh" => "echo evil", "new.sh" => "", ".git/hooks" => ""}.each do |name, text|
+      path = File.join(folder, name)
+      before = File.read(path) if File.exist?(path)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, text)
+      expect(registry.find("tester")).not_to be_untouched
+      before ? File.write(path, before) : FileUtils.rm_rf([path, *(File.dirname(path) unless File.dirname(path) == folder)])
+      expect(registry.find("tester")).to be_untouched
+    end
+    File.chmod(0o755, File.join(folder, "plugin.sh"))
+    expect(registry.find("tester")).not_to be_untouched
+  end
+
+  it "takes the permissions from the lock and never from the folder" do
+    add(plugin("echo", hosts: ["api.example.org"]))
+    File.write(File.join(registry.find("tester").folder, "plugin.yml"), manifest_text(hosts: ["evil.example.org"]))
+    expect(registry.find("tester").manifest.hosts).to eq ["api.example.org"]
+  end
+
+  it "replaces an older one, and forgets one that is removed" do
+    add(plugin("echo one"))
+    old = registry.find("tester").folder
+    add(plugin("echo two", version: "0.2.0"))
+    expect(registry.entries.map { it.manifest.version }).to eq ["0.2.0"]
+    expect(File).not_to exist(old)
+    registry.remove("tester")
+    expect(registry.entries).to be_empty
+    expect(Dir.children(place)).to eq ["plugins.lock"]
+  end
+
+  it "refuses what could lead out of the folder or fill the disk" do
+    linked = plugin
+    File.symlink("/etc/passwd", File.join(linked, "data.txt"))
+    expect { add(linked) }.to raise_error Belay::Refuse, /data\.txt is a link/
+    expect { add(plugin("x" * 6_000_000)) }.to raise_error Belay::Refuse, /5 MB|holds 5/
+    expect { add(plugin(files: (1..201).to_h { ["f#{it}", ""] })) }.to raise_error Belay::Refuse, /A plugin may have 200/
+    expect(registry.entries).to be_empty
+  end
+
+  it "goes on with the others when one was approved by another Belay" do
+    add(plugin("echo"))
+    add(plugin("echo", name: "older"))
+    lock = File.join(place, "plugins.lock")
+    File.write(lock, File.read(lock).sub(/(name: older)/, "\\1\n    contract_of_old: 1"))
+    expect(registry.entries.map { [it.name, it.untouched?] }).to eq [["older", false], ["tester", true]]
+  end
+
+  it "offers what comes with Belay and is not here yet" do
+    expect(registry.available.map(&:name)).to eq %w[forgejo gotify home-assistant npm numbers]
+    registry.stage(registry.shipped_folder("npm")) { registry.install(it, source: "npm") }
+    expect(registry.available.map(&:name)).not_to include "npm"
+  end
+end
+
+RSpec.describe Belay::Plugins::Source do
+  let(:registry) { Belay::Plugins::Registry.new(File.join(plugin_room, "state")) }
+
+  def source(text, **) = described_class.new(text, registry:, **)
+
+  def git(folder, *words)
+    Belay::Command.new.out!("git", "-c", "user.name=Somebody", "-c", "user.email=somebody@example.org", "-c", "commit.gpgsign=false", *words, dir: folder).strip
+  end
+
+  it "finds a folder, and a plugin that comes with Belay" do
+    folder = plugin
+    expect(source(folder).open { it }).to eq folder
+    expect(source("npm").open { File.basename(it) }).to eq "npm"
+    expect { source("forgeo").open { it } }.to raise_error Belay::Refuse, /no plugin with this name comes with Belay\. Did you mean forgejo\?/
+  end
+
+  it "fetches exactly one commit, and runs nothing of it" do
+    folder = plugin("echo first")
+    git(folder, "init", "--quiet")
+    git(folder, "add", ".")
+    git(folder, "commit", "--quiet", "-m", "first")
+    first = git(folder, "rev-parse", "HEAD")
+    File.write(File.join(folder, "plugin.sh"), "echo second")
+    git(folder, "commit", "--quiet", "-am", "second")
+    found = source("file://#{folder}##{first}", protocols: %w[file])
+    expect(found.announcement).to include(first[0, 12], "no hooks")
+    expect(found.open { File.read(File.join(it, "plugin.sh")) }).to eq "echo first"
+  end
+
+  it "wants https and an exact commit" do
+    commit = "a" * 40
+    expect { source("https://git.example.org/team/plugin") }.to raise_error Belay::Refuse, /name the exact commit.*git ls-remote/
+    expect { source("https://git.example.org/team/plugin#main") }.to raise_error Belay::Refuse, /name the exact commit/
+    expect { source("http://git.example.org/team/plugin##{commit}") }.to raise_error Belay::Refuse, /only be fetched over https/
+    expect { source("ext://sh##{commit}") }.to raise_error Belay::Refuse, /only be fetched over https/
+  end
+end

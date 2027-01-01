@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require "json"
+
+module Belay
+  module Plugins
+    module Kit
+      # Shows a conversation while it happens, for somebody who wants to see what their plugin really says and hears.
+      class Transcript
+        WIDTH = 100
+        SHOWN = 5 # versions; the newest are enough to see whether it works
+
+        def initialize(out, name)
+          @out, @name = out, name
+          @margin = [name.length, 7].max + 2
+          @started = now
+        end
+
+        def call(kind, facts)
+          case kind
+          in :question then question(facts)
+          in :fetch then fetch(facts)
+          in :reply then reply(facts)
+          in :answer then answer(facts)
+          in :error
+            strangers(kind, facts)
+            line(@name, "reports an error#{" that will not go away" if facts["retry"] == false}: #{PlainText.line(facts["message"], 500)}")
+          in :log then log(facts)
+          end
+        end
+
+        def finish(value)
+          @out.puts ""
+          table(value)
+          @out.puts "It took #{format("%.2f", now - @started)} seconds."
+        end
+
+        def failed(error)
+          @out.puts "", "No answer: #{error.message}", "It took #{format("%.2f", now - @started)} seconds."
+        end
+
+        private
+
+        def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        def line(who, text) = @out.puts("#{who.ljust(@margin)}#{text}")
+
+        def more(text) = text.to_s.empty? || @out.puts("#{" " * @margin}  #{text}")
+
+        def strangers(kind, facts) = Contract.strangers(@ask, kind.to_s, facts).each { line("Belay", "ignores something: #{Judge.stranger(it)}") }
+
+        def json(value) = PlainText.line(JSON.generate(value), 2000)
+
+        def question(facts)
+          @ask = facts["ask"]
+          line("Belay", "asks #{@ask}")
+          facts.except("belay", "ask", "seconds").each { |name, value| more("#{name}: #{json(value)}") unless value.respond_to?(:empty?) && value.empty? }
+        end
+
+        def answer(facts)
+          line(@name, "answers #{PlainText.line(JSON.generate(facts), WIDTH * 2)}")
+          strangers(:answer, facts)
+          versions = facts["versions"]
+          @left_out = versions.is_a?(Array) ? versions.grep(Hash).map { it["version"] }.grep(String).reject { Contract.version?(it) } : []
+        end
+
+        def fetch(facts)
+          @asked = facts["url"].to_s.start_with?(Gate::SERVICE) ? "service" : "web"
+          line(@name, "wants #{facts["method"] || "GET"} #{PlainText.line(facts["url"], 500)}")
+          facts["headers"].each { |name, value| more(PlainText.line("#{name}: #{value}", WIDTH)) } if facts["headers"].is_a?(Hash)
+          more(PlainText.line(facts["body"], WIDTH * 3))
+          strangers(:fetch, facts)
+        end
+
+        def reply(facts)
+          return line("Belay", "says no: #{facts["error"]["message"]} (#{facts["error"]["code"]})") if facts["error"]&.[]("code") == "not_allowed"
+          return line(@asked, "#{facts["error"]["message"]} (#{facts["error"]["code"]})") if facts["error"]
+          line(@asked, "#{facts["status"]}, #{facts["body"].bytesize} bytes, #{facts["headers"]["content-type"] || "of an unknown kind"}")
+          more(PlainText.line(facts["body"], WIDTH))
+        end
+
+        def log(text) = PlainText.block(text, 5000).each_line(chomp: true) { line("stderr", it) }
+
+        # What Belay understood.
+        def table(value)
+          case value
+          in Hash
+            @out.puts "Belay understood #{value.size} #{(value.size == 1) ? "version" : "versions"}:"
+            newest = value.sort_by { |version, _| Domain::Version[version] }.reverse
+            newest.first(SHOWN).each { |version, note| @out.puts "  #{[version.ljust(12), note.published_at&.strftime("%Y-%m-%d"), note.url, notes(note)].compact.join("  ")}".rstrip }
+            @out.puts "  and #{value.size - SHOWN} older ones" if value.size > SHOWN
+            @out.puts "It left out #{PlainText.line(@left_out.join(", "), 300)}, because it can only compare one to four numbers." if @left_out.any?
+          in String then @out.puts "Belay understood that #{value} runs."
+          in Domain::Verdict
+            @out.puts "Belay understood: #{[value.state, value.why].compact.join(", ")}"
+            value.numbers.each { |name, number| @out.puts "  #{name.ljust(20)} #{number}" }
+          in nil then @out.puts "Delivered."
+          end
+        end
+
+        def notes(note) = note.text.empty? ? nil : "#{note.text.length} characters of notes"
+      end
+    end
+  end
+end

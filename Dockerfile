@@ -19,7 +19,8 @@ FROM ruby:4.0.10-alpine
 LABEL org.opencontainers.image.source=https://github.com/joel/belay-next
 LABEL org.opencontainers.image.description="Careful updates for Docker Compose services"
 LABEL org.opencontainers.image.licenses=MIT
-RUN apk add --no-cache jq tzdata
+# jq is for plugins, and git for "belay plugin add https://..."
+RUN apk add --no-cache git jq tzdata
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=gems /opt/belay/vendor /opt/belay/vendor

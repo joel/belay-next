@@ -17,7 +17,7 @@ RSpec.describe Belay::Engine::Dispatcher do
       end
     end.new
   end
-  let(:dispatcher) { described_class.new(storage, [phone], clock:, log: lines.method(:<<)) }
+  let(:dispatcher) { described_class.new(storage, -> { [phone] }, clock:, log: lines.method(:<<)) }
   let(:ledger) { Belay::Operations::Ledger.new(storage, clock:, subscribers: dispatcher.method(:wanting)) }
 
   def publish(type, text) = ledger.publish(type, services["wiki"], text)
@@ -58,6 +58,15 @@ RSpec.describe Belay::Engine::Dispatcher do
     clock.sleep(10 * 86_400)
     expect(storage.deliveries.due(clock.now)).to be_empty
     expect(storage.deliveries.troubles).to include "phone"
+  end
+
+  it "does not try again when the plugin says that it is hopeless" do
+    allow(phone).to receive(:call).and_raise(Belay::Refuse, "this room does not exist")
+    publish("update.installed", "Wiki runs 2 now")
+    dispatcher.deliver_due
+    clock.sleep(86_400)
+    expect(storage.deliveries.due(clock.now)).to be_empty
+    expect(storage.deliveries.troubles["phone"].first).to include "does not exist"
   end
 
   it "says it directly when nothing can be stored" do

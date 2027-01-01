@@ -1,0 +1,8 @@
+name: reads the version that runs
+ask: running
+settings: { server: "http://192.0.2.7" }
+web:
+  http://192.0.2.7/api/version:
+    json: { version: "7.16.2" }
+expect:
+  version: "7.16.2"
