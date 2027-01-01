@@ -36,7 +36,7 @@ module Belay
         def hero
           section(class: "hero", id: "hero") do
             h1 { @story.headline(@world) }
-            p(class: "lead") { [@story.outlook(@world), @story.looked(@world)].compact.join(" ") }
+            p(class: "lead") { [@story.outlook(@world), @story.holes(@world), @story.looked(@world)].compact.join(" ") }
             next if @world[:services].empty?
             div(class: "actions") do
               press("/all/check", @world[:checking] ? "Looking…" : "Look now", kind: "button-text", disabled: @world[:checking])
