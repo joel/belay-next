@@ -28,9 +28,8 @@ module Belay
           def signpost(list, address, keys) = address && Signpost.new(name: list["name"], url: address, keys:)
 
           def assets
-            own = %w[showroom.js no-icon.svg].to_h { ["assets/#{it}", Style.read(Style::OWN, it)] }
-            fonts = Dir.glob("fonts/*", base: Style::HOME).sort + ["icon.svg", "icon-180.png"]
-            {"assets/showroom.css" => Style.all, **own, **fonts.to_h { ["assets/#{it}", File.binread(File.join(Style::HOME, it))] }}
+            shared = Dir.glob("fonts/*", base: Style::HOME).sort + ["icon.svg", "icon-180.png", "no-icon.svg"]
+            {"assets/showroom.css" => Style.all, "assets/showroom.js" => Style.read(Style::OWN, "showroom.js"), **shared.to_h { ["assets/#{it}", File.binread(File.join(Style::HOME, it))] }}
           end
 
           def icons = @icons ||= @listing.entries.select { Icon.new(it.icon).harmless? }.map(&:name)

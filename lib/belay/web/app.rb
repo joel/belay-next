@@ -97,13 +97,15 @@ module Belay
 
       def plugins(visit)
         frame = frame(visit)
-        Reply.page(Views::Plugins.new(frame:, plugins: @engine.call(:plugins), market: @engine.call(:market), words: visit.query("q").to_s[0, 100]))
+        Reply.page(Views::Plugins.new(frame:, plugins: @engine.call(:plugins), market: @engine.call(:market), search: Search.new(words: visit.query("q"), purpose: visit.query("does"), registry: visit.query("from"))))
       end
 
-      def plugin(visit, error: nil, status: 200)
-        frame, plugin = frame(visit), offered(visit)
+      # failed, wrong: see the view
+      def plugin(visit, failed: nil, wrong: nil, status: 200)
+        frame, plugin = frame(visit).with(path: visit.path.delete_suffix("/add")), offered(visit)
         return under_its_own_name(visit) || missing(visit, frame) unless plugin
-        Reply.page(Views::Plugin.new(frame:, plugin:, error:, password: !@entrance.nil?, done: visit.get? && visit.query("done")), status:)
+        registry = @engine.call(:market)[:registries].find { it[:name] == plugin[:registry] }
+        Reply.page(Views::Plugin.new(frame:, plugin:, registry:, failed:, wrong:, password: !@entrance.nil?, done: visit.get? && visit.query("done")), status:)
       end
 
       # The website of a registry leads here with the name that the registry gives itself, and belay.yml can have another one. The
@@ -196,20 +198,20 @@ module Belay
       # The password protects an owner who left the screen open. What may be added is decided by the engine.
       def add_plugin(visit)
         sure = @entrance ? @entrance.sure?(visit) : true
-        return plugin(visit, error: Entrance::TIRED, status: 429) if sure == :tired
-        return plugin(visit, error: "That password is not right. Nothing was added.", status: 403) unless sure
+        return plugin(visit, wrong: "#{Entrance::TIRED} Nothing was added.", status: 429) if sure == :tired
+        return plugin(visit, wrong: "That password is not right. Nothing was added.", status: 403) unless sure
         registry, name = visit.part(:registry), visit.part(:name)
         @engine.call(:add_plugin, registry:, name:, version: visit.field("version").to_s, digest: visit.field("digest").to_s)
         Reply.to("/plugins/#{Rack::Utils.escape_path(registry)}/#{Rack::Utils.escape_path(name)}?done=added")
       rescue Contact::Offline
         raise
       rescue Fail => e
-        offered(visit) ? plugin(visit, error: "Nothing was added: #{e.message}", status: 409) : raise
+        offered(visit) ? plugin(visit, failed: e.message, status: 409) : raise
       end
 
       def look_for_plugins(_visit)
         @engine.call(:look_for_plugins)
-        Reply.to("/plugins")
+        Reply.to("/plugins#market")
       end
 
       def deed_for_all(visit)

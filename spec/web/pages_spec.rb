@@ -206,13 +206,13 @@ RSpec.describe "the pages" do
     expect(ways.grep(%r{/add})).to be_empty
     browser.get("/plugins?q=python")
     expect(ways).to include "/plugins/belay/pypi"
-    expect(ways).not_to include "/plugins/belay/router-os"
+    expect(ways).not_to include "/plugins/belay/numbers"
     browser.get("/plugins/belay/pypi")
     browser.press("/plugins/belay/pypi/add")
     expect(browser.follow.status).to eq 200
     expect(browser.text).to include "Python packages 1.0.0 is here now."
     browser.get("/plugins/belay/forgejo")
-    expect(browser.text).to include("This needs the server", "It may talk to: files.example.org", "belay plugin update forgejo")
+    expect(browser.text).to include("This needs your server", "It may talk to: files.example.org", "belay plugin update forgejo")
     expect(ways.grep(%r{/add})).to be_empty
   end
 
@@ -252,7 +252,7 @@ RSpec.describe "the pages" do
     expect(browser.text).to include("Closes two security holes", "One known security hole", "Last repairs: 19 February 2027")
     browser.get("/services/tasks")
     expect(browser.text).to include("Planned for tomorrow at 10:30. 2.9.2 closes two security holes. It still waits for its day, unless you press the button.",
-      "Known about 2.9.1 Everybody could read a shared list Severity: high, 2.9.2 closes it, told by the plugin advisories.")
+      "Known about 2.9.1 High risk Everybody could read a shared list 2.9.2 closes it. Told by the plugin advisories.")
     browser.get("/services/wiki")
     expect(browser.text).to include("One warning where Belay cannot tell", "Look yourself whether they are about 1.25.4")
     browser.get("/services/recipes")

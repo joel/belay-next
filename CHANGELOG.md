@@ -10,6 +10,8 @@ For the people who run Belay. The newest version is at the top.
   update. `belay config` now looks at the settings of a plugin for each question by itself.
 - **Plugins come from registries**: signed lists, a public one and those you name in `belay.yml`, on a web server, in a private git repository or in a folder. `belay plugin search`, `show` and `update` are new, and the page can add a
   plugin that a registry has signed. What wants more rights than before still needs the command on the server.
+- **The page "Plugins" is new.** It says whether each plugin is well, what a newer version wants besides, and why there is no button when there is none. You can look around by what a plugin does and by words, and before you add one you see what
+  it will be told and whom it may talk to. [The guide](docs/guide/plugins.md) has pictures.
 - **The plugins that came with Belay live in the public registry now**, and have their own versions. A copy of the registry travels with Belay, so adding them still needs no internet. Those that you added stay and work;
   `belay plugin list` says when there is a newer version, and `belay plugin update` brings it. `belay plugin run` and `test` take a plugin that you added, or a folder, and no other name.
 - Belay tells you when a plugin has a newer version, and sends you a message when its registry has stopped it. A plugin that does harm is not started any more.

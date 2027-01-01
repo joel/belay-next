@@ -10,6 +10,18 @@ HTML and SVG, in Phlex. A view gets facts and draws them; the words come from `S
 - A page shows exactly the buttons in `can`. What takes a service down asks first (`Confirm`); what one press can take back does not.
 - No `style` attribute and no inline script: the Content-Security-Policy refuses them. Positions are classes or SVG attributes.
 
+- What several pages draw is in `Pieces`: buttons, links, lines to copy, icons. The words about installed plugins come from `PluginStory`.
+
+## Plugins
+
+`Plugins` is what is installed (`Installed`) and what there is to find (`Market`). `Plugin` is one of them, before it is added and after.
+
+- **What is installed hangs on the rope**, ring after ring, and what is only offered does not. Behind a ring that Belay does not start, the rope is thin.
+- **One plugin is three rings**: what Belay tells it, what it does, whom it may talk to. Whoever reads from left to right has read where the names of the services can go. So it stands above the button, and the button never stands alone.
+- **The engine says why there is no button**, and the page repeats its sentence and its command. It never guesses.
+- **The search is a form that is sent with GET**, so it works without a script, and the address can be kept. The script only sends it while somebody types.
+- The button to copy is shown only when there is a script.
+
 ## The line
 
 `Line` draws one picture in all sizes. Height is the version, the ring is the backup, the strand below is the copy.

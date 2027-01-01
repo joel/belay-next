@@ -75,7 +75,7 @@ Skipping a version, pausing and resuming exist only on the page.
 | `belay plugin list` | what is here, and what its registry says about it |
 | `belay plugin remove NAME` | takes it away |
 
-`new`, `test`, `run` and `publish` are for [people who write plugins](../plugins/README.md), and `belay registry` is for [people who keep a registry](../plugins/registries.md).
+[The guide to plugins](plugins.md) shows the same on the page. `new`, `test`, `run` and `publish` are for [people who write plugins](../plugins/README.md), and `belay registry` is for [people who keep a registry](../plugins/registries.md).
 
 ## In scripts
 

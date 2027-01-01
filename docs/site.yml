@@ -19,6 +19,7 @@ areas:
           - docs/guide/waiting-and-schedule.md
           - docs/guide/release-notes.md
           - docs/guide/checks.md
+          - docs/guide/plugins.md
       - name: When something goes wrong
         pages:
           - docs/guide/going-back.md

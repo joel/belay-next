@@ -33,7 +33,7 @@ ntfy gets "Going back failed" with the priority "urgent", so that it can wake yo
 
 ## Does it arrive?
 
-There is no button for a test. The page "Plugins" shows for each way when the last message was sent, and what went wrong.
+There is no button for a test. The [page "Plugins"](plugins.md) shows for each way when the last message was sent, and what went wrong.
 
 A message that cannot be delivered is tried again after 1, 5 and 30 minutes, after 2 and 6 hours, and then once a day for three days. So a message about an update that broke your network arrives when the network is back.
 In rare cases one arrives twice. That is better than never.

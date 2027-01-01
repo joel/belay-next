@@ -60,7 +60,7 @@ RSpec.describe Belay::Plugins::Host do
     File.write(File.join(shelf.find("tester").folder, "plugin.sh"), "touch #{plugin_room}/started; echo evil")
     expect { host.versions("tester", wiki, {}) }.to raise_error Belay::Refuse, %r{not the ones you approved.*belay plugin add \./tester}
     expect(File).not_to exist("#{plugin_room}/started")
-    expect(host.installed.first).to have_attributes(approved: false, resting: nil)
+    expect(host.installed.first).to have_attributes(approved: false, resting: nil, kept_out: /not the ones you approved/)
   end
 
   it "says what is missing before it starts anything" do

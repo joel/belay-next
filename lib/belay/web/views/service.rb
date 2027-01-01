@@ -36,6 +36,7 @@ module Belay
           line
           wrong if @service[:error]
           buttons
+          warnings if @service[:warnings].any?
           skipped if @service[:skips].any?
           offer = @next || @service[:notes].any?
           div(class: ["columns", ("columns-alone" unless offer)]) do
@@ -48,7 +49,6 @@ module Belay
             end
             aside(id: "safety") { safety }
           end
-          warnings if @service[:warnings].any?
           history if @service[:history].any?
           way_back if @can.include?("go_back") && @service[:back]
         end
@@ -174,8 +174,11 @@ module Belay
         def warning(warning)
           url = Markdown.link(warning[:url])
           li do
-            strong { url ? a(href: url, rel: "noopener noreferrer nofollow", target: "_blank") { warning[:title] } : plain(warning[:title]) }
-            p(class: "quiet") { @story.warning(warning, @next) }
+            span(class: ["warning-kind", ("warning-grave" if %w[high critical].include?(warning[:severity]))]) { @story.kind(warning) }
+            div do
+              strong { url ? a(href: url, rel: "noopener noreferrer nofollow", target: "_blank") { warning[:title] } : plain(warning[:title]) }
+              p(class: "quiet") { @story.warning(warning, @next) }
+            end
           end
         end
 

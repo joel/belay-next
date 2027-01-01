@@ -13,7 +13,7 @@ module Belay
           end
 
           # Small letters without accents, so that "Übersicht" is found by "ubersicht".
-          def fold(text) = text.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").downcase
+          def fold(text) = Web::Words.fold(text)
         end
       end
     end

@@ -42,7 +42,7 @@ module Belay
 
       def market = @stall.market.merge(looking: !!@storage.facts[:looking_for_plugins])
 
-      def plugin(registry, name) = @stall.plugin(registry, name)
+      def plugin(registry, name) = @stall.plugin(registry, name, asked: services.any? { it.plugins.key?(name) })
 
       def events(after)
         {events: @storage.events.after(after).map { {seq: it.seq, id: it.id, type: it.type, subject: it.subject, at: time(it.at), data: it.data.transform_keys(&:to_sym)} }}
@@ -168,7 +168,7 @@ module Belay
         name = plugin.manifest.name
         heard = @storage.warnings.services_of(name) # nobody has to name a plugin for warnings
         users = services.select { it.plugins.key?(name) || heard.include?(it.id) }
-        @stall.manifest(plugin.manifest).merge(@stall.news(plugin.entry)).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
+        @stall.manifest(plugin.manifest).merge(@stall.news(plugin.entry)).merge(hosts: plugin.hosts, kept_out: plugin.kept_out, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 
       def time(value) = value&.getlocal&.iso8601

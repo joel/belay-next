@@ -10,6 +10,11 @@ module Belay
 
       UNASKED = %w[event warnings].freeze # no line in belay.yml has to name the plugin for these
 
+      # Why it is not started at all, for the page, or nil. Of its questions, one that belay.yml has to name counts first.
+      def obstacle(entry) = entry.untouched? ? objection(entry, (entry.manifest.answers - UNASKED).first || entry.manifest.answers.first) : changed(entry)
+
+      def changed(entry) = "the files of the plugin #{entry.name} are not the ones you approved. Look at them, and add it again: belay plugin add #{entry.source}"
+
       # A sentence, or nil when it may run. A service that asks a plugin names it in belay.yml, so that counts as meant too.
       def objection(entry, question = nil)
         harm(entry) || (mistaken(entry) if !UNASKED.include?(question) || @given.key?(entry.name))
@@ -27,6 +32,9 @@ module Belay
 
       # True when belay.yml has a block for this name, and not for this registry.
       def meant_for_another?(name, registry) = @given.key?(name) && meant(name) != registry
+
+      # Whether belay.yml names this plugin of this registry already. asked: whether a service there asks it
+      def written?(name, registry, asked:) = (@given.key?(name) || asked) && meant(name) == registry
 
       # The registry that belay.yml means by this name.
       def meant(name) = from(name) || Registries::Public::NAME

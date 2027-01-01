@@ -1,36 +1,33 @@
 # frozen_string_literal: true
 
-require "digest"
-
 module Belay
   module Web
     class Demo
-      # The invented registries, and the plugins that can be looked at and added: one that is simply added, one that needs the
-      # server, one that wants more than the one that is here, and one that was stopped.
+      # The invented registries, and the plugins that are here or can be added. Goods has what there is to find: some are simply
+      # added, one needs the server, one wants more than the one that is here, one was stopped, and one does not arrive.
       class Fair
-        ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#3b6ea5" stroke-width="2"/></svg>'
-        README = "# What it does\n\nIt asks one address, and reads the answer.\n\n- It needs no account\n- It does **not** read unfinished versions"
         LOOK = 3 # seconds that looking for new plugins takes
+        LOST = "hallway-display" # its files never come, so that one can see what happens then
 
-        def initialize(now)
-          @now, @fetched_at, @asked_at, @mine = now, now - 7 * 3600, nil, {}
-          @plugins = [
-            offer("pypi", "Python packages", "Finds versions of a service that is installed from the Python Package Index.", "1.0.0", %w[versions], hosts: ["pypi.org"], lines: nil),
-            offer("forgejo", "Forgejo releases", "Finds versions and release notes on a Forgejo or Gitea server.", "1.3.0", %w[versions], hosts: ["git.example.org", "files.example.org"], secrets: ["token"],
-              installed: "1.2.0", more: ["It may talk to: files.example.org"], can: nil, why: "it wants to do more than the one that is here", command: "belay plugin update forgejo"),
-            offer("router-os", "RouterOS", "Tells which version runs on a MikroTik router, and which one is out.", "1.0.0", %w[versions running], hosts: ["upgrade.mikrotik.com"], secrets: ["password"],
-              lines: "plugins:\n  router-os:\n    secrets: { password: /etc/belay/secrets/router-os-password }"),
-            offer("issue-tracker", "Issue tracker", "Writes an issue when an update was caught, so that the team can look at it.", "2.0.0", %w[event], registry: "team", events: %w[update.caught updates.halted],
-              hosts: ["git.example.org"], secrets: ["token"], installed: "2.0.0", told: ["update.caught: the new version failed, and the old one is back with its data"],
-              stopped: {level: "withdrawn", why: "its author has given it up", link: "https://example.org/issue-tracker"}, can: nil, why: "its registry has stopped it: its author has given it up")
-          ]
+        # here: the plugins that are installed at the beginning: :some in every condition, only :good ones, or :none
+        def initialize(now, here: :some)
+          @now, @fetched_at, @asked_at, @here = now, now - 7 * 3600, nil, {}
+          @plugins = Goods.all(now)
+          return if here == :none
+          install("advisories", used_by: %w[tasks wiki reader], last_used_at: ago(0.2))
+          older = (here == :good) ? {} : {version: "1.2.0", hosts: ["git.example.org"]}
+          install("forgejo", **older, used_by: %w[wiki recipes], last_used_at: ago(0.03))
+          return if here == :good
+          install("backup-age", version: "0.4.1", used_by: %w[tasks paperwork], last_used_at: ago(1))
+          install("issue-tracker", resting: (now + 9 * 3600).iso8601, last_error: "the server refused the token", last_used_at: ago(0.6))
+          @here["album-check"] = by_command
         end
 
         def market
-          facts = ->(name, title, error: nil) { {name:, listed_as: name, title:, private: name != "belay", fetched_at: @fetched_at.iso8601, stale: false, error:, page: true} }
+          facts = ->(name, title, days, error: nil) { {name:, listed_as: name, title:, private: name != "belay", fetched_at: (@fetched_at - days * Goods::DAY).iso8601, stale: false, error:, page: true} }
           {
-            registries: [facts["belay", "Plugins for Belay"], facts["team", "Our own plugins", error: "the server does not answer"]],
-            plugins: @plugins.map { it.slice(:registry, :name, :title, :about, :answers, :publisher, :review, :version, :icon, :stopped, :problem, :installed) }, looking: !@asked_at.nil?
+            registries: [facts["belay", "Plugins for Belay", 0], facts["team", "Our own plugins", 2, error: "plugins.example.org did not answer in time"]],
+            plugins: @plugins.map { it.slice(:registry, :name, :title, :about, :answers, :hosts, :publisher, :review, :version, :icon, :stopped, :problem, :installed) }, looking: !@asked_at.nil?
           }
         end
 
@@ -40,17 +37,12 @@ module Belay
           plugin = find(registry, name)
           raise Fail, "the registry offers something else by now. Look at it again" unless plugin.values_at(:version, :digest) == [version, digest]
           raise Fail, plugin[:why] unless plugin[:can]
-          plugin.merge!(installed: version, can: nil, why: "this version is here already", command: nil)
-          @mine[name] = now
+          raise Fail, "plugins.example.org did not answer in time" if name == LOST
+          install(name, **(@here[name] || {}).slice(:used_by), written: plugin[:written])
         end
 
-        # As the page of installed plugins shows them.
-        def added
-          @plugins.select { @mine.key?(it[:name]) }.map do |plugin|
-            plugin.slice(:name, :title, :about, :version, :homepage, :answers, :events, :hosts, :secrets, :registry)
-              .merge(newer: nil, stopped: nil, used_by: [], resting: nil, last_error: nil, last_used_at: nil)
-          end
-        end
+        # Everything that is installed, as its own page shows it. known: the ids of the services that there are
+        def installed(known) = @here.values.map { |plugin| plugin.merge(used_by: plugin[:used_by] & known) }
 
         def look(now) = @asked_at ||= now
 
@@ -63,15 +55,25 @@ module Belay
 
         private
 
-        def offer(name, title, about, version, answers, registry: "belay", events: [], hosts: [], secrets: [], installed: nil, stopped: nil, more: [], told: nil, lines: nil, can: "add", why: nil, command: nil)
-          digest = "sha256:#{Digest::SHA256.hexdigest("#{registry} #{name} #{version}")}"
+        # more: what differs from the offer, such as an older version with fewer hosts
+        def install(name, version: nil, written: true, **more)
+          plugin = @plugins.find { it[:name] == name }
+          older = version && version != plugin[:version]
+          plugin[:installed], plugin[:written] = version || plugin[:version], written
+          plugin.merge!(can: nil, why: "this version is here already", command: nil, more: []) unless older || plugin[:stopped]
+          @here[name] = plugin.slice(:name, :title, :about, :version, :homepage, :answers, :events, :hosts, :secrets, :registry, :stopped)
+            .merge(version: plugin[:installed], newer: older ? plugin.slice(:version, :more) : nil, kept_out: nil, used_by: [], resting: nil, last_error: nil, last_used_at: nil, **more)
+        end
+
+        # No registry knows this one: somebody has added a folder of their own.
+        def by_command
           {
-            registry:, name:, title:, about:, answers:, publisher: {name: "Example team", url: "https://git.example.org/team"}, review: (registry == "belay") ? "ours" : "read", version:, icon: ICON,
-            stopped:, problem: nil, installed:, homepage: "https://example.org/plugins/#{name}", licence: "MIT", source: "https://git.example.org/team/#{name}", readme: README, digest:,
-            events:, hosts:, secrets:, told: told || ["the name of each service that asks it"], more:, lines:, can:, why:, command:,
-            versions: [{version:, added: (@now - 9 * 86_400).iso8601, review: "read", stopped:}, {version: "0.9.0", added: (@now - 60 * 86_400).iso8601, review: "checked", stopped: nil}]
+            name: "album-check", title: "Album check", about: "Opens an album and counts its pictures, before and after an update.", version: "0.4.1", homepage: nil, answers: ["check"], events: [], hosts: [], secrets: [],
+            registry: "direct", stopped: nil, newer: nil, kept_out: nil, used_by: ["photos"], resting: nil, last_error: "it took longer than 20 seconds", last_used_at: ago(1)
           }
         end
+
+        def ago(days) = (@now - days * Goods::DAY).iso8601
       end
     end
   end

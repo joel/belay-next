@@ -50,6 +50,12 @@ module Belay
         "Next is #{coming[:title]}, #{@words.moment(coming[:next][:slot])}." if coming
       end
 
+      # How many services run with a known hole, or nil. It is a fact to know; the plan does not change because of it.
+      def holes(overview)
+        count = overview[:services].count { it[:concerns][:security].positive? }
+        Words.many(count, "service has a known security hole.", "services have known security holes.") if count.positive?
+      end
+
       def looked(overview)
         return "Looking for new versions now." if overview[:checking]
         overview[:checked_at] ? "Last looked #{@words.ago(overview[:checked_at])}." : "Belay has not looked for versions yet."
@@ -102,14 +108,20 @@ module Belay
         (service[:status] == "planned" && service[:can].include?("update")) ? "#{said} It still waits for its day, unless you press the button." : said
       end
 
+      # What sort of warning it is, in one or two words.
+      def kind(warning)
+        return "Last day" if warning[:kind] == "end_of_life"
+        warning[:severity] ? "#{Words.capital(warning[:severity])} risk" : "Security"
+      end
+
       # One warning in a few facts. closed: the coming version is no longer concerned.
       def warning(warning, coming)
         [
-          ("Severity: #{warning[:severity]}" if warning[:severity]), ("about #{warning[:package]}" if warning[:package]), ("last day: #{Words.date(warning[:on])}" if warning[:on]),
-          (if warning[:closed] && coming then (warning[:kind] == "security") ? "#{coming[:version]} closes it" : "not true of #{coming[:version]}"
+          ("about #{warning[:package]}" if warning[:package]), (Words.date(warning[:on]) if warning[:on]),
+          (if warning[:closed] && coming then (warning[:kind] == "security") ? "#{coming[:version]} closes it" : "#{coming[:version]} is not concerned"
            elsif warning[:fixed].any? then "repaired in #{Words.list(warning[:fixed])}"
            end), "told by the plugin #{warning[:plugin]}"
-        ].compact.join(", ").then { "#{Words.capital(it)}." }
+        ].compact.map { Words.sentence(it) }.join(" ")
       end
 
       # What it means for going back that compose.yaml or .env are not the same any more.

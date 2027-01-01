@@ -24,7 +24,8 @@ module Site
       Shot.new(name: "service", scene: :everyday, path: "/services/paperwork", **DESK),
       Shot.new(name: "caught", scene: :everyday, path: "/runs/38", **DESK),
       Shot.new(name: "stopped", scene: :halted, path: "/", **DESK),
-      Shot.new(name: "plugins", scene: :everyday, path: "/plugins", **DESK)
+      Shot.new(name: "plugins", scene: :everyday, path: "/plugins", **DESK),
+      Shot.new(name: "plugin", scene: :everyday, path: "/plugins/belay/gotify", **DESK)
     ].freeze
 
     def initialize(out:) = @out = out

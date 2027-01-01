@@ -31,9 +31,14 @@ RSpec.describe Belay::Web::Words do
     end
   end
 
+  it "folds words for searching" do
+    expect(described_class.fold("Übersicht für André")).to eq "ubersicht fur andre"
+  end
+
   it "makes sentences" do
     expect(described_class.sentence("the disk is full")).to eq "The disk is full."
     expect(described_class.sentence("Really?")).to eq "Really?"
+    expect(described_class.sentence("plugins.example.org did not answer")).to eq "plugins.example.org did not answer."
     expect(described_class.list(%w[a b c])).to eq "a, b and c"
     expect(described_class.many(1, "update is", "updates are")).to eq "One update is"
     expect(described_class.many(12, "update is", "updates are")).to eq "12 updates are"

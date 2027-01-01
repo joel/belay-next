@@ -71,16 +71,17 @@ It never changes `next`, `status` or `can` ([ADR-0017](../decisions/0017-warning
 `kind`: `update`, `adopt`, `drill`, `go_back`, `review`. `status`: `queued`, `running`, `ok`, `refused`, `failed`, `halted`. `stage`: `read`, `download`, `copy`, `backup`, `update`,
 `check`, `back`, `drill`. An adoption and a fire drill have `drill` in the place of `copy`, never both. `caught` is true when the new version ran for real, failed, and the old one is back.
 
-**Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at, registry, newer, stopped}]`.
+**Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at, registry, newer, stopped, kept_out}]`.
 `registry` is a name from `belay.yml`, or `belay`, or `direct`. `newer` `{version, more}` or null: what its own registry has now, and in `more` the rights that it wants besides, in words. `stopped`
-`{level, why, link}` or null, with the `level` `withdrawn` or `harmful`. `messengers` `[{name, last_error, last_sent_at}]`.
+`{level, why, link}` or null, with the `level` `withdrawn` or `harmful`. `kept_out` is why Belay does not start it at all, or null: its registry says that it does harm, its files changed after the approval, or `belay.yml` means
+another one. `messengers` `[{name, last_error, last_sent_at}]`.
 
 **Market**: `registries` `[{name, listed_as, title, private, fetched_at, stale, error, page}]`. `name` is the one in `belay.yml`, and the one that every action takes; `listed_as` is what its list calls it, or null. `private` is true for all but `belay`, `stale` when the list is out of date or missing, `error` is why the last try did not work,
-and `page` is false when only the command adds from there. `plugins` `[{registry, name, title, about, answers, publisher, review, version, icon, stopped, problem, installed}]`: `publisher` `{name, url}` or null ·
+and `page` is false when only the command adds from there. `plugins` `[{registry, name, title, about, answers, hosts, publisher, review, version, icon, stopped, problem, installed}]`: `publisher` `{name, url}` or null ·
 `review`: `ours`, `read`, `checked` · `icon`: SVG by a stranger, so never put it into a page · `problem`: why this Belay cannot use it, or null · `installed`: the version that is here from this registry, or null.
 
-**More in `plugin`**: `homepage`, `licence`, `source`, `digest`, `events`, `hosts`, `secrets` · `readme`: Markdown by a stranger · `told`: what it learns about this server, in words · `more`: what it wants besides, compared
-with the one that is here · `lines`: what it needs in `belay.yml`, or null · `versions` `[{version, added, review, stopped}]`, newest first · `can`: `add`, `update`, or null; then `why` is the reason and `command` what to
+**More in `plugin`**: `homepage`, `licence`, `source`, `digest`, `events`, `secrets` · `readme`: Markdown by a stranger · `told`: what it learns about this server, in words · `more`: what it wants besides, compared
+with the one that is here · `lines`: what it needs in `belay.yml`, or null · `written`: whether `belay.yml` names this one already, as the engine read it at its start · `versions` `[{version, added, review, stopped}]`, newest first · `can`: `add`, `update`, or null; then `why` is the reason and `command` what to
 type on the server, or null.
 
 **The smaller shapes**

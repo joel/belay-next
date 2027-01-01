@@ -86,21 +86,21 @@ module APIShape
   INSTALLED = {
     name: TEXT, title: TEXT, about: maybe(TEXT), version: TEXT, homepage: maybe(TEXT),
     answers: list(ANSWER), events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT), registry: TEXT,
-    newer: maybe({version: TEXT, more: list(TEXT)}), stopped: maybe(STOPPED),
+    newer: maybe({version: TEXT, more: list(TEXT)}), stopped: maybe(STOPPED), kept_out: maybe(TEXT),
     used_by: list(TEXT), resting: maybe(TIME), last_error: maybe(TEXT), last_used_at: maybe(TIME)
   }.freeze
 
   REVIEW = one("ours", "read", "checked")
   OFFER = {
-    registry: TEXT, name: TEXT, title: TEXT, about: maybe(TEXT), answers: list(ANSWER), publisher: maybe({name: TEXT, url: maybe(TEXT)}), review: REVIEW,
+    registry: TEXT, name: TEXT, title: TEXT, about: maybe(TEXT), answers: list(ANSWER), hosts: list(TEXT), publisher: maybe({name: TEXT, url: maybe(TEXT)}), review: REVIEW,
     version: TEXT, icon: maybe(TEXT), stopped: maybe(STOPPED), problem: maybe(TEXT), installed: maybe(TEXT)
   }.freeze
   MARKET = {
     registries: list({name: TEXT, listed_as: maybe(TEXT), title: TEXT, private: FLAG, fetched_at: maybe(TIME), stale: FLAG, error: maybe(TEXT), page: FLAG}), plugins: list(OFFER), looking: FLAG
   }.freeze
   PLUGIN = OFFER.merge(
-    homepage: maybe(TEXT), licence: maybe(TEXT), source: maybe(TEXT), readme: maybe(WRITING), digest: TEXT, events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT),
-    told: list(TEXT), more: list(TEXT), lines: maybe(TEXT), versions: list({version: TEXT, added: maybe(TIME), review: REVIEW, stopped: maybe(STOPPED)}),
+    homepage: maybe(TEXT), licence: maybe(TEXT), source: maybe(TEXT), readme: maybe(WRITING), digest: TEXT, events: list(TEXT), secrets: list(TEXT),
+    told: list(TEXT), more: list(TEXT), lines: maybe(TEXT), written: FLAG, versions: list({version: TEXT, added: maybe(TIME), review: REVIEW, stopped: maybe(STOPPED)}),
     can: maybe(one("add", "update")), why: maybe(TEXT), command: maybe(TEXT)
   ).freeze
 
