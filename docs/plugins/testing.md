@@ -48,7 +48,7 @@ expect:
 | `settings` | all of them together, whether they belong to the plugin or to a service |
 | `secrets` | invented values with at least 6 letters. Your program gets stand-ins for them, as on a server |
 | `service` | `id` and `title`; a wiki if you do not say. Not for an event |
-| `event` | for `ask: event`: `type`, `subject`, `text`, and more facts in `data` |
+| `event` | for `ask: event`: `type`, `subject`, `text`, `id`, `time`, and more facts in `data`. What you leave out has [fixed values](contract.md#in-the-test-kit) |
 | `moment` | for `ask: check`: `before` or `after` the update; `after` if you do not say. The test also asks at the other moment |
 | `web` | what you get from outside |
 | `expect` | **needed.** What should come out |

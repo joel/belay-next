@@ -20,6 +20,9 @@ module Belay
       def text = data["text"]
     end
 
+    # The types that tell of a run, and so hold its number in data "run".
+    Event::OF_A_RUN = %w[update.started update.installed update.refused update.caught updates.halted service.adopted service.went_back drill.passed drill.failed].freeze
+
     # The catalogue. The documentation, the plugin contract and the tests are all made from this list.
     Event::TYPES = {
       "version.found" => "Belay saw a release for the first time",

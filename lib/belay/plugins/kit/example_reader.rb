@@ -2,6 +2,7 @@
 
 require "json"
 require "psych"
+require "time"
 
 module Belay
   module Plugins
@@ -68,11 +69,22 @@ module Belay
         def event(ask)
           return (wrong("event is only for ask: event") if @values.key?("event")) unless ask == "event"
           facts = {"type" => "update.installed", "subject" => "wiki", "text" => "Wiki runs 1.25.0 now", "data" => {}, **block("event")}
-          unknown(facts, %w[type subject text data], "event.")
+          unknown(facts, %w[id type subject time text data], "event.")
           known = Domain::Event::TYPES.keys
           return wrong("event.type: #{facts["type"]} is not one of #{known.join(", ")}") unless known.include?(facts["type"])
-          Domain::Event.new(id: "01890a5d-ac96-774b-bcce-b302099a8057", type: facts["type"], subject: facts["subject"], at: Time.utc(2027, 1, 10, 11, 0),
-            data: {**({"title" => facts["subject"].to_s.capitalize} if facts["subject"]), **facts["data"], "text" => facts["text"]})
+          title = {"title" => facts["subject"].to_s.capitalize} if facts["subject"]
+          run = {"run" => Example::RUN} if Domain::Event::OF_A_RUN.include?(facts["type"])
+          Domain::Event.new(id: event_id(facts.fetch("id", Example::ID)), type: facts["type"], subject: facts["subject"], at: event_time(facts.fetch("time", Example::TIME)),
+            data: {**title, **run, **facts["data"], "text" => facts["text"]}.compact)
+        end
+
+        def event_id(id) = (id.is_a?(String) && !id.empty?) ? id : wrong("event.id must be a text, such as \"#{Example::ID}\"", Example::ID)
+
+        # YAML makes a time of it by itself, unless it stands in quotes.
+        def event_time(time)
+          time.is_a?(Time) ? time : Time.iso8601(time.to_s)
+        rescue ArgumentError
+          wrong("event.time must be a time with a zone, such as \"#{Example::TIME.iso8601}\"", Example::TIME)
         end
 
         def moment(ask)

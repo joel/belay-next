@@ -122,6 +122,15 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
       expect: { requests: [{ json: { text: All is well } }] }
     YAML
 
+    it "has fixed values, unless the example says something else" do
+      event = ->(lines) { Belay::Plugins::Kit::Example.read(File.join(plugin(files: {"examples/e.yml" => "ask: event\n#{lines}\nexpect: { requests: [] }\n"}), "examples/e.yml")).event }
+      expect(event.call("")).to have_attributes(id: "01890a5d-ac96-774b-bcce-b302099a8057", at: Time.utc(2027, 1, 10, 11), data: include("run" => 41))
+      expect(event.call("event: { id: second, time: '2027-01-11T08:00:00+01:00', data: { run: 7 } }")).to have_attributes(id: "second", at: Time.utc(2027, 1, 11, 7), data: include("run" => 7))
+      expect(event.call("event: { time: 2027-01-11T08:00:00Z }").at).to eq Time.utc(2027, 1, 11, 8)
+      expect(event.call("event: { type: version.found }").data).not_to include("run")
+      expect { event.call("event: { id: 7, time: soon }") }.to raise_error(Belay::Plugins::Mistakes) { expect(it.list).to include(/event\.id must be/, /event\.time must be/) }
+    end
+
     it "has to arrive to the letter" do
       script = "read ask; text=$(printf '%s\\n' \"$ask\" | sed 's/.*\"text\":\"\\([^\"]*\\).*/\\1/'); printf '%s\\n' \"{\\\"fetch\\\": {\\\"method\\\": \\\"POST\\\", \\\"url\\\": \\\"https://api.example.org/m\\\", \\\"body\\\": \\\"{\\\\\\\"text\\\\\\\": \\\\\\\"$text\\\\\\\"}\\\"}}\"; read r; case $r in *'\"status\":200'*) echo '{\"answer\": {}}' ;; *) echo '{\"error\": {\"message\": \"no\"}}' ;; esac"
       checks = tested(script, yaml:, answers: ["event"], events: ["update.installed"])

@@ -70,6 +70,11 @@ RSpec.describe "docs/plugins" do
       expect(kinds.uniq).to include(*contract::QUESTIONS.flat_map { ["ask #{it}", "answer #{it}"] }, "reply", "refusal", "fetch", "error")
     end
 
+    it "names the fixed values of the test kit" do
+      fixed = Belay::Plugins::Kit::Example
+      expect(pages["contract"]).to include("`#{fixed::ID}`", "`#{fixed::TIME.iso8601}`", "`data.run` is `#{fixed::RUN}`")
+    end
+
     it "names every event, and no other" do
       listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
       listed = listed.except("data.text", "data.title", "data.run")
