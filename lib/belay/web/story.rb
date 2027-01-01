@@ -106,7 +106,7 @@ module Belay
       def warning(warning, coming)
         [
           ("Severity: #{warning[:severity]}" if warning[:severity]), ("about #{warning[:package]}" if warning[:package]), ("last day: #{Words.date(warning[:on])}" if warning[:on]),
-          (if warning[:closed] && coming then "#{coming[:version]} closes it"
+          (if warning[:closed] && coming then (warning[:kind] == "security") ? "#{coming[:version]} closes it" : "not true of #{coming[:version]}"
            elsif warning[:fixed].any? then "repaired in #{Words.list(warning[:fixed])}"
            end), "told by the plugin #{warning[:plugin]}"
         ].compact.join(", ").then { "#{Words.capital(it)}." }
