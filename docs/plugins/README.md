@@ -109,7 +109,7 @@ hosts: [pypi.org]
 This is the whole conversation that we want. Belay speaks in the first and the third line, the plugin in the others:
 
 ```json
-{"belay": "0.9", "ask": "versions", "seconds": 60, "settings": {"package": "some-app"}, "secrets": {}, "service": {"id": "example", "title": "Example"}}
+{"belay": "0.10", "ask": "versions", "seconds": 60, "settings": {"package": "some-app"}, "secrets": {}, "service": {"id": "example", "title": "Example"}}
 {"fetch": {"url": "https://pypi.org/pypi/some-app/json"}}
 {"status": 200, "url": "https://pypi.org/pypi/some-app/json", "headers": {"content-type": "application/json"}, "body": "{\"releases\": {\"3.2.4\": []}}"}
 {"answer": {"versions": [{"version": "3.2.4"}]}}

@@ -101,7 +101,7 @@ reader.read(case_file)                            # Domain::CaseFile => Domain::
 ```ruby
 plugins.versions(name, service, settings)         # => {version text => Domain::Note}
 plugins.running(name, service, settings)          # => version text
-plugins.check(name, service, settings, door:)     # => Domain::Verdict; door.call(path) fetches from the stack that is being checked
+plugins.check(name, service, settings, door:, moment:)   # => Domain::Verdict; moment is "before" a stop or "after" a start; door.call(path) fetches from the stack that is being checked
 plugins.subscribers                               # => [#name, #wants?(event), #call(event)]; call raises Refuse only when the plugin says it is hopeless
 plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, hosts:, resting:, last_error:, last_used_at:)]; resting is a Time or nil
 plugins.available                                 # => [Plugins::Manifest], those that come with Belay and are not installed

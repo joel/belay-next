@@ -49,6 +49,7 @@ expect:
 | `secrets` | invented values with at least 6 letters. Your program gets stand-ins for them, as on a server |
 | `service` | `id` and `title`; a wiki if you do not say. Not for an event |
 | `event` | for `ask: event`: `type`, `subject`, `text`, and more facts in `data` |
+| `moment` | for `ask: check`: `before` or `after` the update; `after` if you do not say. The test also asks at the other moment |
 | `web` | what you get from outside |
 | `expect` | **needed.** What should come out |
 
@@ -101,6 +102,7 @@ For every question, your first example that expects an answer, and gets it, is p
 | What happens | What is right |
 | --- | --- |
 | the question holds something new | the same answer as before |
+| a check is asked at the other `moment` | an answer or an `error`, and no crash |
 | the text of an event holds quotes, a line break and `$(…)` | it arrives to the letter |
 | the web says 401, 404 or 500, or does not answer | an `error`. In a check `wait` is fine too, and `ok` is not. After an event, never `answer` |
 | the web answers with nothing, or a login page | an `error`, or an answer; an empty list of versions is not one |

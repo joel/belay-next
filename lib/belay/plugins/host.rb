@@ -20,7 +20,8 @@ module Belay
       def running(name, service, settings) = ask(name, "running", service:, own: settings)
 
       # door.call(path) fetches from the stack that is being checked: {status:, headers:, body:}, or raises Fail.
-      def check(name, service, settings, door:) = ask(name, "check", service:, own: settings, door:)
+      # moment: "before" anything is stopped, or "after" a version was started.
+      def check(name, service, settings, door:, moment: "after") = ask(name, "check", service:, own: settings, door:, moment:)
 
       def tell(name, event) = ask(name, "event", event:)
 

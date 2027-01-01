@@ -1,6 +1,6 @@
 # The contract
 
-What Belay and a plugin say to each other, completely. This is version **0.9**. It can still change; from 1.0 on, smaller versions only add. A spec in the repository compares this page with the code.
+What Belay and a plugin say to each other, completely. This is version **0.10**. It can still change; from 1.0 on, smaller versions only add. A spec in the repository compares this page with the code.
 
 ## The talk
 
@@ -16,7 +16,7 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 ## The question
 
 ```json
-{"belay": "0.9", "ask": "versions", "seconds": 60, "settings": {"server": "https://git.example.org", "repo": "team/wiki"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "service": {"id": "wiki", "title": "Wiki"}}
+{"belay": "0.10", "ask": "versions", "seconds": 60, "settings": {"server": "https://git.example.org", "repo": "team/wiki"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "service": {"id": "wiki", "title": "Wiki"}}
 ```
 
 | Field | |
@@ -28,6 +28,7 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 | `secrets` | a **stand-in** for each secret that the owner gave; see [below](#secrets) |
 | `service` | `id` and `title` of the service that this is about. Not there for an event |
 | `event` | only for `event` |
+| `moment` | only for `check`: `before` or `after`; see [there](#check) |
 
 ## fetch
 
@@ -103,7 +104,7 @@ When you cannot find out, answer with an `error`. An empty list means that there
 Which version runs? Only asked for services that Belay watches and does not update.
 
 ```json
-{"belay": "0.9", "ask": "running", "seconds": 30, "settings": {"server": "http://192.0.2.7"}, "secrets": {}, "service": {"id": "router", "title": "Router"}}
+{"belay": "0.10", "ask": "running", "seconds": 30, "settings": {"server": "http://192.0.2.7"}, "secrets": {}, "service": {"id": "router", "title": "Router"}}
 ```
 ```json
 {"answer": {"version": "7.16.2"}}
@@ -114,8 +115,11 @@ Which version runs? Only asked for services that Belay watches and does not upda
 Does the service really work? Belay asks after its own checks have passed: before an update, then on the copy, then after the update, and again about every 15 seconds while you say `wait`.
 
 ```json
-{"belay": "0.9", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}}
+{"belay": "0.10", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}, "moment": "after"}
 ```
+
+`moment` is `before` while the old version still runs and nothing was stopped, and `after` once a version was started, on the copy as on the real service. Ask for a condition that has nothing to do with the new version, such as a
+fresh backup or a working internet, only `before`: then it holds an update back, and never takes a good version back. Send the same `numbers` at both moments, because a missing one counts as lost data.
 
 Read from the service itself with `service:` and a path. Belay knows whether that is the copy or the real one, and does not tell you. Only `GET` is possible, and the reply looks like every other.
 
@@ -151,7 +155,7 @@ A check can only say no. An `error`, a crash or silence never counts as `ok`.
 Something happened. It is a fact: your answer changes nothing about it.
 
 ```json
-{"belay": "0.9", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
 ```
 ```json
 {"answer": {}}

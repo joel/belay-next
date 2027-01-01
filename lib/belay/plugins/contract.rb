@@ -13,6 +13,7 @@ module Belay
       SECONDS = {"versions" => 60, "running" => 30, "check" => 20, "event" => 30}.freeze
       QUESTIONS = SECONDS.keys.freeze
       METHODS = %w[GET POST PUT PATCH DELETE].freeze
+      MOMENTS = %w[before after].freeze # of a check: before anything is stopped, or once a version was started
 
       LINE = 4 * 1024 * 1024 # bytes in one line of a plugin
       LOG = 64 * 1024 # bytes on stderr
@@ -42,8 +43,9 @@ module Belay
       module_function
 
       # The line that starts the talk.
-      def question(ask, settings:, secrets:, service: nil, event: nil)
+      def question(ask, settings:, secrets:, service: nil, event: nil, moment: "after")
         about = service ? {"service" => {"id" => service.id, "title" => service.title}} : {"event" => fact(event)}
+        about["moment"] = moment if ask == "check"
         {"belay" => ReleaseInfo::CONTRACT, "ask" => ask, "seconds" => SECONDS.fetch(ask), "settings" => settings, "secrets" => secrets, **about}
       end
 

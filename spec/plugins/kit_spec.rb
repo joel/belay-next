@@ -103,6 +103,11 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
   describe "a check" do
     yaml = "ask: check\nweb: { service:/ok: { body: yes } }\nexpect: { state: ok }"
 
+    it "is asked at both moments" do
+      checks = tested("read a; case $a in *before*) exit 1 ;; esac; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml: yaml.sub("web: { service:/ok: { body: yes } }\n", ""), answers: ["check"], hosts: nil)
+      expect(checks.select(&:wrong?).map(&:name)).to eq ["check: asked before the update"]
+    end
+
     it "may not say ok when the service is down" do
       checks = tested("read a; echo '{\"fetch\": {\"url\": \"service:/ok\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml:, answers: ["check"], hosts: nil)
       expect(advice(checks, "the service does not answer")).to include "It said ok although the service did not answer properly"

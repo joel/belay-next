@@ -28,6 +28,13 @@ RSpec.describe Belay::Plugins::Host do
     expect(host.check("tester", wiki, {}, door: ->(_) { raise Belay::Fail, "nobody there" })).to eq Belay::Domain::Verdict.new(state: :wait, why: "not yet")
   end
 
+  it "tells a check whether anything was stopped yet, and nobody else" do
+    add("read ask; case $ask in *'\"moment\":\"before\"'*) #{say(answer: {state: "broken", why: "the backup is old"})} ;; *) #{say(answer: {state: "ok", version: "1.0"})} ;; esac", answers: %w[check running])
+    expect(host.check("tester", wiki, {}, door: nil, moment: "before").state).to eq :broken
+    expect(host.check("tester", wiki, {}, door: nil, moment: "after").state).to eq :ok
+    expect(Belay::Plugins::Contract.question("running", settings: {}, secrets: {}, service: wiki)).not_to include("moment")
+  end
+
   it "gives a plugin its settings, and a stand-in in place of a secret" do
     give(settings: {"server" => "https://git.example.org"}, secrets: {"token" => "/etc/belay/secrets/t"})
     add("read ask; printf '%s' \"$ask\" | grep -q 'belay-standin-' && printf '%s' \"$ask\" | grep -vq 'value of' && echo '{\"answer\": {\"version\": \"1.0\"}}'",

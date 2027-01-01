@@ -7,9 +7,12 @@ module Belay
       module_function
 
       # {plugin => ->(stack) { Domain::Verdict }}
-      def of(service, plugins)
+      #
+      # moment: "before" anything is stopped, or "after" a version was started, on the copy as on the real service. So a plugin
+      # can ask for a condition such as a fresh backup without taking a good version back for it.
+      def of(service, plugins, moment:)
         service.check.plugins.to_h do |name, settings|
-          [name, ->(stack) { plugins.check(name, service, settings, door: door(service, stack)) }]
+          [name, ->(stack) { plugins.check(name, service, settings, door: door(service, stack), moment:) }]
         end
       end
 

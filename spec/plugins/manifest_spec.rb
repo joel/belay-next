@@ -22,7 +22,7 @@ RSpec.describe Belay::Plugins::Manifest do
   end
 
   it "is refused when it was written for a newer contract" do
-    expect(wrong(contract: "0.10")).to contain_exactly(/needs the contract 0\.10, and this Belay speaks 0\.9\. Update Belay/)
+    expect(wrong(contract: "0.11")).to contain_exactly(/needs the contract 0\.11, and this Belay speaks 0\.10\. Update Belay/)
     expect(wrong(contract: 0.9)).to contain_exactly(/must be in quotes/)
   end
 

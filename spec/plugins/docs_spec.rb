@@ -50,7 +50,7 @@ RSpec.describe "docs/plugins" do
       kinds = blocks("contract").select { |language, *| language == "json" }.flat_map { |_, text, _| text.lines }.map do |line|
         said = JSON.parse(line)
         if (ask = said["ask"] || ask) && said["ask"]
-          real = contract.question(ask, settings: said["settings"], secrets: said["secrets"], service: (service if said["service"]), event: (event if said["event"]))
+          real = contract.question(ask, settings: said["settings"], secrets: said["secrets"], service: (service if said["service"]), event: (event if said["event"]), moment: said["moment"])
           expect(said).to match(real.merge("service" => an_instance_of(Hash), "event" => an_instance_of(Hash)).slice(*real.keys))
           expect(said.fetch("service", said["event"]).keys).to eq real.fetch("service", real["event"]).keys
           "ask #{ask}"
