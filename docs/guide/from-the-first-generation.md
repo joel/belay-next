@@ -79,7 +79,7 @@ If your compose folders belong to you, [the engine must run as you](start.md#the
 - **"Go back…" is not there** until the next update. The new one cannot use the old backups, but they are still in `/var/lib/belay-classic/backups`.
 - **The list of past updates starts empty.** The old one stays in `/var/lib/belay-classic/belay.db`.
 - **Typing errors in `belay.yml` are mistakes now**, also where 0.1 said nothing. [The new names](../settings.md#coming-from-belay-01).
-- **npm is a [plugin](../plugins/README.md)**. It comes with Belay, and you allow it once: `belay plugin add npm`.
+- **npm is a [plugin](../plugins/README.md)**. It is in the public registry, and a copy travels with Belay, so this works without internet too. You allow it once: `belay plugin add npm`.
 
 ## Back to 0.1
 
