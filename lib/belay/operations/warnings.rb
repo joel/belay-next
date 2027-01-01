@@ -7,6 +7,7 @@ module Belay
     class Warnings
       DAY = 24 * 60 * 60
       HOUR = 60 * 60 # seconds until a plugin is asked again that gave no answer
+      FEW = 5 # new ones that are told one by one; more of them are one message
       LULL = 10 * 60 # seconds until somebody looks whether anything is due again; looking reads every plugin.yml
 
       def initialize(ports, services:, log: ->(_) {})
@@ -94,7 +95,8 @@ module Belay
         @answers.fetch([question.warner.name, question.about]) { |same| @answers.store(same, [now, question.warner.call(question.service)]) }.last
       end
 
-      # The first answer, and the first one about another version, can hold very much. That is one piece of news.
+      # The first answer, and the first one about another version, can hold very much. That is one piece of news. So is any other
+      # answer with many new ones, otherwise a plugin could fill the phone of the owner every day.
       def keep(service, plugin, list)
         before = store.all.find { it.service_id == service.id && it.plugin == plugin }&.version
         version = storage.cares.fetch(service.id).version
@@ -102,13 +104,15 @@ module Belay
         news = Domain::Concerns.new(list, version).pressing(now.to_date).reject { store.told(service.id).include?(it.id) }
         return if news.empty?
         store.tell(service.id, news.map(&:id))
-        return publish(service, version, news) if before != version.text
+        fresh = before != version.text
+        return publish(service, version, news, more: !fresh) if fresh || news.size > FEW
         news.each { publish(service, version, [it]) }
       end
 
-      def publish(service, version, news)
+      # more: whether the owner has heard of others about this version already
+      def publish(service, version, news, more: false)
         about = "#{service.title} #{version}"
-        text = news.one? ? "#{about} #{sentence(news.first)}" : "#{about} #{sum(news)} They are on its page."
+        text = news.one? ? "#{about} #{sentence(news.first)}" : "#{about} #{sum(news, more)} They are on its page."
         @ports.ledger.publish("warning.found", service, text, version: version.text, warnings: news.map(&:id), url: (news.first.url if news.one?))
       end
 
@@ -117,9 +121,9 @@ module Belay
         "#{ending(warning.on)}: #{warning.title}"
       end
 
-      def sum(news)
+      def sum(news, more)
         holes, ends = news.partition(&:security?)
-        parts = [("has #{holes.size} known security #{(holes.size == 1) ? "hole" : "holes"}" if holes.any?), (ending(ends.map(&:on).min) if ends.any?)]
+        parts = [("has #{holes.size} #{"more " if more}known security #{(holes.size == 1) ? "hole" : "holes"}" if holes.any?), (ending(ends.map(&:on).min) if ends.any?)]
         "#{parts.compact.join(" and ")}."
       end
 

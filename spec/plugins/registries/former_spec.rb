@@ -46,7 +46,7 @@ RSpec.describe "A plugin that came with Belay 1.0" do
   end
 
   it "is updated by the page, as long as the newer one wants nothing more" do
-    market = Belay::Plugins::Market.new(shelf:, registries: known, given: {}, clock: Belay::Plugins::Registries::SystemClock.new)
+    market = Belay::Plugins::Market.new(shelf:, registries: known, given: {}, clock: Fakes::Clock.new(known["belay"].list.made)) # later, the copy is out of date
     offer = market.offer("belay", "npm")
     expect(market.possible(offer)).to have_attributes(can: "update", why: nil)
     market.add("belay", "npm", version: offer.release.version, digest: offer.release.digest)

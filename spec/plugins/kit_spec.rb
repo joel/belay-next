@@ -100,6 +100,12 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(tested(script, yaml:, answers: ["warnings"], contract: "0.10", hosts: nil), "one")).to eq ""
   end
 
+  it "says when the warnings are more than Belay takes" do
+    yaml = "ask: warnings\nexpect: { warnings: [] }"
+    script = "read ask; printf '{\"answer\": {\"warnings\": [], \"more\": \"%0600000d\"}}\\n' 0"
+    expect(advice(tested(script, yaml:, answers: ["warnings"], contract: "0.10", hosts: nil), "one")).to include "524288 are allowed for warnings"
+  end
+
   it "looks at the folder before anything runs" do
     checks = tested(files: {"icon.svg" => '<svg onload="alert(1)">'}, run: ["sh", "/plugin/plugn.sh"], answers: %w[versions running], image: "example/mine:1")
     expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "plain shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")

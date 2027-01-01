@@ -73,6 +73,14 @@ RSpec.describe Belay::Domain::Concerns do
     expect(seen.closed_by(v("3.8.1"))).to be_empty
   end
 
+  it "reads no range again, and compares no version twice" do
+    seen = seen("3.8.1", *(1..3).map { warning(id: it.to_s, affected: ["< 3.8.3", "some"]) })
+    expect(Belay::Domain::VersionRange).not_to receive(:new)
+    first = [seen.sure, seen.unclear, seen.closed_by(v("3.8.3"))]
+    expect_any_instance_of(Belay::Domain::VersionRange).not_to receive(:cover?)
+    expect([seen.sure, seen.unclear, seen.closed_by(v("3.8.3"))]).to eq first
+  end
+
   it "closes nothing on a guess" do
     expect(seen("3.8.1", warning(affected: ["= 3.8.1", "a few others"])).closed_by(v("3.8.3"))).to be_empty
     expect(seen("3.8.1", warning(affected: ["a few"])).closed_by(v("3.8.3"))).to be_empty

@@ -39,7 +39,11 @@ module Belay
         nil
       end
 
-      def self.blocks(text) = new(text).blocks
+      def self.blocks(text)
+        new(text).blocks
+      rescue Regexp::TimeoutError
+        [[:code, text.to_s.scrub.delete("\r\0")[0, LIMIT]]]
+      end
 
       def initialize(text)
         text = text.to_s.scrub.delete("\r\0")

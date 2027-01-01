@@ -18,6 +18,7 @@ module Belay
           def work(folder)
             name = File.basename(File.expand_path(folder))
             raise Refuse, "the folder gives the registry its name, so it needs small letters, digits and dashes, such as home-plugins, and not '#{name}'" unless ManifestReader::NAME.match?(name)
+            raise Refuse, "a registry cannot be called #{name}, because that word has a meaning already. Choose another name for the folder" unless Public.name_free?(name, [])
             raise Refuse, "#{folder} is there already, and it is not empty" if File.exist?(folder) && !(File.directory?(folder) && Dir.empty?(folder))
             FileUtils.mkdir_p(folder)
             key = Key.name(make_key(File.expand_path(@key || "~/.config/belay/#{name}.key"), File.realpath(folder)))

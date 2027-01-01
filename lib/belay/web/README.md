@@ -36,7 +36,7 @@ The page: what the owner sees and presses. It is a process of its own that asks 
 - **The headers of proxies are believed only as far as `BELAY_PROXIES` says.** Rack's own helpers believe everybody, so `Visit` reads the raw headers. Too low, and everybody
   behind the proxy shares one address and its 8 tries. Too high, or with a port that is also open beside the proxy, and a visitor can invent an address for every guess.
 - **Belay needs a host name of its own.** Cookies do not know ports, so every other app at the same name receives the session. No setting of a cookie changes that. The first visit says so while `BELAY_URL` is missing.
-- **The session cookie is strict**, so it does not travel with a link from a message. Then the page asks for the same address once more, from itself (`Reply.once_more`).
+- **The session cookie is strict**, so it does not travel with a link from a message. Then the page asks for the same address once more, from itself (`Reply.once_more`). The address then has a mark (`?once=1`), and with the mark it never does so again.
 - **Release notes are hostile.** `Markdown` makes data, never HTML, and Phlex escapes it. Links must be https. Its patterns never try twice, because a pattern that does can be kept busy for hours.
 - **The files of the first generation stay valid**: `account.json`, `sessions.json`, `setup-code`, and the cookies `belay` and `__Host-belay`.
 

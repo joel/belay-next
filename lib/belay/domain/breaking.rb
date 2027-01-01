@@ -25,6 +25,8 @@ module Belay
         end
         text = found.join.strip
         text.empty? ? nil : text[0, MOST]
+      rescue Regexp::TimeoutError # nobody knows, so a person should look
+        notes.to_s[0, MOST]
       end
     end
   end

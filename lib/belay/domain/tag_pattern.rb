@@ -22,6 +22,8 @@ module Belay
       def version_in(tag)
         text = @shape.match(tag.to_s)&.[](1) or return
         Version.new(text) if @only.nil? || @only.match?(text)
+      rescue Regexp::TimeoutError
+        raise Fail, "the pattern of 'only' takes too long. Write a simpler one"
       end
 
       # {version => tag} for everything that is a release. 2.9 next to 2.9.1 is a moving line tag, not a release.

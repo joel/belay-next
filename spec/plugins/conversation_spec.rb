@@ -29,6 +29,13 @@ RSpec.describe Belay::Plugins::Conversation do
     expect { hold(program(log: "plugin.rb:3: undefined method 'foo'\n")) }.to raise_error Belay::Plugins::Contract::Broken, /without an answer\. Its last words: plugin\.rb:3/
   end
 
+  it "takes half a megabyte of warnings and not more, and cuts nothing, because what is missing would look like 'not affected'" do
+    answer = ->(kilobytes) { JSON.generate(answer: {version: "1.2", warnings: [], padding: "x" * (kilobytes * 1024)}) }
+    expect(hold(program(answer[500]), "warnings")).to eq []
+    expect { hold(program(answer[512]), "warnings") }.to raise_error Belay::Plugins::Contract::Broken, /has \d+ bytes, and 524288 are allowed for warnings/
+    expect(hold(program(answer[600]))).to eq "1.2"
+  end
+
   it "does not go on after a line that it does not understand" do
     expect { hold(program("Loading...", '{"answer": {"version": "1.2"}}')) }.to raise_error Belay::Plugins::Contract::Broken, /not complete JSON: Loading/
   end

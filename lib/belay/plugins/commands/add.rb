@@ -26,7 +26,7 @@ module Belay
 
         def from_folder(source, folder)
           @desk.shelf.stage(folder) do |staged|
-            propose(staged.manifest, staged.digest, Shelf::DIRECT) do |allow|
+            propose(staged.manifest, staged.digest, Shelf::DIRECT, "from #{source.place}, and no registry has looked at it") do |allow|
               @desk.shelf.install(staged, source: source.place, registry: Shelf::DIRECT, &allow)
             end
           end
@@ -47,19 +47,20 @@ module Belay
           stop = @desk.registries.stop(offer)
           raise Refuse, "#{offer.name} #{offer.release.version} is not added, because its registry has stopped it: #{stop.why}" if stop
           raise Refuse, "this Belay cannot use #{offer.name} #{offer.release.version}: #{offer.release.problem}" unless offer.manifest
-          say "#{offer.registry.name}: its list is out of date. Its keeper has to sign a new one" if offer.registry.stale?(Time.now)
-          propose(offer.manifest, offer.release.digest, offer.registry.name) do |allow|
+          say "#{offer.registry.name}: its list is out of date, and there was no newer one. Nobody knows whether this is still right" if offer.registry.stale?(Time.now)
+          propose(offer.manifest, offer.release.digest, offer.registry.name, "from the registry #{offer.registry.name}") do |allow|
             Registries::Delivery.new(@desk.shelf).call(offer) { |staged| @desk.shelf.install(staged, source: offer.name, registry: offer.registry.name, &allow) }
           end
         end
 
+        # origin: where it is from, in words, because a bare name can come from any registry of belay.yml.
         # Yields a check for the moment of writing, when everything was said and the answer was yes.
-        def propose(manifest, digest, registry)
+        def propose(manifest, digest, registry, origin)
           before = @desk.shelf.find(manifest.name)
           same_registry(before, manifest, registry)
           return say("#{manifest.title} #{manifest.version} is already here, and nothing changed.") || 0 if before&.untouched? && before.digest == digest
           check_image(manifest)
-          say "", "#{manifest.title} #{manifest.version}", manifest.about, ""
+          say "", "#{manifest.title} #{manifest.version}, #{PlainText.line(origin, 600)}", manifest.about, ""
           table(Permissions.new(manifest).facts)
           say "", "It never gets a network, a file of this server, Docker, or the real value of a secret.",
             "But what it is told, such as the names of your services, it can pass on to everybody it may talk to.", ""

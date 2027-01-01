@@ -86,7 +86,7 @@ module Belay
         return "the list of #{registry.name} is out of date, so nobody knows whether this is still right" if registry.stale?(@clock.now)
         return "it brings an image of its own, and that can fill the disk" if manifest.own_image?
         return "belay.yml means #{name} from #{@clearance.meant(name)}, and this one is from #{registry.name}" if @clearance.meant_for_another?(name, registry.name)
-        return unless before
+        return ("belay.yml gives settings or secrets to #{name} already, and only the owner can say that they are for this one" if @clearance.given?(name)) unless before
         return "the files of the one that is here were changed" unless before.untouched?
         return "#{before.manifest.version} is here, and the registry offers #{offer.release.version}, which is not newer" unless newer?(offer, before)
         "it wants to do more than the one that is here" if Permissions.new(manifest).more_than(before.manifest).any?

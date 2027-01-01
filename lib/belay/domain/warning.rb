@@ -8,7 +8,9 @@ module Belay
     # after. Which versions are meant is compared here and nowhere else. A warning never changes a plan (ADR-0017).
     Warning = Data.define(:id, :kind, :title, :affected, :severity, :url, :published_at, :package, :fixed, :on) do
       # affected, fixed: texts as the project wrote them; on: the last day, only for :end_of_life
+      # The ranges are read here and only once, because every page compares them.
       def initialize(id:, kind:, title:, affected:, severity: nil, url: nil, published_at: nil, package: nil, fixed: [], on: nil)
+        @ranges = affected.uniq.map { VersionRange.new(it) }
         super(id:, kind: kind.to_sym, title:, affected:, severity: severity&.to_sym, url:, published_at:, package:, fixed:, on: on.is_a?(String) ? Date.iso8601(on) : on)
       end
 
@@ -18,7 +20,7 @@ module Belay
 
       # Whether it is about this version: true, false, or nil for "cannot tell". One range that fits is enough.
       def about?(version)
-        answers = affected.map { VersionRange.new(it).cover?(version) }
+        answers = @ranges.map { it.cover?(version) }
         return true if answers.include?(true)
         false unless answers.empty? || answers.include?(nil)
       end

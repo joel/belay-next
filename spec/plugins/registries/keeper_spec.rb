@@ -19,6 +19,7 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect(home.run("new", File.join(plugin_room, "other"), "--key", home.key)).to match [1, /a key is never written over/]
       inside = File.join(plugin_room, "inside")
       expect(home.run("new", inside, "--key", File.join(inside, "secret.key"))).to match [1, /must not be inside of the registry/]
+      %w[belay direct].each { expect(home.run("new", File.join(plugin_room, it))).to match [1, /cannot be called #{it}/] }
       expect(home.run("new", File.join(plugin_room, "My Plugins"))).to match [1, /gives the registry its name/]
     end
   end
@@ -93,6 +94,14 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect(File.exist?(index)).to be false
     end
 
+    it "signs nothing under the name of the public registry, unless the key is its own" do
+      home.take(gotify)
+      facts(name: "belay")
+      expect(home.run("build", home.folder, "--key", home.key)).to match [1, /name cannot be belay/]
+      stub_const("Belay::Plugins::Registries::Public::KEYS", [home.public_key])
+      expect(home.run("build", home.folder, "--key", home.key).first).to eq 0
+    end
+
     it "asks for a key, and refuses one that nobody would believe" do
       home.take(gotify)
       expect(home.run("build", home.folder)).to match [2, /--key/]
@@ -141,6 +150,24 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
     end
   end
 
+  describe "a stopped.yml written by hand" do
+    before { home.publish(gotify, gotify("1.1.0")) }
+
+    {
+      "versions: [1.0]" => /versions must be all, or a list of full versions, such as \["1\.\d\.0"\]/, "versions: []" => /versions must be all/, "version: [1.0.0]" => /version is not known here.*Did you mean versions/,
+      "versions: 1.0.0" => /versions must be all/, "versions: [1.0.0, 3.0.0]" => /there is no version 3\.0\.0\. It has 1\.0\.0, 1\.1\.0/, "versions: all\n  level: bad" => /level is one of withdrawn, harmful/,
+      "versions: all\n  why:" => /why is missing/, "versions: all\n  link: example.org" => /link must be/, "versions: all\n  name: gotifi" => /gotifi: there is no such plugin.*Did you mean gotify/
+    }.each do |lines, sentence|
+      it "is refused by build and by stop when it says #{lines.inspect}" do
+        before = File.read(index)
+        File.write(File.join(home.folder, "stopped.yml"), "- name: gotify\n  level: harmful\n  why: it sends tokens away\n  #{lines}\n")
+        expect(home.run("build", home.folder, "--key", home.key)).to match [1, sentence]
+        expect(home.run("stop", home.folder, "gotify", "1.0.0", "--level", "harmful", "--why", "x")).to match [1, sentence]
+        expect(File.read(index)).to eq before
+      end
+    end
+  end
+
   describe "check" do
     it "prints the lines for belay.yml, which belay.yml accepts, and says that the key has to be compared" do
       home.publish(gotify)
@@ -148,6 +175,12 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect([status, said]).to match [0, /Home: 1 plugin in 1 version.*Compare the key with the one that its keeper tells you in another way/m]
       written = Psych.safe_load(said[/^  registries:.*?(?=\n\n)/m].gsub(/^  /, ""))
       expect(written).to eq("registries" => {"home" => {"url" => home.published, "key" => home.public_key}})
+    end
+
+    it "says that no Belay takes a list with the name of another" do
+      home.publish(gotify)
+      home.forge { it["name"] = "direct" }
+      expect(home.run("check", home.published)).to match [1, /It calls itself direct, and that name is taken/]
     end
 
     it "refuses a list that nobody signed, or somebody else than expected" do
@@ -218,6 +251,17 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       before = Dir.glob("**/*", base: home.folder).to_h { |path| [path, File.mtime(File.join(home.folder, path))] }
       expect(review(file)).to match [0, /Gotify 1\.1\.0.*✓ Everything is in order.*It may talk to  push\.example\.org.*It wants more than 1\.0\.0\n  \+ It may talk to: push\.example\.org.*“review: read”\. Only a keeper/m]
       expect(Dir.glob("**/*", base: home.folder).to_h { |path| [path, File.mtime(File.join(home.folder, path))] }).to eq before
+    end
+
+    it "never lets the name of a file move the cursor or colour the words" do
+      good = propose
+      bad = "plugins/gotify/\e[2K\e[1A\u202e1.2.0.yml"
+      FileUtils.cp(File.join(home.folder, good), File.join(home.folder, bad))
+      said = review(good, bad, "plugins/\e[31mnot-there/1.0.0.yml").last
+      expect(said).to include "✓ Everything is in order"
+      expect(said).not_to match(/[\e\u202e]/)
+      FileUtils.mkdir_p(folder = File.join(plugin_room, "a\e[31mb"))
+      expect(home.run("build", folder, "--key", home.key).last).not_to include "\e"
     end
 
     it "writes Markdown in which the words of a stranger are only words" do

@@ -41,7 +41,7 @@ module Belay
           [
             ("its registry has stopped it, #{stop.level}: #{stop.why}#{" (#{stop.link})" if stop.link}" if stop),
             ("this Belay cannot use it: #{offer.release.problem}" if offer.manifest.nil?),
-            ("the list of #{offer.registry.name} is out of date. Its keeper has to sign a new one" if offer.registry.stale?(Time.now))
+            ("the list of #{offer.registry.name} is out of date, and there was no newer one. Nobody knows whether this is still right" if offer.registry.stale?(Time.now))
           ].compact
         end
 

@@ -317,7 +317,7 @@ You may not guess: not from dates, not from the numbers of later releases, and n
 
 A warning never shortens a waiting time, and never starts or stops an update. The owner sees it, and decides.
 
-When you cannot find out, answer with an `error`. An empty list means that nothing is known.
+When you cannot find out, answer with an `error`. An empty list means that nothing is known. An answer above a [limit](#limits) is refused as a whole, and not cut, because a warning that is missing would look like "not affected".
 
 ## error
 
@@ -361,7 +361,8 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 | `notes` | 65536 characters |
 | `why` and `message` | 500 characters |
 | `numbers` | 50 |
-| warnings in one answer | 300, with 100 ranges each |
+| warnings in one answer | 300, with 20 ranges each |
+| a whole answer to `warnings` | 512 KB |
 | `title` | 200 characters |
 
 Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.

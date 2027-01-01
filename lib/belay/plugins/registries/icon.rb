@@ -30,6 +30,8 @@ module Belay
             return @text[at..].strip.empty? if open.empty? && (piece[:close] || piece[:open])
           end
           false
+        rescue Regexp::TimeoutError
+          false
         end
 
         private

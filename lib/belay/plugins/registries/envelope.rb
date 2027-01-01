@@ -11,7 +11,7 @@ module Belay
         FILE = "index.json"
         SIZE = 20 * 1024 * 1024
         SIGNED = "belay registry list 1\n" # so that a signature can never be taken for one of something else
-        TEXT = /"(?:[^"\\]|\\.)*+"/m
+        TEXT = /"(?:[^"\\]++|\\.)*+"/m
         AROUND = 10_000 # bytes beside the texts; a million empty lists in a row would fill the memory
         SIGNATURES = 20
 
@@ -48,6 +48,8 @@ module Belay
           [list, signatures.first(SIGNATURES)]
         rescue JSON::ParserError
           raise Refuse, "its #{FILE} is not the list of a registry"
+        rescue Regexp::TimeoutError
+          raise Fail, "its list took too long to read"
         end
       end
     end

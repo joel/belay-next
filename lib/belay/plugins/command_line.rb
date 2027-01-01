@@ -38,7 +38,7 @@ module Belay
       rescue OptionParser::ParseError => e
         help(e.message)
       rescue Fail => e
-        @desk.out.puts PlainText.sentence(e.message)
+        @desk.out.puts PlainText.sentence(PlainText.clean(e.message)) # it can name a file of a stranger
         1
       end
 

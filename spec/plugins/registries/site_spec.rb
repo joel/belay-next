@@ -161,6 +161,11 @@ RSpec.describe Belay::Plugins::Registries::Site do
       end
     end
 
+    it "shows all versions as stopped when nobody can read which ones are meant" do
+      build({**list, "stopped" => [{"name" => "gotify", "versions" => ["0.1"], "level" => "harmful", "why" => "It sent the token away."}]})
+      expect(words(page("plugins/gotify.html"))).to include("Harmful. Do not use it", "It sent the token away.")
+    end
+
     it "offers the newest version that nobody has stopped" do
       build({**list, "stopped" => [{"name" => "json-versions", "versions" => ["0.2.1"], "level" => "withdrawn", "why" => "It counted wrong."}]})
       expect(words(page("plugins/json-versions.html"))).to include("belay plugin add", "Withdrawn: It counted wrong.")

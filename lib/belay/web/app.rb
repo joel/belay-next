@@ -10,6 +10,7 @@ module Belay
     class App
       CONFIRMED = %w[update adopt drill go_back].freeze # these ask first
       DIRECT = %w[skip unskip pause resume].freeze # these can be taken back with one press
+      TAKEN = %w[belay direct].freeze # names that no list of somebody else may use
       FOR_ALL = %w[check pause_all resume_all works_again].freeze
 
       # door: nil switches signing in off. Only the demo does that; see Server.
@@ -105,16 +106,17 @@ module Belay
         frame, plugin = frame(visit).with(path: visit.path.delete_suffix("/add")), offered(visit)
         return under_its_own_name(visit) || missing(visit, frame) unless plugin
         registry = @engine.call(:market)[:registries].find { it[:name] == plugin[:registry] }
-        Reply.page(Views::Plugin.new(frame:, plugin:, registry:, failed:, wrong:, password: !@entrance.nil?, done: visit.get? && visit.query("done")), status:)
+        Reply.page(Views::Plugin.new(frame:, plugin:, registry:, failed:, wrong:, password: !@entrance.nil?, done: visit.get? && visit.query("done"), as: visit.get? && visit.query("as")), status:)
       end
 
       # The website of a registry leads here with the name that the registry gives itself, and belay.yml can have another one. The
-      # button always sends the name of belay.yml.
+      # button always sends the name of belay.yml. Names that mean something else are never looked for: whoever follows a link to
+      # the public registry must not end at another one.
       def under_its_own_name(visit)
         registries, name = @engine.call(:market)[:registries], visit.part(:registry)
-        return if registries.any? { it[:name] == name }
+        return if TAKEN.include?(name) || registries.any? { it[:name] == name }
         meant = registries.select { it[:listed_as] == name }
-        Reply.to("/plugins/#{meant.first[:name]}/#{Rack::Utils.escape_path(visit.part(:name))}") if meant.one?
+        Reply.to("/plugins/#{meant.first[:name]}/#{Rack::Utils.escape_path(visit.part(:name))}?as=#{Rack::Utils.escape(name)}") if meant.one?
       end
 
       # A picture of a stranger. In a place of its own, where nothing in it can run or load anything.

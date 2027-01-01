@@ -22,15 +22,15 @@ The list:
 | Field | |
 | --- | --- |
 | `format` | `1`. Another number: "this registry needs a newer Belay" |
-| `name`, `title`, `about`, `homepage` | of the registry. Shown; the name in `belay.yml` is the one that counts. `homepage` is the address of its website, for people, and not where a Belay reads the list |
+| `name`, `title`, `about`, `homepage` | of the registry. Shown; the name in `belay.yml` is the one that counts. `direct` is no name for a list, and `belay` only for one that a key of the public registry has signed; Belay refuses any other, and so do `new` and `build`. `homepage` is the address of its website, for people, and not where a Belay reads the list |
 | `serial` | a whole number that grows with each signature. A list with a smaller one than Belay has seen is refused, as long as the key that signed the newest one is still trusted. After a change of the key, numbers start again |
-| `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**. A list whose `expires` cannot be read is refused |
+| `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**: the page adds nothing from it, and the command says so and asks. One that is stale already when it is fetched is kept, because it can hold a new stop, and the error says that its keeper has to sign again. A list whose `expires` cannot be read is refused |
 | `plugins[]` | `name`, `source` (where its author keeps it, or null), `publisher` {`name`, `url`}, `readme` (Markdown, up to 32 KB) and `icon` (an SVG of plain shapes, up to 16 KB, or null) of the newest version, `versions[]` with the newest first |
 | `plugins[].versions[]` | `version` (three numbers), `digest` (`Folder#digest`), `sha256` and `size` of the archive, `added`, `review` (`ours`, `read`, `checked`), `manifest` (the text of `plugin.yml`) |
-| `stopped[]` | `name`, `versions` (a list, or `all`), `level` (`withdrawn`, `harmful`), `why`, `link`, `since`. What is unclear makes a stop wider or worse, never weaker; when several fit, the worst counts |
+| `stopped[]` | `name`, `versions` (a list, or `all`), `level` (`withdrawn`, `harmful`), `why`, `link`, `since`. What is unclear makes a stop wider or worse, never weaker: only `all`, or a list in which every text is a full version and which is not empty, is clear, and everything else means all versions. When several fit, the worst counts |
 
 Title, sentence, licence, home page, contract, hosts, secrets and events are in the manifest and nowhere else. A plugin whose manifest this Belay cannot read (a newer contract), or whose manifest speaks of another
-name or version, is shown with that reason and cannot be added. One bad entry never hides the others: it is left out, with a sentence for `registry check`. Of two plugins with one name the first counts; a version that is there twice is
+name or version, is shown with that reason and cannot be added. One bad entry never hides the others: it is left out, with a sentence for `registry check` (the first 50, and then how many more). Of two plugins with one name the first counts; a version that is there twice is
 left out, because nobody knows which one is meant. An icon that holds more than plain shapes (scripts, styles, links, `foreignObject`, anything from elsewhere) is not used.
 
 **Limits:** 20 MB for `index.json`, 5 MB for an archive and for what comes out of it, and the 200 files of `Folder`. Over git, these are limits for what Belay reads: git stores the whole commit before anybody can look at a size, and only its
@@ -54,7 +54,7 @@ plugins:
 | | |
 | --- | --- |
 | `url` | `https://` (`http://` only for an address at home), `git@host:path`, `ssh://git@host:port/path`, or a folder. A login in the address is refused |
-| `key` | one, or a list |
+| `key` | one, or a list. One key for each registry: a signature says who signed, and not for which registry, so with a shared key whoever serves one could serve the list of the other. Belay refuses a `belay.yml` in which two registries, or one and the public one, share a key |
 | `login` | a file: for `https` the value of the header `Authorization`, such as `Bearer …`; for git, and needed there, the private half of a deploy key |
 | `host_key` | git only, and needed there: what the server must show |
 | `page` | `false`: only the command adds plugins from here |
@@ -75,13 +75,13 @@ Compatibility: a block without `from` also counts for a plugin from a folder or 
 
 `STATE/registries/NAME.json`: the newest good `index.json`, as it came. `STATE/registries/NAME.git`: the newest commit, for git. `STATE/registries/registries.lock`: JSON with the highest serial for each registry, when it was fetched,
 when it was tried, and the last error. It is a folder beside `STATE/plugins/` and not in it, because a plugin can be called `registries`. The signature of what is kept is checked again whenever it is read. The copy that travels with a
-release (`share/registry/`) is where `belay` starts. It is never stale, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
+release (`share/registry/`) is where `belay` starts. It can be stale like every list, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
 
 The engine and a command typed by root can write at the same time. So both lock the folder first (`SharedFolder`), look again, write, and give what root wrote to the owner of the folder.
 
 An entry of `plugins.lock` gets `registry: NAME`; for a folder or a commit `direct`. An entry without it is from before there were registries: when its `source` is the name of one of the five, it counts as `belay`, and otherwise as `direct`.
 
-Lists are fetched once a day by the engine, an hour after a failure, on "Fetch the lists now" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the last good list counts, and the reason is shown.
+Lists are fetched once a day by the engine, an hour after a failure or while the list is stale, on "Fetch the lists now" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the newest list that is here counts, and the reason is shown.
 
 ## Names
 
@@ -94,12 +94,12 @@ never comes from another one, and no other one can stop it. Changing the registr
 | --- | --- |
 | `belay plugin search [WORDS]` | looks in all lists, at home |
 | `belay plugin show NAME` | everything about one: permissions, versions, where it is from, what it needs in `belay.yml` |
-| `belay plugin add WHAT` | `NAME`, `REGISTRY/NAME`, each with `@VERSION`; a folder; `URL#COMMIT`, and `URL#COMMIT:folder/in/it`. What was stopped is not added |
+| `belay plugin add WHAT` | `NAME`, `REGISTRY/NAME`, each with `@VERSION`; a folder; `URL#COMMIT`, and `URL#COMMIT:folder/in/it`. It says where the plugin is from above its rights, and then asks. What was stopped is not added |
 | `belay plugin update [NAME]` | shows what is newer, and what it wants more; asks for each |
 | `belay plugin publish FOLDER` | for authors; see below |
 | `belay registry new FOLDER` | a registry of one's own: `registry.yml`, a key outside of the folder, a README for its people |
 | `belay registry add FOLDER PLUGIN` | takes a version in: tests it, tries to pack it, writes its entry. A folder from outside is copied to `plugins-src/NAME/VERSION` |
-| `belay registry stop FOLDER NAME [VERSION…] --level … --why … [--link …]` | takes it out of use, in all versions if none is named. Taking it back: delete the lines in `stopped.yml` |
+| `belay registry stop FOLDER NAME [VERSION…] --level … --why … [--link …]` | takes it out of use, in all versions if none is named. Taking it back: delete the lines in `stopped.yml`. `stop` and `build` refuse a `stopped.yml` with a shape that is not understood, or with a plugin or a version that the registry does not have; so the entry of a stopped version has to stay |
 | `belay registry build FOLDER --key FILE` | makes and signs `published/`. Twice `--key`: signed with the old and the new one |
 | `belay registry site FOLDER --to FOLDER` | makes the website of a registry from what is published; no key. It needs phlex, which the image has and the engine on a server has not |
 | `belay registry check URL [--login FILE] [--host-key KEY] [--key KEY]` | reads a registry from outside, and prints the lines for `belay.yml`. It says that the key has to be compared with what the keeper tells in another way |
@@ -162,7 +162,7 @@ What the page may ask for, in the form of [api.md](api.md). The engine checks ev
 The rules beyond ADR-0016: only the newest version that is not stopped is offered, never an older one than the one that is here; a plugin whose files were changed is not replaced; one plugin at a time; and no update of a plugin while a service is
 being updated, whose check may need it. "More rights" is about the rights and not about their words: another question, event, host, default of an address, place of a secret, or a source (`from`) or a secret that goes along with one more question than before.
 
-**The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`. The session cookie stays `SameSite=Strict`: for a visit that comes from
+**The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`, and says there under which name the visitor came. It never looks for `belay` or `direct` in this way. The session cookie stays `SameSite=Strict`: for a visit that comes from
 another site and brings no cookie, the page answers once with a small page that loads the same address again, so that the cookie comes along.
 
 ## Events
@@ -188,7 +188,7 @@ another site and brings no cookie, the page answers once with a small page that 
 | `fixed`, `package`, `published`, `url` | optional. `package` is only shown: a plugin leaves out what is not about the server, because Belay cannot know |
 | `on` | needed for `end_of_life`: the last day |
 
-At most 300 in an answer. Belay keeps the newest answer for each service and plugin, and asks once a day; services with the same settings, source and image share one answer. A failed question never makes a plugin rest, because that could stop its `versions`, and so updates. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
+At most 300 in an answer, with 20 ranges each, and 512 KB for the whole answer. More than five new ones in one answer are told in one event. Belay keeps the newest answer for each service and plugin, and asks once a day; services with the same settings, source and image share one answer. A failed question never makes a plugin rest, because that could stop its `versions`, and so updates. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
 service, or `warnings: { NAME: off }`.
 
 `check` gets one more field in 0.10, `"moment"`: `before` anything is stopped, or `after` a version was started, on the copy as on the real service.

@@ -98,6 +98,19 @@ RSpec.describe Belay::API::Actions do
     expect(page[:warnings].first).to include(severity: "high", fixed: ["1.1.5"], plugin: "some-list")
   end
 
+  it "reads and compares the ranges once, and not for every page" do
+    first = api.call(:overview)
+    expect(Belay::Domain::VersionRange).not_to receive(:new)
+    expect_any_instance_of(Belay::Domain::VersionRange).not_to receive(:cover?)
+    expect(api.call(:overview)).to eq first
+  end
+
+  it "compares again once a plugin says something else" do
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 3)
+    hears("wiki", warning(id: "A", affected: ["< 1.2"]))
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 1, closes: 1)
+  end
+
   it "counts a hole once that two plugins know" do
     hears("wiki", warning(id: "A", affected: ["< 1.2"]), plugin: "another-list")
     expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 3, closes: 2)

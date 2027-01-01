@@ -82,7 +82,7 @@ and `page` is false when only the command adds from there. `plugins` `[{registry
 
 **More in `plugin`**: `homepage`, `licence`, `source`, `digest`, `events`, `secrets` · `readme`: Markdown by a stranger · `told`: what it learns about this server, in words · `more`: what it wants besides, compared
 with the one that is here · `lines`: what it needs in `belay.yml`, or null · `written`: whether `belay.yml` names this one already, as the engine read it at its start · `versions` `[{version, added, review, stopped}]`, newest first · `can`: `add`, `update`, or null; then `why` is the reason and `command` what to
-type on the server, or null.
+type on the server, or null. The reasons are the rules of [ADR-0016](../decisions/0016-the-page-may-add-what-a-trusted-registry-signed.md); one of them is that `belay.yml` gives settings or secrets to this name already, and the plugin is not here.
 
 **The smaller shapes**
 

@@ -13,6 +13,8 @@ module Belay
       LOOKS = %w[auto light dark].freeze
       OWN_PATH = %r{\A/(?:[A-Za-z0-9._~@%-]+(?:/[A-Za-z0-9._~@%-]+)*)?\z}
 
+      AGAIN = "once" # in the address, when the page has loaded itself once more
+
       Malformed = Class.new(StandardError)
 
       attr_reader :env
@@ -64,6 +66,10 @@ module Belay
 
       # Somebody followed a link from another site, for example from a message. The browser keeps the strict cookie back.
       def from_elsewhere? = get? && env["HTTP_SEC_FETCH_SITE"] == "cross-site"
+
+      # The cookie may only have stayed at home, and nobody has tried without the other site.
+      def worth_again? = from_elsewhere? && session.nil? && !again?
+      def again? = !query(AGAIN).nil?
 
       # A path inside Belay, or the first page. It never leads to another site.
       def own_path(text) = text.to_s.match?(OWN_PATH) ? text : "/"

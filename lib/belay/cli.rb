@@ -36,7 +36,14 @@ module Belay
       The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
     TEXT
 
-    def self.start(words, **) = exit(new(**).call(words))
+    # Many texts come from outside, and some patterns are the owner's. None of them may keep a thread busy for longer. Where such a
+    # text is read, a Regexp::TimeoutError becomes a Fail.
+    PATIENCE = 2 # seconds for one pattern and one text
+
+    def self.start(words, **)
+      Regexp.timeout = PATIENCE
+      exit(new(**).call(words))
+    end
 
     def initialize(out: $stdout, err: $stderr, input: $stdin, env: ENV)
       @out, @err, @in, @env = out, err, input, env
@@ -67,6 +74,9 @@ module Belay
       end
     rescue Fail => e
       @err.puts(e.message)
+      1
+    rescue Regexp::TimeoutError
+      @err.puts("A text took too long to read, so Belay stopped. Try again when the server has less to do.")
       1
     rescue LoadError
       raise unless %w[web demo].include?(command)
@@ -171,6 +181,7 @@ module Belay
     # Looks at everything that belay.yml names, and changes nothing.
     def config
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
+      system.registries # a mistake there is one for all services, so it is told once
       bad = settings.services.values.reject { proven?(system, it) }
       system.plugin_host({}).advice.each { say("note     #{it}") }
       bad.empty? ? say("\n#{settings.services.size} services, and Belay can look after all of them.") : 1

@@ -63,7 +63,7 @@ A plugin that warns knows which versions have a security hole, and when a line o
 
 - **On the first page**, the sentence below the headline counts the services with known holes, and each line says what the update closes.
 - **On the page of a service**, "Known about 2.9.1" lists each warning with its risk, whether the next version closes it, and a link to read more.
-- **In a [message](messages.md)**, once for each new hole, and before a last day.
+- **In a [message](messages.md)**, once for each new hole (one message for all of them when there are more than five at once), and before a last day.
 
 A warning that Belay cannot match to your version for certain stands apart, under "where Belay cannot tell". Look at it yourself.
 

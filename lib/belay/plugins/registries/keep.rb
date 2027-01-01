@@ -11,10 +11,8 @@ module Belay
       class Keep
         LOCK = "registries.lock"
 
-        # list: a List · key: the one that signed it · travelled: it is the copy that came with Belay
-        Kept = Data.define(:list, :key, :travelled) do
-          def initialize(travelled: false, **) = super
-        end
+        # list: a List · key: the one that signed it
+        Kept = Data.define(:list, :key)
 
         # Lists can name private plugins, so only the owner of the state reads them.
         def initialize(folder)
@@ -28,16 +26,15 @@ module Belay
         def list(name, keys, travelling: nil)
           kept = read(path("#{name}.json"), keys)
           copy = travelling && read(travelling, keys)
-          return kept if copy.nil? || (kept && kept.list.serial > copy.list.serial)
-          copy.with(travelled: true)
+          (copy.nil? || (kept && kept.list.serial > copy.list.serial)) ? kept : copy
         end
 
         def facts(name) = lock.fetch(name, {})
 
-        # Takes a list that was just fetched, if it is signed and not older than what was seen. Raises Refuse.
+        # Takes a list that was just fetched, if it is signed and not older than what was seen. Raises Refuse. One that is out of
+        # date already is kept all the same, because it can hold a new stop, and then it raises Fail.
         def take(name, text, keys, now:, travelling: nil)
-          opened = Envelope.open(text, keys)
-          list = List.parse(opened.list)
+          list, key = believed(text, keys).to_h.values_at(:list, :key)
           @place.alone do
             before = facts(name)
             floor = [(before["serial"] if keys.include?(before["key"])), list(name, keys, travelling:)&.list&.serial].compact.max
@@ -45,8 +42,9 @@ module Belay
               raise Refuse, "its list is an old one: number #{list.serial}, and Belay has seen #{floor}. Either its keeper lost something, or somebody shows you the past"
             end
             write("#{name}.json", text)
-            note(name, "serial" => list.serial, "key" => opened.key, "fetched_at" => now.iso8601, "tried_at" => now.iso8601, "error" => nil)
+            note(name, "serial" => list.serial, "key" => key, "fetched_at" => now.iso8601, "tried_at" => now.iso8601, "error" => nil)
           end
+          raise Fail, "its list is out of date since #{list.expires.strftime("%Y-%m-%d")}, and its keeper has to sign a new one" if list.expired?(now)
           list
         end
 
@@ -58,16 +56,24 @@ module Belay
 
         private
 
+        def believed(text, keys)
+          opened = Envelope.open(text, keys)
+          list = List.parse(opened.list)
+          raise Refuse, "its list calls itself #{list.name}, and that name is taken. Its keeper has to choose another one" unless Public.name_free?(list.name, [opened.key])
+          Kept.new(list:, key: opened.key)
+        end
+
         def read(path, keys)
           stat = File.stat(path)
           stamp = [stat.ino, stat.size, stat.mtime, keys]
           @mutex.synchronize do
             return @known[path].last if @known[path]&.first == stamp
-            opened = Envelope.open(File.binread(path, Envelope::SIZE + 1), keys)
-            @known[path] = [stamp, Kept.new(list: List.parse(opened.list), key: opened.key)]
+            @known[path] = [stamp, believed(File.binread(path, Envelope::SIZE + 1), keys)]
             @known[path].last
           rescue Refuse # other keys count now, or another Belay wrote it
             @known[path] = [stamp, nil]
+            nil
+          rescue Fail # the server was too busy to read it, so the next one tries again
             nil
           end
         rescue Errno::ENOENT

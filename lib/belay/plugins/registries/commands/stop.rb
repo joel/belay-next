@@ -8,7 +8,7 @@ module Belay
         class Stop < Plugins::Commands::Command
           USAGE = "Usage: belay registry stop FOLDER NAME [VERSION…] --level withdrawn|harmful --why TEXT [--link ADDRESS]\nWithout a version, all of them are stopped, also those that come later"
           WORDS = (2..100)
-          LEVELS = %w[withdrawn harmful].freeze
+          LEVELS = ListReader::LEVELS
 
           private
 

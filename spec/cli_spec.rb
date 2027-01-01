@@ -14,11 +14,13 @@ RSpec.describe Belay::CLI do
   let(:answers) { {} }
   let(:asked) { [] }
 
+  let(:written) { {} } # more for belay.yml
+
   def belay(*words)
-    File.write("#{@folder}/belay.yml", YAML.dump(
+    File.write("#{@folder}/belay.yml", YAML.dump(written.merge(
       "state" => "#{@folder}/state", "backups" => "#{@folder}/backups", "socket" => "#{@folder}/s",
       "services" => {"news" => {"mode" => "watch", "image" => "example/news", "running" => {"container" => "news"}, "versions" => {"npm" => {"package" => "news"}}}}
-    ))
+    )))
     described_class.new(out:, err:, input: typed, env: {"BELAY_CONFIG" => "#{@folder}/belay.yml", "PATH" => ENV["PATH"]}).call(words)
   end
 
@@ -64,6 +66,17 @@ RSpec.describe Belay::CLI do
   it "checks belay.yml before the engine ever ran, and names a plugin that is missing" do
     expect(belay("config")).to eq 1
     expect(out.string).to match(/refused +news: the plugin npm is not installed. Add it with: belay plugin add npm/)
+    expect(File.exist?("#{@folder}/state")).to be false
+  end
+
+  it "refuses a registry with a key of the public one once and with the reason, and so does the engine before it does anything" do
+    written["registries"] = {"mirror" => {"url" => "/srv/mirror", "key" => Belay::Plugins::Registries::Public::KEYS.last}}
+    %w[config engine].each do |command|
+      err.truncate(err.rewind)
+      expect(belay(command)).to eq 1
+      expect(err.string).to match(/\Athe registry mirror in belay\.yml has a key of the public one/i)
+    end
+    expect(out.string).to eq ""
     expect(File.exist?("#{@folder}/state")).to be false
   end
 

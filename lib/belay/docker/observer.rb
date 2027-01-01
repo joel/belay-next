@@ -52,6 +52,8 @@ module Belay
         line = @daemon.logs(id, since: @read_until[id] || [@since, started].max).lines.find { it.match?(pattern) }
         raise Final, "#{name} logged: #{Redaction.hide(line).strip[0, 200]}" if line
         @read_until[id] = now - 1 # a line can arrive late
+      rescue Regexp::TimeoutError
+        raise Fail, "the pattern of check.log_fail takes too long for the log of #{name}. Write a simpler one"
       end
 
       # Hidden before it is cut. Afterwards, nobody could tell that the rest of a line is a password.

@@ -44,6 +44,20 @@ RSpec.describe Belay::Plugins::Registries do
       expect(other["home"].list.serial).to eq 1
     end
 
+    it "is kept when it is out of date already, because it can hold a stop, and is asked for again like one that did not come" do
+      home.publish(gotify)
+      fetch
+      home.forge { it.merge!("expires" => (clock.now - 86_400).iso8601, "stopped" => [{"name" => "gotify", "versions" => "all", "level" => "harmful", "why" => "bad"}]) }
+      clock.sleep(3600)
+      expect(fetch).to match("home" => /its list is out of date since \d{4}-\d\d-\d\d, and its keeper has to sign a new one/)
+      expect(known["home"]).to have_attributes(error: /out of date since/, fetched_at: clock.now)
+      expect(known["home"].list.stop("gotify", "1.0.0")).to be_harmful
+      home.forge { it["expires"] = nil }
+      clock.sleep(3601)
+      expect(known.refresh(older_than: 86_400, patience: 3600)).to be_empty
+      expect(known["home"]).to have_attributes(error: nil, fetched_at: clock.now)
+    end
+
     it "is checked again whenever it is read, so nobody can change it on the disk" do
       home.publish(gotify)
       fetch
@@ -79,6 +93,28 @@ RSpec.describe Belay::Plugins::Registries do
       end
       pids.each { Process.wait(it) }
       expect(JSON.parse(File.read(state("registries.lock"))).keys).to match_array keepers.map(&:name)
+    end
+  end
+
+  describe "what a list calls itself" do
+    def named(name, key: home.private_key) = home.forge(key:) { it["name"] = name }
+
+    before { home.publish(gotify) }
+
+    it "is neither the name of the public registry nor the word for none" do
+      fetch
+      %w[belay Belay direct].each do |name|
+        named(name)
+        expect(fetch["home"]).to match(/its list calls itself #{name}, and that name is taken/)
+        expect(known["home"].list.name).to eq "home"
+      end
+    end
+
+    it "can be belay when the key of the public registry has signed it" do
+      stub_const("Belay::Plugins::Registries::Public::KEYS", [home.public_key])
+      named("belay")
+      expect(fetch).to be_empty
+      expect(known["home"].list.name).to eq "belay"
     end
   end
 
@@ -168,14 +204,27 @@ RSpec.describe Belay::Plugins::Registries do
       FileUtils.rm_rf(home.published)
     end
 
-    it "is enough for a server without internet, and is never out of date" do
+    def expires_in(seconds)
       home.build
-      home.forge { it["expires"] = (clock.now - 60).iso8601 }
+      home.forge { it["expires"] = (clock.now + seconds).iso8601 }
       FileUtils.cp(File.join(home.published, "index.json"), @copy)
       FileUtils.rm_rf(home.published)
+    end
+
+    it "is out of date like every list when nothing newer could be fetched, so the page adds nothing from it" do
+      expires_in(60)
+      known = with_copy
+      market = Belay::Plugins::Market.new(shelf:, registries: known, given: {}, clock:)
+      expect(market.possible(market.offer("belay", "gotify")).can).to eq "add"
+      clock.sleep(61)
+      expect(fetch(known).keys).to eq ["belay"]
+      expect(market.possible(market.offer("belay", "gotify"))).to have_attributes(can: nil, why: /out of date/, command: "belay plugin add belay/gotify")
+    end
+
+    it "is enough for the command on a server without internet, also when it is out of date" do
+      expires_in(-60)
       known = with_copy
       expect(known["belay"]).not_to be_private
-      expect(known["belay"].stale?(clock.now)).to be false
       deliver(known.find("gotify"))
       expect(shelf.find("gotify")).to have_attributes(registry: "belay", untouched?: true)
     end
@@ -190,6 +239,11 @@ RSpec.describe Belay::Plugins::Registries do
       FileUtils.cp(File.join(@copy, "index.json"), home.published)
       expect(fetch(known)["belay"]).to match(/is an old one/)
       expect(known.find("gotify").release.version).to eq "1.1.0"
+    end
+
+    it "shares its key with no other registry, unless the public one is switched off" do
+      expect { with_copy(mirror: public) }.to raise_error Belay::Refuse, /the registry mirror in belay\.yml has a key of the public one.*belay: off/
+      expect(with_copy(mirror: public, belay: nil).names).to eq ["mirror"]
     end
 
     it "is not there when the owner switched the public registry off" do

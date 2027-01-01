@@ -21,7 +21,10 @@ module Belay
         @clock, @keep = clock, Keep.new(folder)
         known = {}
         known[Public::NAME] = public if public.keys.any? { Key.public(it) }
-        @all = known.merge(trusted).compact.to_h do |name, address|
+        known = known.merge(trusted).compact
+        twin = known.find { |name, address| name != Public::NAME && known[Public::NAME]&.keys&.intersect?(address.keys) }
+        raise Refuse, "the registry #{twin.first} in belay.yml has a key of the public one, so whoever serves it could serve its list as the public one. Take it away, or write belay: off" if twin
+        @all = known.to_h do |name, address|
           carrier = Carriers.for(name, address, keep: @keep, reveal:, wire:, command:)
           [name, Registry.new(name, address, keep: @keep, carrier:, travelling: (copy if name == Public::NAME))]
         end
@@ -34,9 +37,10 @@ module Belay
       def names = @all.keys
 
       # Fetches the lists that are older than this many seconds, all at the same time, so that a slow one costs only its own time.
-      # patience: seconds until one that did not work is tried again. Returns {name => the reason why it did not work}.
+      # patience: seconds until one that did not work, or that was out of date, is tried again. Returns {name => the reason why it
+      # did not work}.
       def refresh(older_than:, patience: MINUTE)
-        due = all.reject { |one| fresh?(one.tried_at, [older_than, patience].min) || (one.list && fresh?(one.fetched_at, older_than)) }
+        due = all.reject { |one| fresh?(one.tried_at, [older_than, patience].min) || (!one.stale?(@clock.now) && fresh?(one.fetched_at, older_than)) }
         due.map { |one| Thread.new { [one.name, attempt(one)] } }.to_h(&:value).compact
       end
 

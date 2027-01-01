@@ -9,11 +9,12 @@ module Belay
         ABOUT_ITSELF = /\A[a-z]+\.[a-z_]+: / # the name of an event, which is a word for authors
 
         # failed: why the last try did not work · wrong: what is wrong with the password · password: whether it is asked for
-        # done: "added" right after that
-        def initialize(frame:, plugin:, registry: nil, failed: nil, wrong: nil, password: true, done: nil)
+        # done: "added" right after that · as: the name that the visitor came with, when the registry only calls itself so
+        def initialize(frame:, plugin:, registry: nil, failed: nil, wrong: nil, password: true, done: nil, as: nil)
           super(frame:)
           @plugin, @registry, @failed, @wrong, @password = plugin, registry, failed, wrong, password
           @done = done == "added" && plugin[:installed]
+          @as = as if registry && as && as == registry[:listed_as] && as != registry[:name]
         end
 
         private
@@ -38,6 +39,7 @@ module Belay
               plain "You have #{here}. " if here && here != @plugin[:version]
               only_you if @registry&.fetch(:private)
             end
+            p(class: "small quiet", id: "came-as") { "The link that led here named the registry #{@as}. That is how this one calls itself; your belay.yml calls it #{@registry[:name]}." } if @as
           end
           reach if known?
           div(class: "columns") do

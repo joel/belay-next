@@ -62,6 +62,19 @@ RSpec.describe Belay::Operations::Warnings do
     expect(texts.size).to eq 3
   end
 
+  it "tells five new ones one by one, and sums up more of them, so that no plugin can fill the owner's phone" do
+    settle
+    list["wiki"] = (1..5).map { hole("B-#{it}") }
+    later(86_400)
+    expect(texts.size).to eq 6
+    %w[C D].each do |day|
+      list["wiki"] = [*(1..300).map { hole("#{day}-#{it}") }]
+      later(86_400)
+    end
+    expect(texts.drop(6)).to eq ["Wiki 1.5.0 has 300 more known security holes. They are on its page."] * 2
+    expect(storage.events.after(0).last.data["warnings"].size).to eq 300
+  end
+
   it "tells of a last day once it is near" do
     list["wiki"] = [warning(id: "end", kind: :end_of_life, title: "Wiki 1 ends", on: clock.now.to_date + 90)]
     settle
