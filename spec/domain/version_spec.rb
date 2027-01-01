@@ -37,6 +37,10 @@ RSpec.describe Belay::Domain::TagPattern do
     expect(described_class.new("{v}", only: '^2\.').releases(tags).keys.map(&:to_s)).to eq %w[2.9.1 2.9.0]
   end
 
+  it "does not take a date or a build number for a version" do
+    expect(described_class.new.releases(%w[20260115 7 1.2.0]).keys.map(&:to_s)).to eq %w[1.2.0]
+  end
+
   it "explains a pattern without a place for the version" do
     expect { described_class.new("alpine") }.to raise_error Belay::Fail, /\{v\} exactly once/
   end

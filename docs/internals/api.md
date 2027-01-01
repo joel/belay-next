@@ -29,7 +29,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
   "next": {
     "release": "3.0.1", "version": "3.0.1", "rebuild": false, "major": true, "url": "https://example.org/3.0.1", "published_at": "2027-01-07T09:00:00+01:00",
     "ready_at": "2027-01-10T09:20:00+01:00", "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "held_because": null,
-    "newest": "3.0.1", "later": ["4.0.2"],
+    "newest": "3.0.1", "later": ["4.0.2"], "approval": "5f0c9a7e21d8",
     "opinion": { "decision": "go", "summary": "…", "changes": ["…"], "steps": ["SMTP_HOST renamed to MAIL_HOST"], "read_at": "…" }
   },
   "last": { "…": "a run" },
@@ -41,6 +41,9 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 `held`, `waiting` (for the owner), `paused`, `planned`. `error` can accompany any of them; a page must never say "up to date" next to an error.
 
 `can`: `adopt`, `drill`, `update`, `skip`, `unskip`, `pause`, `resume`, `go_back`. A page shows exactly these buttons.
+
+`blocked` is one of the reasons in `Domain::Plan`. `approval` is a fingerprint of the proposed steps, or null when there are none to approve. `update` must send back the
+one that the owner saw.
 
 **More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first · `back` `{run, version, from, at, data}` or null ·
 `safety` `{data, check, counts, with, updates, plugins, wait_days, backups, keep, drilled_at}` · `steps` `["in words"]`
@@ -67,12 +70,14 @@ plugins that come with Belay and can be added on the server.
 
 | Action | Arguments | Refused when |
 | --- | --- | --- |
-| `update` | `service`, `release` | the release is not on offer now; not adopted; quiet hours; halted; busy. Pressing it approves the proposed steps |
+| `update` | `service`, `release`, `approval` | the release is not on offer now; `approval` is not the one of the steps proposed now; not adopted; quiet hours; halted; busy |
 | `adopt`, `drill` | `service` | quiet hours; halted; busy |
 | `go_back` | `service`, `run` | that backup is no longer the last one for this data |
 | `skip` | `service`, `release` | not on offer now |
 | `unskip`, `pause`, `resume` | `service` | |
 | `pause_all`, `resume_all`, `check` | | |
 | `works_again` | | nothing is halted, or the check does not agree |
+
+`spec/support/shared/api_shape.rb` checks every answer against this page. It runs against the real engine and against the demo.
 
 Answers: `{"run": 42}` for the first four, otherwise an empty object.

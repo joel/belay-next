@@ -5,11 +5,13 @@ module Belay
     # How versions look in a registry. "{v}-alpine" finds 17.10 in "17.10-alpine" and nothing in "17.10-bookworm".
     class TagPattern
       HOLE = "{v}"
+      # A tag such as 20260115 is a date or a build, and would look like a huge major version. So a dot is needed.
+      NUMBER = /\d+(?:\.\d+){1,3}/
 
       def initialize(text = HOLE, only: nil)
         raise Fail, "tag needs {v} exactly once, for example '{v}-alpine'" unless text.to_s.scan(HOLE).one?
         before, after = text.split(HOLE, 2).map { Regexp.escape(it) }
-        @shape = /\A#{before}v?(#{Version::SHAPE})#{after}\z/
+        @shape = /\A#{before}v?(#{NUMBER})#{after}\z/
         @only = only && Regexp.new(only)
         freeze
       rescue RegexpError => e

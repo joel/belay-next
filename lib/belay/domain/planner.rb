@@ -67,6 +67,7 @@ module Belay
         return :held if held
         return :paused if paused || care.paused
         return :asks if major && (service.majors == :ask || !@reader)
+        return :unread if major && opinion.nil?
         return :review if opinion && !opinion.clears?(service)
         :manual if service.manual?
       end

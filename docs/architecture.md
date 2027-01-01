@@ -42,7 +42,8 @@ So the **project** (`Docker::Project`) owns these, and not the service:
 
 - **The pins.** `docker-compose.override.yml` is the only place where pins are kept. Belay reads it, changes the block of one service, and leaves everything
   else as it is. The database never holds a second opinion.
-- **The rehearsal.** A copy starts from the exact file that will go live. After the switch, the resolved model of the live project must equal the rehearsed one.
+- **The rehearsal.** The new override is first written beside the old one and resolved by Compose itself. The copy is made from that model, and after the switch
+  the live project must resolve to the same model. So Belay never rehearses one thing and installs another.
 - **The history of the data.** Going back is offered only while no later run has touched the same data.
 
 ## The update is one transaction
@@ -75,7 +76,6 @@ What happened is stored as an event **in the same database transaction** as its 
  operation ──▶ [ state + event + one delivery per subscriber ]  one SQLite transaction
                                   │
                        Engine::Dispatcher, its own thread
-                       ├──▶ Housekeeping     prunes old backups after an update
                        ├──▶ ReadAhead        has the notes of a new major version read
                        ├──▶ events.jsonl     a changelog that any script can follow
                        └──▶ plugins          Telegram, ntfy, a webhook, yours
@@ -85,7 +85,8 @@ What happened is stored as an event **in the same database transaction** as its 
 - **Never in the way.** A subscriber cannot veto, delay or fail an update. What must be able to say no is a *check*, not a subscriber.
 - **Patient.** A failed delivery is tried again after 1, 5 and 30 minutes, 2 and 6 hours, then daily for three days. Then the page says so.
 
-The catalogue is `Domain::Event::TYPES`.
+The catalogue is `Domain::Event::TYPES`. Old backups are **not** pruned by a subscriber: that happens at the end of a run, under the project's lock, and never
+touches the backup of an unfinished run or of the current way back.
 
 ## Plugins
 

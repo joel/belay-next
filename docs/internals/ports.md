@@ -10,7 +10,7 @@ storage.transaction { ... }                       # re-entrant; an event publish
 storage.cares.fetch(service_id)                   # => Domain::Care, empty when never seen
 storage.cares.change(service_id) { |care| care.with(paused: true) }
 storage.releases.of(service_id)                   # => [Domain::Release]
-storage.releases.keep(service_id, releases)       # forgets the others; keeps first_seen_at unless the digest is another one
+storage.releases.keep(service_id, releases)       # forgets the others; Release#remembered decides about first_seen_at
 storage.opinions.of(service_id)                   # => {release id => Domain::Opinion}
 storage.opinions.save(service_id, release_id, opinion)
 storage.runs.queue(service_id:, kind:, asked_by:, from: nil, release: nil)   # => Domain::Run; Fail when one is waiting or running
@@ -20,6 +20,7 @@ storage.facts[key] / storage.facts[key] = value   # small things: paused, halted
 storage.events.publish(event, subscribers:)       # => the event with seq and id
 storage.events.after(seq, limit: 100)
 storage.deliveries.due(now) / .delivered(delivery) / .failed(delivery, error, retry_at:)
+storage.opinions.tried(service_id, release_id)    # => Time of the last attempt to have it read, or nil
 storage.pulse                                     # => Integer that grows with every stored change
 storage.wait_for_change(after:, seconds:)         # => the new pulse, or the old one when nothing happened
 ```

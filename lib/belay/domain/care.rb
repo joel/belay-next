@@ -6,11 +6,11 @@ module Belay
     #
     # Skips and holds name releases by their id. They hide that release and the older ones of the same line, and nothing
     # else: skipping 2.0 never hides a security fix for the 1.x that runs.
-    Care = Data.define(:service_id, :version, :digest, :since, :checked_at, :error, :failing_since,
+    Care = Data.define(:service_id, :version, :digests, :since, :checked_at, :error, :failing_since,
       :adopted_at, :setup, :paused, :skips, :holds) do
-      def initialize(service_id:, version: nil, digest: nil, since: nil, checked_at: nil, error: nil, failing_since: nil,
+      def initialize(service_id:, version: nil, digests: {}, since: nil, checked_at: nil, error: nil, failing_since: nil,
         adopted_at: nil, setup: nil, paused: false, skips: {}, holds: {})
-        super(service_id:, version: version && Version[version], digest:, since:, checked_at:, error:, failing_since:,
+        super(service_id:, version: version && Version[version], digests: digests.freeze, since:, checked_at:, error:, failing_since:,
               adopted_at:, setup:, paused:, skips: skips.freeze, holds: holds.freeze)
       end
 

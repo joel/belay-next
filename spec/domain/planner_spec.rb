@@ -81,6 +81,12 @@ RSpec.describe Belay::Domain::Planner do
       expect(plan(major, service: service(majors: :ask)).blocked).to eq :asks
     end
 
+    it "never goes in unread, whatever kept the reader from reading it" do
+      expect(plan(major).blocked).to eq :unread
+      expect(due(major)).to be_nil
+      expect(due(major, opinions: {"2.0.0" => opinion}).id).to eq "2.0.0"
+    end
+
     it "waits when the reader advises against it" do
       expect(plan(major, opinions: {"2.0.0" => opinion(:hold)}).blocked).to eq :review
     end
@@ -94,15 +100,15 @@ RSpec.describe Belay::Domain::Planner do
   end
 
   describe "a rebuild of the running version" do
-    let(:rebuild) { release("1.0.0", rebuild: true, digest: "sha256:#{"0" * 52}abcdefabcdef") }
+    let(:rebuild) { release("1.0.0", rebuild: true, digests: {"app" => "sha256:another"}) }
 
     it "goes in like any other release, also while a major version waits" do
       plan = plan([rebuild, release("2.0.0")], service: service(majors: :ask))
-      expect(plan).to have_attributes(id: "1.0.0@abcdefabcdef", major: false, blocked: nil)
+      expect(plan).to have_attributes(id: rebuild.id, major: false, blocked: nil)
     end
 
     it "can be skipped without skipping the version" do
-      expect(plan([rebuild], care: care(skips: {"1.0.0@abcdefabcdef" => "you went back from it"}))).to be_nil
+      expect(plan([rebuild], care: care(skips: {rebuild.id => "you went back from it"}))).to be_nil
     end
   end
 end
