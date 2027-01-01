@@ -73,5 +73,5 @@ end
 
 ## What it does not show
 
-Messages to the owner, edits of the compose file other than an image, pruning, private registries, a full disk, and a copy that tries to reach the internet. The fire drill is seen only through its result. SIGKILL and a killed daemon stand for a
+Messages to the owner, edits of the compose file other than an image, deleting old backups (old images are shown), private registries, a full disk, and a copy that tries to reach the internet. The fire drill is seen only through its result. SIGKILL and a killed daemon stand for a
 power cut; whether every file had reached the disk cannot be seen that way.

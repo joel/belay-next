@@ -14,7 +14,13 @@ jobs:
         with: { persist-credentials: false }
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with: { bundler-cache: true }
+      # The first generation, so that moving from it and back is tested too. It needs Python with PyYAML.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: joel/belay, ref: 6a96348cfb363843c5ff5136351efa996294a7c5, path: tmp/classic, persist-credentials: false }
+      - run: python3 -m venv tmp/classic/.venv && tmp/classic/.venv/bin/pip install --quiet "PyYAML==6.0.5"
+      - run: docker build -t belay:ci .
       - run: bundle exec rake spec:docker
+        env: { BELAY_PLUGIN_IMAGE: "belay:ci", BELAY_CLASSIC: "${{ github.workspace }}/tmp/classic" }
 
   delivery:
     strategy:
