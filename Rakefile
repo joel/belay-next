@@ -46,10 +46,6 @@ desc "Make the website of an invented registry in site/showroom, to look at it. 
 task :showroom do
   require_relative "lib/belay"
   require_relative "spec/support/showroom"
-  Showroom.speak_of_warnings do |place, name, value|
-    place.send(:remove_const, name)
-    place.const_set(name, value)
-  end
   to = ENV.fetch("TO", File.join(__dir__, "site/showroom"))
   said = Belay::Plugins::Registries::Site::Build.new(Showroom.list, to:).call
   puts said, "The website is in #{to}"

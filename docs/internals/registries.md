@@ -148,12 +148,13 @@ another site and brings no cookie, the page answers once with a small page that 
 | --- | --- |
 | `id` | needed; the same warning keeps its id |
 | `kind` | `security`, `end_of_life` |
+| `title` | needed: one sentence |
 | `severity` | for `security`: `low`, `medium`, `high`, `critical`; may be missing |
-| `affected` | needed: ranges; one that fits is enough. In a range, comparisons with `<`, `<=`, `>`, `>=`, `=` and a comma for "and". A range that Belay cannot read makes the answer "cannot tell", never "not affected" |
-| `fixed`, `package`, `published`, `url` | optional |
+| `affected` | needed: ranges; one that fits is enough. In a range, comparisons with `<`, `<=`, `>`, `>=`, `=` and a comma for "and". Also read: `A - B`, and `*` or `all versions` for everything. Empty text, a comma that means "or" (`<= 2.11, <= 3.6`), and everything else make the answer "cannot tell", never "not affected" |
+| `fixed`, `package`, `published`, `url` | optional. `package` is only shown: a plugin leaves out what is not about the server, because Belay cannot know |
 | `on` | needed for `end_of_life`: the last day |
 
-At most 300 in an answer. Belay keeps the newest answer for each service and plugin, and asks once a day. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
+At most 300 in an answer. Belay keeps the newest answer for each service and plugin, and asks once a day. A failed question never makes a plugin rest, because that could stop its `versions`, and so updates. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
 service, or `warnings: { NAME: off }`.
 
 `check` gets one more field in 0.10, `"moment"`: `before` anything is stopped, or `after` a version was started, on the copy as on the real service.

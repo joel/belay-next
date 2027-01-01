@@ -9,7 +9,7 @@ module Belay
           # behind it.
           class Plugin < Layout
             # The contract came with a version of Belay. People know that number and not the one of the contract.
-            BELAY = {"0.9" => "Belay 1.0 or newer"}.freeze
+            BELAY = {"0.9" => "Belay 1.0 or newer", "0.10" => "Belay 1.1 or newer"}.freeze
             DOES = {
               "versions" => "Finds out which versions are out", "running" => "Tells which version of a service runs", "check" => "Checks that a service really works",
               "event" => "Passes on what Belay did", "warnings" => "Warns of known holes, and of versions that nobody repairs any more"

@@ -94,7 +94,7 @@ The thin slice: one plugin, a signed folder, added by command and by page, then 
 
 ### BELAY-0015 — Warnings and the contract 0.10
 
-- Status: ready
+- Status: in-progress
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -103,7 +103,7 @@ The thin slice: one plugin, a signed folder, added by command and by page, then 
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: merged on 2027-01-01; 999 fast examples; `spec/engine/warnings_spec.rb` shows that a warning never hurries
 
 #### Objective
 

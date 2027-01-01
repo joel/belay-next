@@ -8,8 +8,6 @@ RSpec.describe Belay::Plugins::Registries::Site do
   let(:to) { Dir.mktmpdir }
   let(:list) { Showroom.list }
 
-  before { Showroom.speak_of_warnings { |place, name, value| stub_const("#{place}::#{name}", value) } }
-
   after { FileUtils.rm_rf(to) }
 
   def build(list = self.list, to: self.to) = described_class::Build.new(list, to:).call
@@ -128,7 +126,7 @@ RSpec.describe Belay::Plugins::Registries::Site do
       said = words(page("plugins/prometheus.html"))
       expect(said).to match(/0\.2\.0 .* It may do more than 0\.1\.1 Its secrets: login .* 0\.1\.1 .* It may do exactly what 0\.1\.0 could/m)
       expect(said).not_to include("Its secrets: none")
-      expect(words(page("plugins/grafana.html"))).to match(/It no longer has It hears of: update.started/)
+      expect(words(page("plugins/grafana.html"))).to match(/It no longer has It hears of, and may pass on: update.started/)
     end
 
     it "calls an address of the owner so in our words, whatever its author says about it" do

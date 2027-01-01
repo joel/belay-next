@@ -28,14 +28,4 @@ module Showroom
   end
 
   def read(name) = Psych.safe_load_file(File.join(FOLDER, "#{name}.yml"))
-
-  # The contract 0.10 brings the question "warnings" (ADR-0017). Until this Belay speaks it, the showroom gets its words from
-  # here. This does nothing any more once Contract knows the question; then it can go.
-  def speak_of_warnings
-    return if Belay::Plugins::Contract::QUESTIONS.include?("warnings")
-    yield Belay::ReleaseInfo, :CONTRACT, "0.10"
-    yield Belay::Plugins::Contract, :QUESTIONS, [*Belay::Plugins::Contract::QUESTIONS, "warnings"].freeze
-    yield Belay::Plugins::Permissions, :ANSWERS, {**Belay::Plugins::Permissions::ANSWERS, "warnings" => "which warnings there are about the versions of a service. It cannot start or stop an update"}.freeze
-    yield Belay::Plugins::LinesToCopy, :PLACES, {**Belay::Plugins::LinesToCopy::PLACES, "warnings" => "warnings: { %s: %s }"}.freeze
-  end
 end
