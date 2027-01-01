@@ -13,12 +13,18 @@ module Belay
       abort "this version is broken" if File.exist?("/etc/belay/break-#{ReleaseInfo::VERSION}")
       stop = false
       trap("TERM") { stop = true }
-      door = UNIXServer.new("/var/lib/belay/run/engine.sock").tap { File.chown(nil, Integer(ENV.fetch("BELAY_SOCKET_GID")), it.path) }
+      door = UNIXServer.new("/var/lib/belay/run/engine.sock").tap { share(it.path) }
       note "started as #{Process.uid}"
       sleep 0.1 until stop
       sleep 3
       note "finished, with #{File.realpath(Object.const_source_location("Belay::Domain::Version").first)[/releases\/[^\/]+/]}"
       File.unlink(door.path)
+    end
+
+    # Like the real engine: for its own user, and the group of the web page.
+    def self.share(path)
+      File.chown(nil, Integer(ENV.fetch("BELAY_SOCKET_GID")), path)
+      File.chmod(0o660, path)
     end
 
     def self.note(text) = File.write(DIARY, "#{ReleaseInfo::VERSION} #{text}\n", mode: "a")

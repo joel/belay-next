@@ -39,6 +39,7 @@ main() {
   done
   check_server
   trap leave EXIT
+  trap 'exit 130' HUP INT TERM # so that leave also runs when somebody loses patience or the connection
   if [ -n "$back" ]; then
     go_back
   else
@@ -59,6 +60,9 @@ check_server() {
   getent group docker >/dev/null || fail "There is no group named docker, and the engine needs it to use Docker."
   if [ -n "$(docker ps -q --filter 'name=^belay-engine$' 2>/dev/null)" ]; then
     fail "An engine of Belay runs in a container here already, and two would work against each other. Stop that one first: docker stop belay-engine"
+  fi
+  if [ -e $unit ] && ! grep -q "^ExecStart=$home/current/" $unit && [ ! -e $home/pyvenv.cfg ]; then
+    fail "$unit is not from this script, so it was left alone. Move it away first."
   fi
   if [ -e $home/pyvenv.cfg ]; then
     fail "The first generation of Belay lives in $home. Nothing was changed. To make room and keep it for later:
@@ -83,7 +87,8 @@ install_version() {
     say "Belay $version is installed and running. Nothing to do."
     return
   fi
-  # A version that did not stay up is no way back. The one before it still is.
+  # A version that did not stay up is no way back. The one before it still is. But the owner may have repaired it since.
+  if systemctl is-active -q belay; then rm -f $home/current/did-not-stay-up; fi
   if [ -n "$old" ] && [ "$old" != "$version" ] && [ ! -e $home/current/did-not-stay-up ]; then keep=$old; fi
   switch "$version" "${keep:-}"
   say "Belay $version is installed."

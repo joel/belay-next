@@ -34,7 +34,14 @@ sudo sh install.sh --back      # return to the one before, also as: sudo sh /opt
 - Without `/etc/belay/belay.yml` the engine is installed and not started.
 - The checksum proves that the download is complete. Where it comes from is proved by the attestation:
   `gh attestation verify belay-1.0.0-linux-x86_64.tar.gz --repo joel/belay-next`.
-- It refuses to touch the first generation, which used the same folder and the same name for its service.
+- It refuses to touch the first generation, which used the same folder and the same name for its service, and to run beside an engine in a container.
+
+What it expects from the engine:
+
+- It gives its socket to the group in `BELAY_SOCKET_GID`, with the mode 0660. That is the only way in for the web page.
+- It writes nothing in `/etc/belay`, which is read-only for it here and in `compose.yaml`. Everything that Belay keeps, such as `plugins.lock`, belongs in
+  `/var/lib/belay`.
+- On SIGTERM it finishes the running update and ends. After 15 minutes it is cut off, and repairs the rest at the next start.
 
 ## Your own changes
 

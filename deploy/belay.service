@@ -14,11 +14,14 @@ Environment=BELAY_CONFIG=/etc/belay/belay.yml
 # The user must be able to write in your compose folders, because the versions are pinned there.
 User=belay
 # The group docker is as good as root, so only this process gets it, not the user.
-# 10001 is the group of the web page's container. It lets the engine hand over the socket, and nothing else.
+# 10001 is the group of the web page's container. It lets the engine share the socket with the page.
 SupplementaryGroups=docker 10001
 Environment=BELAY_SOCKET_GID=10001
-StateDirectory=belay belay/run
+StateDirectory=belay
 StateDirectoryMode=0750
+# The page's container sees only the folder with the socket, and needs the group to enter it. As root ("+"), because Docker
+# made the folder as root when the page was started first.
+ExecStartPre=+/usr/bin/install -d -m 0750 -o ${USER} -g 10001 /var/lib/belay/run
 
 Restart=always
 RestartSec=10
