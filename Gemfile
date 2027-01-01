@@ -11,7 +11,7 @@ gem "zeitwerk", "~> 2.7"
 # The web process. It has no Docker and no secrets of the services; the engine never loads these.
 group :web do
   gem "hanami-router", "~> 3.0"
-  gem "phlex", "~> 2.4"
+  gem "phlex", "~> 3.1"
   gem "puma", "~> 8.0"
   gem "rack", "~> 3.2"
 end
@@ -27,5 +27,5 @@ end
 group :site do
   gem "kramdown", "~> 2.5"
   gem "kramdown-parser-gfm", "~> 1.1"
-  gem "rouge", "~> 4.6"
+  gem "rouge", "~> 5.1"
 end
