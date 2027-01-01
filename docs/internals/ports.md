@@ -62,7 +62,7 @@ stack.verify(pins)                                # live only, before a stop: wh
 stack.stop / stack.up / stack.run_once(compose_service, words)
 stack.save_data(folder) => saved / stack.restore_data(folder, saved)
 stack.look(since:) => Sight / stack.counts        # one look; raises Fail (not yet) or Final (never)
-stack.fetch(path_or_url)                          # for plugin checks: an answer of this service, from live or copy
+stack.fetch(path)                                 # the door for plugin checks: {status:, headers:, body:} of this service, from live or copy
 stack.logs / stack.size / stack.setup             # setup: a fingerprint of what the fire drill proved
 ```
 
@@ -88,10 +88,19 @@ reader.read(case_file)                            # => Domain::Opinion, or nil w
 ```ruby
 plugins.versions(name, service, settings)         # => {version text => Domain::Note}
 plugins.running(name, service, settings)          # => version text
-plugins.check(name, service, settings, door:)     # => Domain::Verdict; door.call(path_or_url) fetches from the stack that is being checked
-plugins.subscribers                               # => [#name, #wants?(event), #call(event)]
-plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, resting:, last_error:)]
+plugins.check(name, service, settings, door:)     # => Domain::Verdict; door.call(path) fetches from the stack that is being checked
+plugins.subscribers                               # => [#name, #wants?(event), #call(event)]; call raises Refuse only when the plugin says it is hopeless
+plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, hosts:, resting:, last_error:, last_used_at:)]; resting is a Time or nil
+plugins.available                                 # => [Plugins::Manifest], those that come with Belay and are not installed
+plugins.problems(name, settings)                  # => [sentences]; what is wrong with the settings for a plugin, without asking it
+plugins.sweep                                     # at the start of the engine: removes containers that a crash left behind
 ```
+
+`door.call("/api/stats")` returns `{status: 200, headers: {}, body: "…"}`, whatever the status, and raises `Fail` when nobody answered. It gets a path that starts with exactly one `/`, never an
+address, and has to end by itself after some seconds.
+
+A plugin that fails five times in a row rests for an hour, then longer; until then it is not started, and `Fail` says so. A **check never rests**: the service may still be starting, and a check that
+was not asked would look like one that said no.
 
 ## clock
 
