@@ -36,6 +36,8 @@ module Belay
       The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
     TEXT
 
+    STATE = "/var/lib/belay" # unless belay.yml names another folder
+
     # Many texts come from outside, and some patterns are the owner's. None of them may keep a thread busy for longer. Where such a
     # text is read, a Regexp::TimeoutError becomes a Fail.
     PATIENCE = 2 # seconds for one pattern and one text
@@ -132,13 +134,19 @@ module Belay
     def plugin(words)
       known = File.exist?(settings_file) ? settings : nil
       users = ->(name) { known.to_h[:services].to_h.values.select { it.plugins.include?(name) }.map(&:id) }
-      Plugins::CommandLine.new(state: known&.state || "/var/lib/belay", registries: registries(known), given: known&.plugins || {}, reveal: SecretFile.method(:read),
+      Plugins::CommandLine.new(state: known&.state || STATE, registries: registries(known), given: known&.plugins || {}, reveal: SecretFile.method(:read),
         users:, out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
     end
 
     def registries(known)
-      Plugins::Registries.new(File.join(known&.state || "/var/lib/belay", "registries"), trusted: known&.registries || {}, reveal: SecretFile.method(:read),
+      Plugins::Registries.new(File.join(known&.state || keeper_of_lists, "registries"), trusted: known&.registries || {}, reveal: SecretFile.method(:read),
         command: Command.new(env: @env))
+    end
+
+    # The computer of an author has the command and no Belay. There the lists are kept with the person who asks.
+    def keeper_of_lists
+      home = @env["HOME"]
+      (home.nil? || Process.euid.zero? || File.exist?(STATE)) ? STATE : File.join(@env["XDG_CACHE_HOME"] || File.join(home, ".cache"), "belay")
     end
 
     def registry(words)

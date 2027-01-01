@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "sqlite3"
 require "stringio"
 require "tmpdir"
 require "yaml"
@@ -78,6 +79,20 @@ RSpec.describe Belay::CLI do
     end
     expect(out.string).to eq ""
     expect(File.exist?("#{@folder}/state")).to be false
+  end
+
+  it "keeps the lists of registries with the person, where there is no Belay and no belay.yml" do
+    there = false
+    allow(File).to receive(:exist?).and_call_original
+    allow(File).to receive(:exist?).with("/var/lib/belay") { there }
+    allow(Process).to receive(:euid).and_return(501)
+    allow(Belay::Plugins::Registries).to receive(:new).and_call_original
+    help = -> { described_class.new(out:, err:, env: {"BELAY_CONFIG" => "#{@folder}/nothing.yml", "HOME" => @folder}).call(["plugin"]) }
+    help.call
+    expect(Belay::Plugins::Registries).to have_received(:new).with("#{@folder}/.cache/belay/registries", any_args)
+    there = true
+    help.call
+    expect(Belay::Plugins::Registries).to have_received(:new).with("/var/lib/belay/registries", any_args)
   end
 
   it "lists what it took over from Belay 0.1, one service on each line" do
