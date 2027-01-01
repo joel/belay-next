@@ -17,7 +17,7 @@ module Belay
         between = storage.releases.of(service.id).select { it.version > Domain::Version[from] && it.version <= release.version }
         Domain::CaseFile.new(title: service.title, from:, to: release.version, updates: service.updates,
           images: live.running.slice(*service.updates).transform_values { it.image.repository },
-          variables: live.variable_names.slice(*service.updates), commands: service.commands.keys, releases: between, **failure)
+          variables: live.variable_names.slice(*service.updates), commands: service.commands.keys, releases: between, major_parts: service.major_parts, **failure)
       end
     end
   end

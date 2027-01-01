@@ -8,12 +8,13 @@ module Belay
       PATIENCE = 24 * 60 * 60 # seconds of failing looks before the owner hears of it
 
       # tells: ->(service) { version text }, for a watched service that has its own way to tell
-      def initialize(ports, tells:) = (@ports, @tells = ports, tells)
+      def initialize(ports, tells:, log: ->(_) {}) = (@ports, @tells, @log = ports, tells, log)
 
       # Returns true when it worked.
       def call(service)
         care = storage.cares.fetch(service.id)
         found, setup = look(service, care)
+        found.remarks.each { @log.call("#{service.id}: #{it}") }
         storage.transaction do
           fresh = storage.releases.keep(service.id, found.releases)
           remember(service, found, setup)

@@ -29,6 +29,8 @@ module Belay
         slots.find { now >= it && now < it + OPEN_FOR } unless quiet?(now)
       end
 
+      def to_h = {at: clock(@at), days: @days, quiet: @quiet.map { |from, to| [clock(from), clock(to)] }}
+
       def quiet?(now) = now.getlocal.then { quiet_minute?(it.hour * 60 + it.min) }
 
       private
@@ -40,6 +42,8 @@ module Belay
       def quiet_minute?(minute)
         @quiet.any? { |from, to| (from <= to) ? (from...to).cover?(minute) : minute >= from || minute < to }
       end
+
+      def clock(minutes) = format("%02d:%02d", *minutes.divmod(60))
 
       def minutes(clock)
         hours, minutes = clock.to_s.match(/\A(\d{1,2}):(\d{2})\z/)&.captures&.map(&:to_i)

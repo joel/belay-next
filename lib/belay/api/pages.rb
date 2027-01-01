@@ -6,8 +6,8 @@ module Belay
     class Pages
       KEPT_RUNS = 40
 
-      def initialize(settings:, storage:, journals:, agenda:, plugins:, clock:)
-        @settings, @storage, @journals, @agenda, @plugins, @clock = settings, storage, journals, agenda, plugins, clock
+      def initialize(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint:)
+        @settings, @storage, @journals, @agenda, @plugins, @clock, @fingerprint = settings, storage, journals, agenda, plugins, clock, fingerprint
         @history = Operations::History.new(storage, journals)
       end
 
@@ -37,7 +37,7 @@ module Belay
       def plugins
         facts, troubles = @storage.facts, @storage.deliveries.troubles
         messengers = @settings.messengers.keys.map { {name: it, last_error: troubles[it]&.first, last_sent_at: time(facts["sent:#{it}"])} }
-        @plugins.page(@settings.services.values).merge(messengers:)
+        {installed: @plugins.installed.map { installed(it) }, available: @plugins.available.map { manifest(it) }, messengers:}
       end
 
       def events(after)
@@ -75,7 +75,7 @@ module Belay
         return "unknown" if care.version.nil?
         return "new" if !service.watch? && (!care.adopted? || care.setup_changed?)
         return "current" if plan.nil?
-        {watch: "watched", held: "held", paused: "paused", nil => "planned"}.fetch(plan.blocked, "waiting")
+        {:watch => "watched", :held => "held", :paused => "paused", nil => "planned"}.fetch(plan.blocked, "waiting")
       end
 
       def buttons(service, care, plan, open, back)
@@ -124,11 +124,9 @@ module Belay
         facts = found.journal.facts
         {
           run: found.run.id, version: found.run.from, from: found.run.to, at: time(found.run.finished_at), data: facts["saved"].any?,
-          files_changed: @plugins.nil? ? false : files_changed?(service, facts)
+          files_changed: service.folder != facts["folder"] || @fingerprint.call(service) != facts["files"]
         }
       end
-
-      def files_changed?(service, facts) = service.folder != facts["folder"] || (@files&.call(service) || facts["files"]) != facts["files"]
 
       def safety(service)
         check = service.check
@@ -138,6 +136,19 @@ module Belay
           plugins: check.plugins.keys, wait_days: service.wait / 86_400.0, backups: @journals.of(service.id).count(&:backed_up?), keep: service.keep,
           drilled_at: time(@storage.cares.fetch(service.id).drilled_at)
         }
+      end
+
+      def manifest(manifest)
+        {
+          name: manifest.name, title: manifest.title, about: manifest.about, version: manifest.version, homepage: manifest.homepage,
+          answers: manifest.answers, events: manifest.events, hosts: manifest.hosts, secrets: manifest.secrets
+        }
+      end
+
+      def installed(plugin)
+        name = plugin.manifest.name
+        users = services.select { |service| [service.versions, service.check.plugins, service.running&.plugin || {}].any? { it.key?(name) } }
+        manifest(plugin.manifest).merge(used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 
       def time(value) = value&.getlocal&.iso8601

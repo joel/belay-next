@@ -34,6 +34,9 @@ module Belay
         end
       end
 
+      # Of the files that the owner writes, without asking Docker.
+      def fingerprint(service) = project(service).fingerprint
+
       def images = Images.new(@daemon)
 
       # Removes what a crash left behind, and lets frozen services go on.

@@ -35,6 +35,9 @@ module Belay
 
     def head(url, headers = {}) = follow(Net::HTTP::Head, address(url), headers)
 
+    # Follows nobody: what is sent was meant for this address.
+    def post(url, body, headers = {}) = ask(Net::HTTP::Post, address(url), headers, body)
+
     private
 
     def follow(verb, uri, headers)
@@ -50,10 +53,11 @@ module Belay
       raise Fail, "#{uri.host} sends Belay round in circles"
     end
 
-    def ask(verb, uri, headers)
+    def ask(verb, uri, headers, payload = nil)
       body = +""
       deadline = clock + @total
       request = verb.new(uri, {"User-Agent" => "Belay/#{ReleaseInfo::VERSION}"}.merge(headers))
+      request.body = payload if payload
       Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: @wait, read_timeout: @wait, write_timeout: @wait) do |http|
         http.request(request) do |answer|
           answer.read_body { |part| collect(body, part, uri, deadline) }
