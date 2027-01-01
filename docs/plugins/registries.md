@@ -14,6 +14,8 @@ Your registry is in home-plugins, and its key in /home/you/.config/belay/home-pl
 
 The key is not in the folder, and must never get there. Whoever has it can bring programs to every server that trusts this registry. Keep a copy in a safe place: without it, everybody has to change their `belay.yml`.
 
+**One key for each registry.** If you keep two, such as one for your home and one for a team, never sign both with one key: whoever serves the one could show its list at the address of the other, and nobody would notice. Belay refuses two registries with the same key.
+
 Open `registry.yml`, and give it a title and a sentence. With `address`, the place where a Belay will read it, its website can show the lines to copy. `homepage` is the address of that website.
 
 ## Take plugins in, and publish

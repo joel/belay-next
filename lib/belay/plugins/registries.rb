@@ -21,7 +21,10 @@ module Belay
         @clock, @keep = clock, Keep.new(folder)
         known = {}
         known[Public::NAME] = public if public.keys.any? { Key.public(it) }
-        @all = known.merge(trusted).compact.to_h do |name, address|
+        known = known.merge(trusted).compact
+        twin = known.find { |name, address| name != Public::NAME && known[Public::NAME]&.keys&.intersect?(address.keys) }
+        raise Refuse, "the registry #{twin.first} in belay.yml has a key of the public one, so whoever serves it could serve its list as the public one. Take it away, or write belay: off" if twin
+        @all = known.to_h do |name, address|
           carrier = Carriers.for(name, address, keep: @keep, reveal:, wire:, command:)
           [name, Registry.new(name, address, keep: @keep, carrier:, travelling: (copy if name == Public::NAME))]
         end

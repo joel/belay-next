@@ -96,6 +96,28 @@ RSpec.describe Belay::Plugins::Registries do
     end
   end
 
+  describe "what a list calls itself" do
+    def named(name, key: home.private_key) = home.forge(key:) { it["name"] = name }
+
+    before { home.publish(gotify) }
+
+    it "is neither the name of the public registry nor the word for none" do
+      fetch
+      %w[belay Belay direct].each do |name|
+        named(name)
+        expect(fetch["home"]).to match(/its list calls itself #{name}, and that name is taken/)
+        expect(known["home"].list.name).to eq "home"
+      end
+    end
+
+    it "can be belay when the key of the public registry has signed it" do
+      stub_const("Belay::Plugins::Registries::Public::KEYS", [home.public_key])
+      named("belay")
+      expect(fetch).to be_empty
+      expect(known["home"].list.name).to eq "belay"
+    end
+  end
+
   describe "a name" do
     before do
       home.publish(gotify, plugin("echo", name: "only-home"))
@@ -217,6 +239,11 @@ RSpec.describe Belay::Plugins::Registries do
       FileUtils.cp(File.join(@copy, "index.json"), home.published)
       expect(fetch(known)["belay"]).to match(/is an old one/)
       expect(known.find("gotify").release.version).to eq "1.1.0"
+    end
+
+    it "shares its key with no other registry, unless the public one is switched off" do
+      expect { with_copy(mirror: public) }.to raise_error Belay::Refuse, /the registry mirror in belay\.yml has a key of the public one.*belay: off/
+      expect(with_copy(mirror: public, belay: nil).names).to eq ["mirror"]
     end
 
     it "is not there when the owner switched the public registry off" do

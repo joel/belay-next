@@ -18,10 +18,17 @@ module Belay
 
       # => {name => Settings::Registry}; nil in place of the public one when it is switched off
       def to_h
-        @section.values.keys.to_h { |name| [name, (name == PUBLIC) ? public : registry(name)] }
+        found = @section.values.keys.to_h { |name| [name, (name == PUBLIC) ? public : registry(name)] }
+        found.compact.to_a.combination(2) { |(first, one), (second, other)| same_key(first, second) if one.keys.intersect?(other.keys) }
+        found
       end
 
       private
+
+      # A signature says who signed, and not for which registry.
+      def same_key(first, second)
+        @section.section(second).problem("key is also a key of #{first}. Whoever serves one of the two could serve the list of the other, so each registry needs a key of its own")
+      end
 
       def public
         return if @section.values[PUBLIC] == "off"

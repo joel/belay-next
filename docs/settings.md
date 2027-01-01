@@ -187,7 +187,7 @@ Under `registries` is where plugins may come from besides the public registry, s
 | Setting | Meaning |
 | --- | --- |
 | `url` | `https://…` (`http://…` only for an address at home), `git@host:path` or `ssh://git@host:port/path`, or a folder on this server |
-| `key` | The public key of its keeper, or a list of them. What is not signed with it does not count |
+| `key` | The public key of its keeper, or a list of them. What is not signed with it does not count. Two registries cannot have the same key |
 | `login` | A file. For `https` it holds the value of the header `Authorization`, such as `Bearer …`; for git, the private half of a deploy key |
 | `host_key` | For git, and needed there: the key of the server, as `ssh-keyscan` prints it after the name |
 | `page` | `false`: plugins from here are only added with the command |
@@ -201,7 +201,7 @@ registries:
     key: "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     login: /etc/belay/secrets/team-registry
     host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-  shed: { url: /srv/plugins, key: "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" }
+  shed: { url: /srv/plugins, key: "ed25519:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=" }
 plugins:
   team-issues:
     from: team
