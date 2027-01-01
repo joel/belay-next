@@ -8,6 +8,8 @@ A tag makes a release. Everything else is done by `.github/workflows/release.yml
 2. Write a section `## 1.2.3` in `CHANGELOG.md`, for owners: what they get, and what they have to do. It becomes the text of the release.
 3. `deploy/release-notes.sh 1.2.3` prints that section, or says what does not fit together.
 4. When the plugin contract changed, raise `ReleaseInfo::CONTRACT` too.
+5. Take a fresh copy of the public registry: `bundle exec rake plugins:copy FROM=../belay-plugins/published`, where `published` is its branch of that name, and commit `share/registry`.
+   `bundle exec rake plugins:check` says whether it will do: a release stops when the copy is older than 30 days, not signed by the registry, or not whole.
 
 Merge that, wait until Tests and Acceptance are green on `main`, then:
 

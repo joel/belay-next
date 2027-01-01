@@ -75,7 +75,7 @@ Compatibility: a block without `from` also counts for a plugin from a folder or 
 
 `STATE/registries/NAME.json`: the newest good `index.json`, as it came. `STATE/registries/NAME.git`: the newest commit, for git. `STATE/registries/registries.lock`: JSON with the highest serial for each registry, when it was fetched,
 when it was tried, and the last error. It is a folder beside `STATE/plugins/` and not in it, because a plugin can be called `registries`. The signature of what is kept is checked again whenever it is read. The copy that travels with a
-release (`share/registry/`) is where `belay` starts. It is never stale, and its archives are used before anything is fetched.
+release (`share/registry/`) is where `belay` starts. It is never stale, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
 
 The engine and a command typed by root can write at the same time. So both lock the folder first (`SharedFolder`), look again, write, and give what root wrote to the owner of the folder.
 

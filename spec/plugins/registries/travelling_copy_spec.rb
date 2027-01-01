@@ -32,6 +32,16 @@ RSpec.describe Belay::Plugins::Registries::TravellingCopy do
     expect(files).to eq before
   end
 
+  it "goes into a release only while it is fresh and whole" do
+    copy.call
+    made = copy.check.made
+    expect { copy.check_for_release(now: made + (30 * 86_400)) }.not_to raise_error
+    expect { copy.check_for_release(now: made + (31 * 86_400)) }.to raise_error Belay::Refuse, /a release takes one from the last 30 days/
+    expect { copy(keys: [keeper("other").public_key]).check_for_release }.to raise_error Belay::Refuse, /not signed by a key/
+    File.unlink(File.join(to, "plugins/gotify/0.1.0.tar.gz"))
+    expect { copy.check_for_release }.to raise_error Belay::Fail
+  end
+
   it "is not possible before the public registry has its keys" do
     expect { copy(keys: ["PLACEHOLDER-first-key"]).call }.to raise_error Belay::Refuse, /no real key of the public registry/
   end
