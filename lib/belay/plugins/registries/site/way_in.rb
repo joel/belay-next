@@ -22,6 +22,12 @@ module Belay
             lines.start_with?(head) ? lines.sub(head) { "#{head}\n#{from}" } : [head, from, lines].reject(&:empty?).join("\n")
           end
 
+          # Whether it does its work with nothing in belay.yml. A question about a service always needs its line there.
+          def works_as_added?
+            manifest = @entry.manifest
+            (manifest.answers - %w[event warnings]).empty? && manifest.settings.values.all? { it.optional || !it.default.nil? } && manifest.secrets.values.all?(&:optional)
+          end
+
           # The files that the owner has to write before it works.
           def secrets = @entry.manifest.secrets.values.reject(&:optional).map(&:name)
         end

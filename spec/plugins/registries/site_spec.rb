@@ -121,6 +121,16 @@ RSpec.describe Belay::Plugins::Registries::Site do
       expect(said).to include("Checks that a service really works", "an address that you write the address of Prometheus", "login (optional)", "Quiet Harbour", "Read by a person", "Belay 1.0 or newer")
     end
 
+    it "says that the lines are only for more when it works without them" do
+      lines = ->(**changes) do
+        build({**list, "plugins" => [changed(**changes)]})
+        words(page("plugins/gotify.html"))
+      end
+      optional = {"server" => {"type" => "url", "about" => "the server", "default" => "https://gotify.example.org"}}
+      expect(lines.call(settings: optional, secrets: {"token" => {"about" => "a token", "optional" => true}})).to include("If you want more, write this into belay.yml", "It works without these lines.")
+      expect(lines.call(settings: optional)).not_to include("It works without these lines.")
+    end
+
     it "says what a version may do more than the one before, and when that is nothing" do
       build
       said = words(page("plugins/prometheus.html"))
