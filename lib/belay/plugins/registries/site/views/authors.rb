@@ -29,8 +29,8 @@ module Belay
             end
 
             def get_belay
-              step("Get Belay", "Where Belay is installed, you have the command already. Anywhere else, take a copy of its code and build the image in which plugins run. This needs Ruby 4; the documentation also shows the way with Docker alone.") do
-                command("git clone https://github.com/joel/belay-next\ncd belay-next\nbundle install\ndocker build -t belay:dev .\nalias belay=\"$PWD/plugins/_dev/belay\"")
+              step("Get Belay", "Where Belay is installed, you have the command already. Anywhere else, take a copy of its code and build the image in which plugins run. This needs Ruby 4; the documentation also shows the way with Docker alone. The last line leaves the copy, because your plugin belongs in a folder of its own.") do
+                command("git clone https://github.com/joel/belay-next\ncd belay-next\nbundle install\ndocker build -t belay:dev .\nalias belay=\"$PWD/plugins/_dev/belay\"\ncd ..")
                 p { documentation("plugins/#what-you-need", "What you need") }
               end
             end

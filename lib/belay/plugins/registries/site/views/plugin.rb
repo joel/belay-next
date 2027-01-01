@@ -234,8 +234,9 @@ module Belay
 
             def configure
               li do
-                h3 { @way_in.works_as_added? ? "If you want more, write this into belay.yml" : "Write this into belay.yml" }
-                p { "It works without these lines." } if @way_in.works_as_added?
+                without = @way_in.without_lines
+                h3 { without ? "If you want more, write this into belay.yml" : "Write this into belay.yml" }
+                p { without } if without
                 files = @way_in.secrets.map { "/etc/belay/secrets/#{@entry.name}-#{it}" }
                 p { "Put your own values in. #{"The secret goes into a file of its own, never into belay.yml." if files.any?}".strip }
                 command(@way_in.lines)

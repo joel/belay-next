@@ -7,6 +7,8 @@ module Belay
         # How a plugin gets from this registry into somebody's Belay: the command, the lines for belay.yml, and the address of
         # its page there.
         class WayIn
+          FACTS = {"github" => "the repository on GitHub", "image" => "the image"}.freeze
+
           def initialize(listing, entry)
             @listing, @entry = listing, entry
           end
@@ -22,10 +24,15 @@ module Belay
             lines.start_with?(head) ? lines.sub(head) { "#{head}\n#{from}" } : [head, from, lines].reject(&:empty?).join("\n")
           end
 
-          # Whether it does its work with nothing in belay.yml. A question about a service always needs its line there.
-          def works_as_added?
+          # What to say when it does its work with nothing in belay.yml, or nil. A question about a service always needs its line
+          # there, and a setting "from" the service is only filled where Belay knows that fact.
+          def without_lines
             manifest = @entry.manifest
-            (manifest.answers - %w[event warnings]).empty? && manifest.settings.values.all? { it.optional || !it.default.nil? } && manifest.secrets.values.all?(&:optional)
+            return unless (manifest.answers - %w[event warnings]).empty? && manifest.secrets.values.all?(&:optional)
+            return unless manifest.settings.values.all? { it.from || it.optional || !it.default.nil? }
+            return "It works without these lines." if manifest.settings.values.none?(&:from)
+            facts = manifest.settings.values.filter_map(&:from).uniq.map { FACTS.fetch(it) }
+            "It works without these lines for every service of which Belay knows #{facts.join(" and ")}."
           end
 
           # The files that the owner has to write before it works.

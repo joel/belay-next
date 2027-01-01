@@ -129,6 +129,9 @@ RSpec.describe Belay::Plugins::Registries::Site do
       optional = {"server" => {"type" => "url", "about" => "the server", "default" => "https://gotify.example.org"}}
       expect(lines.call(settings: optional, secrets: {"token" => {"about" => "a token", "optional" => true}})).to include("If you want more, write this into belay.yml", "It works without these lines.")
       expect(lines.call(settings: optional)).not_to include("It works without these lines.")
+      filled = {"repo" => {"per" => "service", "from" => "github", "about" => "owner/name"}}
+      said = lines.call(contract: "0.10", answers: ["event", "warnings"], settings: filled, secrets: {"token" => {"about" => "a token", "optional" => true}}, hosts: ["api.example.org"])
+      expect(said).to include("without these lines for every service of which Belay knows the repository on GitHub.")
     end
 
     it "says what a version may do more than the one before, and when that is nothing" do
