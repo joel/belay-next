@@ -1,5 +1,5 @@
 publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
-source: https://github.com/joel/belay-next/tree/main/plugins/npm
+source: https://github.com/joel/belay-plugins/tree/main/sources/npm
 icon: |
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#c8553d" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
 versions:
@@ -12,7 +12,7 @@ versions:
       version: 0.1.0
       title: npm
       about: Finds the version that a package on npmjs.com has in one of its channels.
-      homepage: https://github.com/joel/belay-next/tree/main/plugins/npm
+      homepage: https://github.com/joel/belay-plugins/tree/main/sources/npm
       licence: MIT
 
       image: belay

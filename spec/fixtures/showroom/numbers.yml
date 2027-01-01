@@ -1,5 +1,5 @@
 publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
-source: https://github.com/joel/belay-next/tree/main/plugins/numbers
+source: https://github.com/joel/belay-plugins/tree/main/sources/numbers
 icon: |
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2f8f6b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16v-4M11 16V9M16 16V6"/><path d="M4 7l5-3"/></svg>
 versions:
@@ -12,7 +12,7 @@ versions:
       version: 0.1.0
       title: Numbers that may not fall
       about: Reads numbers from a JSON address of a service. When one is lower after an update, the old version comes back.
-      homepage: https://github.com/joel/belay-next/tree/main/plugins/numbers
+      homepage: https://github.com/joel/belay-plugins/tree/main/sources/numbers
       licence: MIT
 
       image: belay

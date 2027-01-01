@@ -5,8 +5,9 @@ A copy of the public registry of plugins: `index.json`, signed by its keepers, a
 Nobody edits it by hand. Before a release, take a fresh one from what the registry has published, and commit it:
 
 ```sh
-bundle exec rake plugins:copy FROM=../belay-plugins/published
+git clone --depth 1 --branch published https://github.com/joel/belay-plugins ../published
+bundle exec rake plugins:copy FROM=../published
 ```
 
-The command checks the signature and every file, and refuses a list that is older than the one that is here. Why there is a copy is in [ADR-0018](../../docs/decisions/0018-plugins-leave-belay.md).
-Until the public registry is open there is none here, and the plugins that come with Belay are in [plugins/](../../plugins).
+The command checks the signature and every file, and refuses a list that is older than the one that is here. A release stops when the copy is older than 30 days; `bundle exec rake plugins:check` says so before.
+Why there is a copy is in [ADR-0018](../../docs/decisions/0018-plugins-leave-belay.md).

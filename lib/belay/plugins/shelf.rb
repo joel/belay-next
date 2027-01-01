@@ -30,21 +30,13 @@ module Belay
       # folder it came from.
       Staged = Data.define(:folder, :digest, :manifest)
 
-      # shipped: the folder with the plugins that come with Belay
-      def initialize(folder, shipped: File.join(ROOT, "plugins"))
-        @folder, @shipped, @place = folder, shipped, SharedFolder.new(folder, mode: 0o755)
+      def initialize(folder)
+        @folder, @place = folder, SharedFolder.new(folder, mode: 0o755)
       end
 
       def entries = read.map { |name, facts| entry(name, facts) }.sort_by(&:name)
 
       def find(name) = read[name]&.then { entry(name, it) }
-
-      # The manifests of the plugins that come with Belay, except those that are installed.
-      def available = shipped.reject { read.key?(it.name) }
-
-      def shipped = Dir[File.join(@shipped, "*", Manifest::FILE)].map { Manifest.read(File.dirname(it)) }.sort_by(&:name)
-
-      def shipped_folder(name) = File.join(@shipped, name).then { it if File.file?(File.join(it, Manifest::FILE)) }
 
       # Yields a Staged copy; it is gone afterwards unless it was installed.
       def stage(folder)

@@ -43,6 +43,15 @@ namespace :site do
 end
 
 namespace :plugins do
+  desc "Check that share/registry is whole, signed, and fresh enough for a release"
+  task :check do
+    require_relative "lib/belay"
+    list = Belay::Plugins::Registries::TravellingCopy.new(from: Belay::Plugins::Registries::Public::COPY).check_for_release
+    puts "share/registry holds list #{list.serial}, signed on #{list.made.strftime("%Y-%m-%d")}, and every file fits it"
+  rescue Belay::Fail => e
+    abort e.message
+  end
+
   desc "Take a copy of the published public registry into share/registry, which travels with each release: FROM=folder"
   task :copy do
     require_relative "lib/belay"

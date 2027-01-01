@@ -116,28 +116,19 @@ RSpec.describe Belay::Plugins::Shelf do
     File.write(lock, File.read(lock).sub(/(name: older)/, "\\1\n    contract_of_old: 1"))
     expect(shelf.entries.map { [it.name, it.untouched?] }).to eq [["older", false], ["tester", true]]
   end
-
-  it "offers what comes with Belay and is not here yet" do
-    expect(shelf.available.map(&:name)).to eq %w[forgejo gotify home-assistant npm numbers]
-    shelf.stage(shelf.shipped_folder("npm")) { shelf.install(it, source: "npm", registry: "belay") }
-    expect(shelf.available.map(&:name)).not_to include "npm"
-  end
 end
 
 RSpec.describe Belay::Plugins::Source do
-  let(:shelf) { Belay::Plugins::Shelf.new(File.join(plugin_room, "state")) }
-
-  def source(text, **) = described_class.new(text, shelf:, **)
+  def source(text, **) = described_class.new(text, **)
 
   def git(folder, *words)
     Belay::Command.new.out!("git", "-c", "user.name=Somebody", "-c", "user.email=somebody@example.org", "-c", "commit.gpgsign=false", *words, dir: folder).strip
   end
 
-  it "finds a folder, and a plugin that comes with Belay" do
+  it "finds a folder, and says so when there is none" do
     folder = plugin
     expect(source(folder).open { it }).to eq folder
-    expect(source("npm").open { File.basename(it) }).to eq "npm"
-    expect { source("forgeo").open { it } }.to raise_error Belay::Refuse, /none with this name comes with Belay\. Did you mean forgejo\?/
+    expect { source("npm").open { it } }.to raise_error Belay::Refuse, "there is no folder npm"
   end
 
   it "fetches exactly one commit, and runs nothing of it" do

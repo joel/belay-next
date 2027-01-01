@@ -9,10 +9,9 @@ module Belay
         REPOSITORY = "https://github.com/joel/belay-plugins" # where somebody proposes a plugin
         URL = "https://joel.github.io/belay-plugins/"
 
-        # PLACEHOLDER. The two real keys take the place of these lines before the first release with registries.
-        # It is on purpose no key at all, so that nothing can be signed with it. Zeros would be a key, and a weak one: anybody
-        # can make a signature that fits it. While no real key stands here, Belay has no public registry and asks nobody for it.
-        KEYS = ["PLACEHOLDER-first-key", "PLACEHOLDER-second-key"].freeze
+        # The first one signs, in the registry's own workflow. The second one lies offline, for the day on which the first is lost
+        # or stolen; see docs/keeping.md there.
+        KEYS = ["ed25519:EH7TmCxOikgQTEy6mIfPWFLQHZZYAI/fnnr+mebe8oI=", "ed25519:jSnbOAsb1DeRvQGazwrkXq3NmR7dXIpNSBMGEeFv2Uk="].freeze
 
         # The copy that travels with each release; see ADR-0018.
         COPY = File.join(ROOT, "share/registry")
