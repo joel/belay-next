@@ -2,6 +2,38 @@
 
 ## Active
 
+### BELAY-0013 — No date for a service that Belay refuses
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: main
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+A service whose last look was refused still shows "planned" with a date, on the page and in `belay status`, beside the reason. Nothing goes wrong: the update is refused before anything stops
+(`spec/acceptance/refusals_spec.rb`). But a date that will not be kept is a promise that Belay breaks.
+
+#### Acceptance criteria
+
+- A service that was refused at the last look shows no date, and says why
+- A look that failed for a passing reason, such as a registry that is away, does not take the date away
+- The agenda does not start an update that is known to be refused
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Tell a refusal from a passing fault in `Operations::Look#failed`, then let the agenda and the overview read it.
+
 ### BELAY-0012 — New major versions of two libraries
 
 - Status: ready

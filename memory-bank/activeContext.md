@@ -15,6 +15,7 @@ Belay is released, and it looks after the first server. Nothing is in progress.
 
 ## Next
 
+- BELAY-0013: no date for a service that Belay refuses.
 - BELAY-0012: phlex 3 and rouge 5.
 - After some weeks in service: read what owners and authors of plugins ask, and then decide about a marketplace. The contract is ready for one (`docs/plugins/`), and `belay plugin add URL#COMMIT` works already.
 

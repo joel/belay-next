@@ -17,7 +17,7 @@
 
 ## Not proven yet
 
-- An update of a real app that goes in by itself at its planned time. The first ones are due three days after the move.
+- An update of a real app that goes in by itself at its planned time. One is planned for 5 January, and it is refused until its owner has repaired the service (BELAY-0013 is about how that looks).
 - The repair of a service that Belay could not bring back, outside of the acceptance suite and the guide's walk-through.
 
 ## Verified milestones
