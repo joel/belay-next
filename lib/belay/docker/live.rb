@@ -89,7 +89,7 @@ module Belay
       # What a fire drill proves: this data, these containers, these places to write to.
       def setup
         writes = @service.members.sort.to_h { |name| [name, mounts(name).select(&:writable).map { [it.source, it.target] }.sort_by(&:to_s)] }
-        Digest::SHA256.hexdigest([data.places, @service.updates.sort, @service.with.sort, writes].inspect)[0, 12]
+        Digest::SHA256.hexdigest([data.places, @service.updates.sort, @service.companions.sort, writes].inspect)[0, 12]
       end
 
       Mount = Data.define(:source, :target, :writable, :kind)

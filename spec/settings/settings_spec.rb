@@ -9,7 +9,7 @@ RSpec.describe Belay::Settings do
       socket: "/var/lib/belay/run/engine.sock", helper_image: "curlimages/curl:8.16.0", check_every: 21_600, plugins: {}, github_token_file: nil)
     expect(settings.reader.enabled).to be false
     expect(settings.services["photos"]).to have_attributes(id: "photos", title: "photos", mode: :manual, wait: 259_200, majors: :auto, keep: 3,
-      folder: "/srv/apps/photos", updates: ["web"], with: [], data: [], ready_seconds: 600, stable_seconds: 60, running: nil)
+      folder: "/srv/apps/photos", updates: ["web"], companions: [], data: [], ready_seconds: 600, stable_seconds: 60, running: nil)
   end
 
   it "cannot be changed afterwards" do

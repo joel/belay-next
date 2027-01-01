@@ -6,12 +6,12 @@ module Belay
     Service = Data.define(
       :id, :title, :about, :group, :link, :why, # how it looks in the page
       :mode, :wait, :majors, :major_parts, :keep, # what may happen, and when
-      :folder, :file, :updates, :with, :data, :ignore, # the compose project: what carries the version, and what it writes
+      :folder, :file, :updates, :companions, :data, :ignore, # the compose project: what carries the version, and what it writes
       :check, :counts, :commands, :may_change, :ready_seconds, :stable_seconds, # how Belay knows that it works
       :image, :tags, :github, :versions, :running # where versions come from; running is a Probe
     ) do
       def initialize(id:, mode: :manual, title: id, about: nil, group: nil, link: nil, why: nil, wait: 3 * 86_400, majors: :auto,
-        major_parts: nil, keep: 3, folder: nil, file: nil, updates: [], with: [], data: [], ignore: [], check: Check.new,
+        major_parts: nil, keep: 3, folder: nil, file: nil, updates: [], companions: [], data: [], ignore: [], check: Check.new,
         counts: [], commands: {}, may_change: [], ready_seconds: 600, stable_seconds: 60, image: nil, tags: TagPattern.new,
         github: nil, versions: {}, running: nil)
         super
@@ -22,7 +22,7 @@ module Belay
       def watch? = mode == :watch
 
       # Every Compose service that stops and starts during an update.
-      def members = with + updates
+      def members = companions + updates
 
       # Steps the owner agreed to beforehand: the commands and the variables that belay.yml names. A new value is never among
       # them, because belay.yml can allow a name but cannot know which value a stranger will propose.
