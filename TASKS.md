@@ -13,7 +13,7 @@
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: spec/acceptance/: all 17 files pass on a real Docker, apart from three scenarios that looked at the journal's prepared marks or at images of scenarios before them, repaired since
+- Evidence: spec/acceptance/: all 17 files pass on a real Docker
 
 #### Objective
 

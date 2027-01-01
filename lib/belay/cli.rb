@@ -127,7 +127,7 @@ module Belay
     def move(command, folder)
       raise Fail, "Where is the state of Belay 0.1? Not in the folder of this one: belay #{command} /var/lib/belay-classic" unless folder
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
-      say((command == "move-in") ? system.move_in(folder) : system.move_out(folder))
+      say(((command == "move-in") ? system.move_in(folder) : system.move_out(folder)).join("\n"))
     end
 
     def update(id)

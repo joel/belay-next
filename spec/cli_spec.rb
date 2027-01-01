@@ -67,6 +67,16 @@ RSpec.describe Belay::CLI do
     expect(File.exist?("#{@folder}/state")).to be false
   end
 
+  it "lists what it took over from Belay 0.1, one service on each line" do
+    FileUtils.mkdir_p("#{@folder}/old")
+    SQLite3::Database.new("#{@folder}/old/belay.db") do |db|
+      db.execute_batch("create table kv (key text primary key, value text); create table versions (service text, version text, digest text); create table runs (status text);")
+      db.execute("insert into kv values ('service:news', ?)", [JSON.generate(version: "1.0.0", paused: true)])
+    end
+    expect(belay("move-in", "#{@folder}/old")).to eq 0
+    expect(out.string).to eq "news: 1.0.0, paused\n"
+  end
+
   it "installs what is on offer, with the approval that belongs to it, and follows the run" do
     lines = [[1, "2027-01-10T10:30:00+01:00", "starting 2.0"]]
     answers[:service] = {next: {release: "2.0", version: "2.0", approval: "abc", opinion: nil}}

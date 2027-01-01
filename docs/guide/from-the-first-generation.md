@@ -1,6 +1,6 @@
 # From the first generation
 
-Stop Belay 0.1, give the new one a state folder of its own, and run `belay move-in`. It takes over which services passed their fire drill, their versions, what you skipped, and the history. Your services go on running meanwhile, and there is a way back.
+Stop Belay 0.1, give the new one a state folder of its own, and run `belay move-in`. It takes over which services passed their fire drill, their versions, and what you skipped or paused. Your services go on running meanwhile, and there is a way back.
 
 **Never run both at the same time.** They would update the same services against each other. The new `compose.yaml` uses the same names as the old one: the project `belay`, and the containers `belay-engine` and `belay-web`. So with containers
 the new ones replace the old ones, and the password of the page stays, because it is in the same volume.
@@ -77,8 +77,9 @@ If your compose folders belong to you, [the engine must run as you](start.md#the
 
 - **Everything waits for three days again.** The new one counts from the moment it first saw a version itself.
 - **"Go back…" is not there** until the next update. The new one cannot use the old backups, but they are still in `/var/lib/belay-classic/backups`.
+- **The list of past updates starts empty.** The old one stays in `/var/lib/belay-classic/belay.db`.
 - **Typing errors in `belay.yml` are mistakes now**, also where 0.1 said nothing. [The new names](../settings.md#coming-from-belay-01).
-- **npm is a [plugin](../plugins/README.md)**, and it comes with Belay.
+- **npm is a [plugin](../plugins/README.md)**. It comes with Belay, and you allow it once: `belay plugin add npm`.
 
 ## Back to 0.1
 
