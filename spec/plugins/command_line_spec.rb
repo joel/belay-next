@@ -35,7 +35,7 @@ RSpec.describe Belay::Plugins::CommandLine do
     folder = plugin(contract: "0.10", answers: ["warnings"], settings: {repo: {per: "service", from: "github", about: "the project"}})
     expect(belay("add", folder, answer: "y\n")).to match [0, /It is told +the name of every service that it can be asked about, and its repository on GitHub\n.*It needs no line in belay\.yml/m]
     more = plugin(contract: "0.10", version: "0.2.0", answers: ["warnings"], settings: {app: {per: "service", from: "image", about: "the image"}, kind: {per: "service", about: "which"}})
-    expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told: .*the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
+    expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told, for warnings: the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
   end
 
   it "prints for each question only what that question needs, and does not call a plugin idle that does more than listen" do
