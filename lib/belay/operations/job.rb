@@ -75,6 +75,8 @@ module Belay
           tally = watch(copy).healthy(since:, stable: 3)
           yield hop(copy, journals.beside(copy), stage: ->(name) { say("on the copy: #{in_words(name)}") }), tally
         end
+      rescue Fell => e
+        raise Fell.new("on the copy, #{e.message}", :rehearsal, logs: e.logs) # however badly it ended there, the service runs
       end
 
       def open_journal(label)
