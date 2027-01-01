@@ -24,7 +24,7 @@ cp belay.yml classic/
 sudo mv /var/lib/belay /var/lib/belay-classic
 
 # 2. take the new compose.yaml, and set your folder and TZ in it as before
-curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.1/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.2/compose.yaml
 
 # 3. the settings: this names what has to change, with the new lines
 docker compose run --rm engine belay config
@@ -64,7 +64,7 @@ install, and take it over before the engine starts:
 ```sh
 sudo mv /var/lib/belay /var/lib/belay-classic
 sudo mv /etc/belay/belay.yml /etc/belay/belay-classic.yml # so that the new engine does not start yet
-sudo sh install.sh 1.0.1
+sudo sh install.sh 1.0.2
 sudo cp /etc/belay/belay-classic.yml /etc/belay/belay.yml
 sudo belay config
 sudo belay move-in /var/lib/belay-classic

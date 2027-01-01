@@ -60,6 +60,18 @@ RSpec.describe "What Belay refuses to look after", :docker do
     expect(belay.service(:notes)).to include("error" => nil, "version" => "1.1.0")
   end
 
+  # Whoever pins only the first one again would start the second from its old pin, on data that is newer.
+  it "names every image of the service when something else has replaced one of them" do
+    an_adopted_service(:two_images)
+    publish "1.1.0"
+    project.edit { it["app"]["image"].sub!("1.0.0", "1.1.0") }
+    project.compose!("-f", "compose.yaml", "up", "-d", "--wait", "--no-deps", "app")
+    look
+    unless_weak("N5") do
+      expect(belay.service(:notes)["error"]).to match(/app runs another image.*pin these, and the newest.*: app \S+notes:1\.1\.0@sha256:\h{64}, shelf \S+worker:1\.0\.0@sha256:\h{64}\z/)
+    end
+  end
+
   # Somebody answers there, but it is not this service. So the copy could never be asked.
   it "refuses at once when the check leads to another service" do
     a_new_service(world.layouts.notes(check: {url: "#{world.registry.url}/v2/"}, ready_seconds: 6))

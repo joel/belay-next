@@ -5,7 +5,7 @@ You need a Linux server with Docker 28 or newer, and Compose. Installing Belay t
 Just looking? The demo has invented services, needs no settings and touches nothing:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -e BELAY_HOST=0.0.0.0 ghcr.io/joel/belay-next:1.0.1 belay demo
+docker run --rm -p 127.0.0.1:8080:8080 -e BELAY_HOST=0.0.0.0 ghcr.io/joel/belay-next:1.0.2 belay demo
 ```
 
 Then open http://127.0.0.1:8080.
@@ -26,14 +26,14 @@ Never run both. Two engines would work against each other.
 **1. Install it.** The script explains each step. Without settings, the engine is installed and not started.
 
 ```sh
-curl -fsSLO https://github.com/joel/belay-next/releases/download/v1.0.1/install.sh
-sudo sh install.sh 1.0.1
+curl -fsSLO https://github.com/joel/belay-next/releases/download/v1.0.2/install.sh
+sudo sh install.sh 1.0.2
 ```
 
 **2. Write the settings.** Start from the example, delete its services, and add one of your own. [Add a service](add-a-service.md) explains the lines.
 
 ```sh
-sudo curl -fsSL https://raw.githubusercontent.com/joel/belay-next/v1.0.1/belay.example.yml -o /etc/belay/belay.yml
+sudo curl -fsSL https://raw.githubusercontent.com/joel/belay-next/v1.0.2/belay.example.yml -o /etc/belay/belay.yml
 sudo nano /etc/belay/belay.yml
 sudo belay config
 ```
@@ -56,7 +56,7 @@ sudo belay status
 
 ```sh
 mkdir belay && cd belay
-curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.1/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.2/compose.yaml
 nano compose.yaml
 docker compose up -d
 docker exec belay-web belay setup-code
@@ -70,8 +70,8 @@ A new version of Belay itself is installed in the same way, with its number. `su
 
 ```sh
 mkdir belay && cd belay
-curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.1/compose.yaml
-curl -fsSL https://raw.githubusercontent.com/joel/belay-next/v1.0.1/belay.example.yml -o belay.yml
+curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.2/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/joel/belay-next/v1.0.2/belay.example.yml -o belay.yml
 ```
 
 1. In `compose.yaml`, replace `/srv/apps` by the folder that holds your compose projects. The path must be the same on both sides of the colon.

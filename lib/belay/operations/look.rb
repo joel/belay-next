@@ -6,6 +6,7 @@ module Belay
     # disturbs another service.
     class Look
       PATIENCE = 24 * 60 * 60 # seconds of failing looks before the owner hears of it
+      LONGEST = 800 # characters of a reason; it can name two images with their digests
 
       # tells: ->(service) { version text }, for a watched service that has its own way to tell
       def initialize(ports, tells:, log: ->(_) {}) = (@ports, @tells, @log = ports, tells, log)
@@ -62,7 +63,7 @@ module Belay
 
       def failed(service, why)
         storage.transaction do
-          care = storage.cares.change(service.id) { it.with(checked_at: now, error: Redaction.hide(why)[0, 400], failing_since: it.failing_since || now) }
+          care = storage.cares.change(service.id) { it.with(checked_at: now, error: Redaction.hide(why)[0, LONGEST], failing_since: it.failing_since || now) }
           key = "failing:#{service.id}"
           next if storage.facts[key] || now - care.failing_since < PATIENCE
           storage.facts[key] = now

@@ -9,7 +9,7 @@ Belay is released, and it looks after the first server. Nothing is in progress.
 
 ## Recent changes
 
-- 1.0.1: Belay notices when something else has replaced a service in its care, and does not choose between the two images.
+- 1.0.2: Belay notices when something else has replaced a service in its care, and does not choose between the two images.
 - The first server moved from 0.1.2, back, and forward again. 0.1.2 stays there, switched off.
 - The acceptance suite runs on Linux in CI, for every push to `main` and before every release.
 

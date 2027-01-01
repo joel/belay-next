@@ -2,10 +2,11 @@
 
 For the people who run Belay. The newest version is at the top.
 
-## 1.0.1
+## 1.0.2
 
 - **Belay notices when something else has replaced a service**, such as another updater, or a script that starts it without `docker-compose.override.yml`. It says so at the next look and in
   `belay config`. Before, it noticed only right before an update, and then it advised to start the pinned image, which can be too old for the data by then. Do not follow that advice of 1.0.0.
+- There is no 1.0.1: its release was stopped before anything was published.
 - The overview shows when the last look at a service with a coming update did not work.
 
 ## 1.0.0
