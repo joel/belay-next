@@ -24,7 +24,7 @@ RSpec.describe Belay::API::Actions do
   let(:market) { Belay::Plugins::Market.new(shelf:, registries: registries(keeper("home").tap { it.publish(plugin) }), given: {}, clock:).tap { it.registries.refresh(older_than: 0) } }
   let(:rescuer) { -> { storage.facts[:halted] = nil } }
   let(:api) do
-    described_class.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:, market:, plugin_news: nil,
+    described_class.new(settings:, storage:, ledger:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:, market:, plugin_news: nil,
       loop: Struct.new(:wakes) { def wake = wakes << true }.new(woken))
   end
 
@@ -119,9 +119,12 @@ RSpec.describe Belay::API::Actions do
   end
 
   it "skips, and takes that back" do
+    storage.facts["told:wiki"] = "1.2.0 asks"
     api.call(:skip, service: "wiki", release: "1.2.0")
+    expect(storage.events.after(0).last).to have_attributes(type: "update.skipped", subject: "wiki", data: include("from" => "1.1.0", "to" => "1.2.0"))
     expect(offer("wiki")[:release]).to eq "2.0.0"
     api.call(:unskip, service: "wiki")
+    expect(storage.facts["told:wiki"]).to be_nil
     expect(offer("wiki")[:release]).to eq "1.2.0"
   end
 

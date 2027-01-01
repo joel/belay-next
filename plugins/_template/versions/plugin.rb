@@ -21,6 +21,7 @@ end
 
 ask = JSON.parse($stdin.gets)
 server, app = ask["settings"].values_at("server", "app")
+server = server.chomp("/")
 
 reply = fetch("#{server}/apps/#{app}/versions.json")
 give_up("#{server} does not know #{app}", again: false) if reply["status"] == 404

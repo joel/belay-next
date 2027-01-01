@@ -28,11 +28,9 @@ names. It has no files but its own, and it never sees a password. So people can 
 
 ## What you need
 
-Docker, and the command `belay`.
+Docker, and the command `belay`. **You do not need a server.** Where Belay is installed, you have both: go on with the next section.
 
-**If Belay is installed here**, you have both. Go on with the next section.
-
-**With Ruby 4**, from a copy of the repository:
+**Anywhere else, with Ruby 4**, take a copy of the code and build the image in which plugins run:
 
 ```sh
 git clone https://github.com/joel/belay-next
@@ -40,9 +38,12 @@ cd belay-next
 bundle install
 docker build -t belay:dev .                  # the image in which plugins run. Without it, nothing starts
 alias belay="$PWD/plugins/_dev/belay"        # knows "belay plugin ..." and nothing else
+cd ..                                        # your plugin belongs in a folder of its own, not in this copy
 ```
 
-**With Docker alone**, let the image do everything. Build it as above, and then:
+If you have an image of that name already, build under another one, and say it in `BELAY_PLUGIN_IMAGE`.
+
+**With Docker alone**, let the image do everything. Clone and build as above, and then:
 
 ```sh
 belay() {
@@ -84,7 +85,7 @@ Replace `pypi/plugin.yml` with this. The person who adds your plugin sees these 
 
 <!-- file: plugin.yml -->
 ```yaml
-contract: "0.9"
+contract: "0.10"
 name: pypi
 version: 0.1.0
 title: PyPI

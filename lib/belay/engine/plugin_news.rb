@@ -47,7 +47,7 @@ module Belay
         about = Subject.new(id: entry.name, title: entry.manifest.title)
         once("stopped", entry, stop && "#{entry.manifest.version} #{stop.level}") do
           what = stop.harmful? ? "does harm, so Belay does not start it any more" : "is withdrawn. It still runs here"
-          @ledger.publish("plugin.stopped", about, "The plugin #{about.title} #{entry.manifest.version} #{what}: #{stop.why}", why: stop.why, url: stop.link)
+          @ledger.publish("plugin.stopped", about, "The plugin #{about.title} #{entry.manifest.version} #{what}: #{stop.why}", why: stop.why, url: stop.link, version: entry.manifest.version)
         end
         once("newer", entry, newer&.release&.version) do
           @ledger.publish("plugin.newer", about, "The plugin #{about.title} #{newer.release.version} is out. #{entry.manifest.version} is here.",

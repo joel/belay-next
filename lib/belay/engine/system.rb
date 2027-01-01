@@ -65,7 +65,7 @@ module Belay
       def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint: workshop.method(:fingerprint))
 
       def actions
-        @actions ||= API::Actions.new(settings:, storage:, pages:, agenda:, history:, loop:, clock:, market:, plugin_news:,
+        @actions ||= API::Actions.new(settings:, storage:, ledger:, pages:, agenda:, history:, loop:, clock:, market:, plugin_news:,
           rescuer: Operations::WorksAgain.new(ports, services: settings.services))
       end
 

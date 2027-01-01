@@ -58,6 +58,7 @@ module Belay
           case run.kind
           when :update then publish("update.refused", service, "#{service.title} stays on #{run.from}. #{run.to} was not installed: #{why}", run, why:)
           when :adopt, :drill then publish("drill.failed", service, "#{service.title} did not pass its fire drill: #{why}", run, why:)
+          when :go_back then stayed(run, service, why)
           end
         end
       end
@@ -66,8 +67,19 @@ module Belay
       def caught(run, service, why)
         finish(run, :failed, error: why, caught: run.kind == :update) do
           hold(run, service, why)
-          next unless run.kind == :update
-          publish("update.caught", service, "#{service.title} is back on #{run.from} with its data. #{run.to} failed: #{why}", run, why:)
+          case run.kind
+          when :update then publish("update.caught", service, "#{service.title} is back on #{run.from} with its data. #{run.to} failed: #{why}", run, why:)
+          when :adopt then publish("service.not_adopted", service, "#{service.title} was not adopted, and runs as before: #{why}", run, why:)
+          when :go_back then stayed(run, service, why)
+          end
+        end
+      end
+
+      # The owner does not want this version. ids: the releases that go with it
+      def skipped(service, ids, from:, to:)
+        @storage.transaction do
+          @storage.cares.change(service.id) { it.skip(ids, "you skipped it") }
+          publish("update.skipped", service, "#{service.title} #{to} is skipped. Belay does not offer it again.", from:, to:)
         end
       end
 
@@ -101,6 +113,8 @@ module Belay
       end
 
       private
+
+      def stayed(run, service, why) = publish("service.stayed", service, "#{service.title} stays on #{run.from}. Going back to #{run.to} failed: #{why}", run, why:)
 
       def finish(run, status, **facts)
         @storage.transaction do

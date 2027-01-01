@@ -4,7 +4,7 @@ It says who a plugin is and what it may touch. Belay reads it without starting a
 silence. `belay plugin test` shows all mistakes at once.
 
 ```yaml
-contract: "0.9"
+contract: "0.10"
 name: team-issues
 version: 1.2.0
 title: Team issues
@@ -32,7 +32,7 @@ secrets:
 
 | | |
 | --- | --- |
-| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"`, or `"0.10"` for `warnings`, `warning.found`, `from`, `for` and `private`, when a check needs `moment`, and when an event needs `data.run` |
+| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"`, or `"0.10"` for `warnings`, `warning.found`, `update.skipped`, `service.stayed`, `service.not_adopted`, `from`, `for` and `private`, when a check needs `moment`, and when an event needs `data.run` |
 | `name` | small letters, digits and dashes, 2 to 40 of them. It is the name in `belay.yml` |
 | `version` | three numbers, such as `1.2.0` |
 | `title` | the name for people, up to 60 characters |

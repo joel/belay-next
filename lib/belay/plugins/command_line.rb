@@ -14,7 +14,7 @@ module Belay
       COMMANDS = {
         "new" => ["NAME", "start a plugin of your own"],
         "test" => ["FOLDER", "try a plugin out in every way, without a network"],
-        "publish" => ["FOLDER", "check a plugin for others, and get the link that proposes it"],
+        "publish" => ["FOLDER", "check a plugin for others, and get the link that proposes it (--dry-run: without one)"],
         "run" => ["PLUGIN QUESTION", "ask one question for real, and see every word"],
         "add" => ["NAME, FOLDER or URL#COMMIT", "see what a plugin may do, and add it"],
         "search" => ["[WORDS]", "look for a plugin in the lists of your registries"],

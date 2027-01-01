@@ -99,6 +99,7 @@ RSpec.describe Belay::Engine::Loop do
       clock.sleep(4000)
       settle
       expect(told).to eq ["update.waiting"]
+      expect(storage.events.after(0).last.data).to include("from" => "1.0.0", "to" => "2.0.0")
     end
 
     context "with a reader" do
