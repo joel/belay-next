@@ -71,11 +71,17 @@ module Belay
         services.each do |service|
           @look.call(service)
           tell_waiting(service)
-          break if @stopping
+          return interrupted if @stopping
         end
         @storage.facts[:checked_at] = @clock.now
       ensure
         @storage.facts[:checking] = nil
+      end
+
+      # Somebody stopped the engine before it had seen everything. It begins again when it starts.
+      def interrupted
+        @storage.facts[:check_wanted] = true
+        nil
       end
 
       # The notes of a major version, long before its day.
@@ -100,7 +106,7 @@ module Belay
       def start_planned
         slot = @settings.schedule.open_slot(@clock.now)
         return if slot.nil? || halted? || @storage.facts[:slot] == slot
-        look_at_all
+        look_at_all or return
         services.each do |service|
           plan = @agenda.due(service) or next
           queue(service, plan, :update, steps: plan.steps, opinion: plan.opinion) unless @storage.runs.open?(service.id)
