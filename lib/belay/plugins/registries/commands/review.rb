@@ -60,7 +60,7 @@ module Belay
           # Nothing of this is wrong, and a person should see it.
           def notes(verdict)
             entry = verdict.entry
-            ["Its files are from #{entry.source ? entry.address : entry.folder}. #{verdict.checks.size} checks ran.",
+            ["Its files are from #{entry.source ? entry.address : entry.folder}. #{count(verdict.checks.size, "check")} ran.",
               *("It says “review: #{entry.review}”. Only a keeper may write that line." unless entry.review == "checked")]
           end
 

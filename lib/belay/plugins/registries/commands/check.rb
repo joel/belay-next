@@ -47,7 +47,7 @@ module Belay
           end
 
           def tell(list)
-            say "#{list.title || list.name}: #{list.plugins.size} plugins in #{list.plugins.sum { it.versions.size }} versions. List #{list.serial}#{", made on #{list.made.strftime("%Y-%m-%d")}" if list.made}."
+            say "#{list.title || list.name}: #{count(list.plugins.size, "plugin")} in #{count(list.plugins.sum { it.versions.size }, "version")}. List #{list.serial}#{", made on #{list.made.strftime("%Y-%m-%d")}" if list.made}."
             say "It is out of date since #{list.expires.strftime("%Y-%m-%d")}: its keeper has to build it again." if list.expired?(Time.now)
             list.odd.each { say "  ! #{it}" }
           end

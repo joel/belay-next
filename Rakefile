@@ -42,6 +42,18 @@ namespace :site do
   end
 end
 
+namespace :plugins do
+  desc "Take a copy of the published public registry into share/registry, which travels with each release: FROM=folder"
+  task :copy do
+    require_relative "lib/belay"
+    from = ENV["FROM"] or abort "Say where it is: rake plugins:copy FROM=folder. The folder holds index.json and plugins/"
+    list = Belay::Plugins::Registries::TravellingCopy.new(from:).call
+    puts "#{list.plugins.size} plugins travel in share/registry now, as list #{list.serial}"
+  rescue Belay::Fail => e
+    abort e.message
+  end
+end
+
 desc "Make the website of an invented registry in site/showroom, to look at it. TO=folder puts it elsewhere"
 task :showroom do
   require_relative "lib/belay"

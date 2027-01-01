@@ -128,7 +128,7 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
     it "prints the lines for belay.yml, which belay.yml accepts, and says that the key has to be compared" do
       home.publish(gotify)
       status, said = home.run("check", home.published)
-      expect([status, said]).to match [0, /Home: 1 plugins in 1 versions.*Compare the key with the one that its keeper tells you in another way/m]
+      expect([status, said]).to match [0, /Home: 1 plugin in 1 version.*Compare the key with the one that its keeper tells you in another way/m]
       written = Psych.safe_load(said[/^  registries:.*?(?=\n\n)/m].gsub(/^  /, ""))
       expect(written).to eq("registries" => {"home" => {"url" => home.published, "key" => home.public_key}})
     end

@@ -37,7 +37,7 @@ module Belay
 
         # The archive of one version, and it is the one that the list means. The copy is asked first.
         def archive(listing, release)
-          travelling(listing, release) || check(@carrier.archive(listing.name, release.version), release)
+          travelling(listing, release) || release.verified(@carrier.archive(listing.name, release.version))
         end
 
         private
@@ -48,15 +48,9 @@ module Belay
         def copy = @travelling && File.join(@travelling, Envelope::FILE)
 
         def travelling(listing, release)
-          check(Carriers::Folder.new(@travelling).archive(listing.name, release.version), release) if @travelling
+          release.verified(Carriers::Folder.new(@travelling).archive(listing.name, release.version)) if @travelling
         rescue Fail
           nil # it does not have this one
-        end
-
-        def check(bytes, release)
-          raise Refuse, "the archive has #{bytes.bytesize} bytes, and the list says #{release.size}" if bytes.bytesize != release.size
-          return bytes if "sha256:#{Digest::SHA256.hexdigest(bytes)}" == release.sha256
-          raise Refuse, "the archive is not the one in the list: its sha256 differs"
         end
       end
     end

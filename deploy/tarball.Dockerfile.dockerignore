@@ -3,6 +3,7 @@
 !bin
 !lib
 !plugins
+!share
 !deploy/NOTICES.md
 !deploy/belay.service
 !deploy/install.sh

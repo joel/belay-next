@@ -20,7 +20,7 @@ module Belay
             raise OptionParser::MissingArgument, "--key" if @keys.empty?
             place = Workplace.new(folder)
             list = Registries::Build.new(place, keys: @keys.map { Key.read(it) }).call
-            say "#{list.plugins.size} plugins in #{list.plugins.sum { it.versions.size }} versions are in #{place.published}, signed as number #{list.serial}#{", good until #{list.expires.strftime("%Y-%m-%d")}" if list.expires}.",
+            say "#{count(list.plugins.size, "plugin")} in #{count(list.plugins.sum { it.versions.size }, "version")} are in #{place.published}, signed as number #{list.serial}#{", good until #{list.expires.strftime("%Y-%m-%d")}" if list.expires}.",
               "Serve that folder, or push it to the branch \"published\" of your repository."
             0
           end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module Belay
   module Plugins
     class Registries
@@ -10,6 +12,13 @@ module Belay
         def self.number(version) = version.split(".").map(&:to_i)
 
         def number = Release.number(version)
+
+        # The bytes of an archive, when they are the ones that the list means. This comes before anything opens them.
+        def verified(bytes)
+          raise Refuse, "the archive has #{bytes.bytesize} bytes, and the list says #{size}" if bytes.bytesize != size
+          raise Refuse, "the archive is not the one in the list: its sha256 differs" if "sha256:#{Digest::SHA256.hexdigest(bytes)}" != sha256
+          bytes
+        end
       end
     end
   end

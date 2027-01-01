@@ -32,6 +32,8 @@ module Belay
 
         def say(*lines) = @desk.out.puts(*lines)
 
+        def count(number, word) = "#{number} #{word}#{"s" unless number == 1}"
+
         # The value of "name=value".
         def pair(text)
           name, value = text.split("=", 2)

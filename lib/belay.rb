@@ -17,6 +17,8 @@ module Belay
   loader = Zeitwerk::Loader.for_gem
   loader.inflector.inflect("api" => "API", "cli" => "CLI", "sse" => "SSE", "http" => "HTTP")
   loader.ignore("#{__dir__}/belay/errors.rb")
+  # The website of a registry is drawn with phlex, which the engine on a server does not have. It is loaded when it is asked for.
+  loader.do_not_eager_load("#{__dir__}/belay/plugins/registries/site")
   loader.setup
 
   require_relative "belay/errors"
