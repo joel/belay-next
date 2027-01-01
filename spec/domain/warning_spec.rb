@@ -17,6 +17,16 @@ RSpec.describe Belay::Domain::VersionRange do
     "<= 4.0.0-rc.2" => {"3.9" => true, "4.0.0" => false},
     "> 4.0.0-rc.2" => {"3.9" => false, "4.0.0" => true},
     "*" => {"1.0" => true},
+    "1.2.3" => {"1.2.2" => nil, "1.2.3" => true, "1.2.4" => nil},
+    ">= 2.9.0b12, < 2.10.6" => {"2.8" => false, "2.9.0" => true, "2.10.6" => false},
+    ">= v3.8.0-rc.1, <= v3.8.0-rc.3" => {"3.7.9" => false, "3.8.0" => false, "3.8.1" => false},
+    ">= 3.7.0-ea.1, < 3.7.0" => {"3.6.9" => false, "3.7.0" => false},
+    ">= 3.7.0-ea.1, <= 3.7.0" => {"3.6.9" => false, "3.7.0" => true, "3.7.1" => false},
+    "2025.1.0 to 2025.10.1" => {"2024.12" => false, "2025.10.1" => true, "2025.10.2" => false},
+    "1.0 through 2.0" => {"2.0" => true, "2.0.1" => false},
+    ">=0.16.4.0 and  <= 1.13.2" => {"0.16.3" => false, "1.13.2" => true, "1.14" => false},
+    "< v0.13.0 Beta 3" => {"0.12.1" => true, "0.13.0" => false},
+    "< v24.3.4.147-lts" => {"24.3.4.146" => true, "24.3.4.147" => false},
     "all versions" => {"1.0" => true}
   }.each do |range, answers|
     it "reads '#{range}'" do
@@ -24,7 +34,7 @@ RSpec.describe Belay::Domain::VersionRange do
     end
   end
 
-  ["", "1.2.3", "3.x", "before 2.0", "< 2.0 || >= 3.0", "~> 1.2", "< 1.2.3-1", "< 1.2.3+build7", "< 1.2.3.4.5", ">= 1.0, < latest", "= 4.0.0-rc1", "< 1.0\n< 2.0 and more"].each do |range|
+  ["", "3.x", "before 2.0", "< 2.0 || >= 3.0", "~> 1.2", "< 1.2.3-1", "< 1.2.3+build7", "< 1.2.3.4.5", ">= 1.0, < latest", "= 4.0.0-rc1", "4.0.0-rc1", ">= 4.0.0, <= 4.0.0-rc1", "1.0c", "from 1.0 to 2.0", "< 1.0\n< 2.0 and more"].each do |range|
     it "cannot tell what '#{range.inspect}' means" do
       expect(described_class.new(range)).not_to be_readable
       expect(covers(range, "1.0")).to be_nil
@@ -52,6 +62,18 @@ RSpec.describe Belay::Domain::Warning do
     expect(about?(["< 1.0", "some of them"])).to be_nil
     expect(about?(["some of them", "< 3.0"])).to be true
     expect(about?([])).to be_nil
+  end
+
+  it "does not mean a version that is as new as every repair, where the ranges are not clear" do
+    mean = ->(fixed, version, affected = ["some of them"]) { warning(affected:, fixed:).about?(Belay::Domain::Version[version]) }
+    ["2.4.0", "v2.4", "= 2.4.0", ">= 2.4.0-beta3", "2.4.0 and newer", "v2.4.0 Beta 3"].each { expect([mean.call([it], "2.3.9"), mean.call([it], "2.4.0")]).to eq([nil, false]), it }
+    expect([mean.call(["> 2026.06"], "2026.6"), mean.call(["> 2026.06"], "2026.7")]).to eq [nil, false]
+    expect([mean.call(%w[9.2.10 9.3.4], "9.2.11"), mean.call(%w[9.2.10 9.3.4], "9.3.4")]).to eq [nil, false]
+    expect(mean.call(["2.4.0"], "2.5", ["< 3.0", "some"])).to be true # what is clear comes first
+  end
+
+  it "takes no other text for a repair" do
+    [[], [""], ["*"], ["all versions"], ["< 9"], ["2.x"], ["main"], ["2.4.0", "commit c5450fb"], ["1.0 - 2.0"], ["2.4.0-ls3"]].each { expect(warning(affected: ["some"], fixed: it).about?(Belay::Domain::Version["3.0"])).to be_nil, it.inspect }
   end
 
   it "tells of a last day when it is less than 90 days away, or over" do
