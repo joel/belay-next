@@ -5,13 +5,7 @@ README in each folder of `lib/belay` explains that part, and [the decisions](dec
 
 ## Three processes, three levels of trust
 
-```
- browser ──▶ web ──Unix socket──▶ engine ──▶ Docker
-             no Docker             │  ▲
-             no secrets            │  └── fetches from the web on a plugin's behalf
-                                   ▼
-                                plugins: throwaway containers without a network
-```
+![You open the page, the page asks the engine through a socket, and only the engine uses Docker, the internet and plugins](diagrams/big-picture.svg)
 
 | Process | May | May not |
 | --- | --- | --- |
@@ -34,6 +28,8 @@ Dependencies point inwards. `spec/architecture_spec.rb` fails when one points th
 | **Entry points** | `engine/`, `api/`, `cli/`, `web/` | how the parts fit together | decide anything that belongs to the domain |
 
 There is no framework and no container library. `Engine::System` builds every object once, by hand, in one readable file.
+
+![Arrows point inwards: from the ways in to the operations and the adapters, and from both to the domain](diagrams/layers.svg)
 
 ## The compose folder is the unit
 
@@ -73,19 +69,15 @@ Each is flushed to the disk before the next step, and so are the archives before
 While a service is stopped, its containers lose their restart policy. Otherwise Docker would start them again when the server starts, for example a version that
 just failed on data that was just restored.
 
+![What Belay does after a power cut: with "done" the new version stays, and otherwise the old one comes back, with its data if it was changed](diagrams/power-cut.svg)
+
 This part is **not** event-driven, on purpose. A transaction that protects data must be one readable sequence, in one place, in one thread.
 
 ## Events are facts
 
 What happened is stored as an event **in the same database transaction** as its consequence. Whoever wants to react subscribes:
 
-```
- operation ──▶ [ state + event + one delivery per subscriber ]  one SQLite transaction
-                                  │
-                       Engine::Dispatcher, its own thread
-                       ├──▶ messengers       Telegram, ntfy, a webhook: part of the engine
-                       └──▶ plugins          yours
-```
+![An event is stored with its consequence, brought to each listener, and tried again for three days](diagrams/events.svg)
 
 - **At least once.** A subscriber can see an event twice, always with the same id.
 - **Never in the way.** A subscriber cannot veto, delay or fail an update. What must be able to say no is a *check*, not a subscriber.

@@ -1,0 +1,25 @@
+title: Who hears of it
+subtitle: Nobody who listens can hold up an update
+flow:
+  - start: Something has happened
+  - step: "One write: what changed, the event, and who has to hear of it"
+    beside: { note: "All of it is stored, or nothing" }
+  - step: Tell a listener
+    id: tell
+    beside: { note: A messenger or a plugin }
+  - ask: Did it arrive?
+    "yes": { good: Done }
+  - ask: Is there a try left?
+    id: again
+    down: "no"
+    beside: { note: "After 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days" }
+  - owner: The page says who did not hear of it
+arrows:
+  - { from: again, to: tell, label: "yes", way: loop }
+words:
+  - Something has happened, for example an update was caught.
+  - Belay stores what changed, the event about it, and one delivery for everybody who has to hear of it. That is one write in the database, so all of it is stored, or nothing.
+  - In a thread of its own, Belay brings each delivery to its listener, a messenger or a plugin.
+  - If it does not arrive, Belay tries again after 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days. A listener can hear of the same event twice, always with the same id.
+  - After the last try, the page says who did not hear of it.
+  - If going back failed and even that cannot be stored, every listener is told once, directly.

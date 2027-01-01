@@ -1,0 +1,24 @@
+title: The fire drill
+subtitle: Belay proves the way back before anybody needs it
+flow:
+  - start: You press "Start the fire drill"
+  - ask: Is the service healthy now?
+    "no": { leave: Nothing starts }
+  - step: Copy it, with its data and without a way out
+    beside: { note: Your service stands still while its data is copied }
+  - step: Back up the copy, and start it again
+  - step: Damage its data on purpose
+  - step: Put the backup back
+  - ask: Is every byte back, and does it work?
+    "no": { owner: "Belay does not update it. The report says why" }
+  - step: "Now the real one: back it up, pin the version it runs, start it"
+  - good: Belay looks after it from now on
+words:
+  - You press "Start the fire drill".
+  - If the service is not healthy now, nothing starts.
+  - Belay copies the service with its data. The copy has no way out to the network. Your service stands still while its data is copied.
+  - The copy is backed up and started again, with the version that runs today.
+  - Belay damages the data of the copy on purpose, and puts the backup back.
+  - Every byte has to be back, and the copy has to work. If not, Belay does not update this service, and the report says why.
+  - Then it is the turn of the real service. It is backed up, pinned to exactly the version it runs, and started again. If that goes wrong, it goes back like after any update. A drill for a service that Belay already looks after ends before this step.
+  - Belay looks after it from now on.

@@ -1,0 +1,23 @@
+title: When does it go in?
+subtitle: What Belay asks about a new version, in this order
+flow:
+  - start: A new version is out
+  - ask: Do you only watch this service?
+    "yes": { leave: "Belay shows it, and you install it yourself" }
+  - ask: Did it pass a fire drill, set up as it is now?
+    "no": { owner: Start the fire drill }
+  - ask: Did this version fail before?
+    "yes": { owner: "On hold: try it again, or wait for the next one" }
+  - ask: Is the service paused?
+    "yes": { leave: Nothing happens until you resume it }
+  - ask: Does it jump over a major version that failed, or that you skipped?
+    "yes": { owner: It waits for your yes }
+  - ask: Is it a major version that still needs a yes?
+    "yes": { owner: "It waits for you, or for the reader if you have one" }
+  - ask: Do you press the button yourself here?
+    "yes": { owner: It waits until you press it }
+  - ask: Did Belay first see it at least three days ago?
+    "no": { leave: "It waits, so that others find the bad ones" }
+  - ask: Is it the day and time you chose?
+    "no": { leave: It waits for the next one }
+  - good: It goes in, first on a copy
