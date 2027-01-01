@@ -36,6 +36,9 @@ form is in [registries.md](../internals/registries.md).
 
 * Good, because a private marketplace needs no software: a private repository or a folder behind a web server is enough.
 * Good, because a registry that is away stops nothing that is installed.
-* Good, because there is nothing to break into that could sign a list.
+* Good, because nothing that serves a list can sign one, so breaking into the web server of a registry is not enough.
+* Bad for the public registry, because the first of its two keys signs in the workflow of its repository. Whoever can change what runs there, or gets at its secrets, can sign a list. The second key lies apart, and is there to take over. A
+  private registry that signs by hand does not have this weakness.
+* Bad, because the website keeps the address of the visitor's Belay in the storage of its host name, and every other page under the same name can read it there. So an operator should give the website of a registry a host name of its own.
 * Bad, because there are no numbers of downloads and no reviews by users. We would rather show nothing than something that cannot be checked.
 * Bad, because the list grows with the plugins. At 40 KB for each, a thousand plugins would need another form.

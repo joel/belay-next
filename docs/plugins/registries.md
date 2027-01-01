@@ -55,6 +55,8 @@ belay registry site home-plugins --to website
 
 It makes plain pages for any web server, from what you published. It runs in the image of Belay and in a checkout, because the engine on a server has no library for drawing pages.
 
+Give it a host name of its own. So that its button can open the visitor's Belay, it keeps the address of that Belay in the visitor's browser, and every other page under the same name can read it there.
+
 ## Take something out of use
 
 ```sh
