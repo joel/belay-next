@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "ERR one mail was not sent" > /proc/1/fd/1
+printf 'Content-Type: text/plain\r\n\r\nlogged\n'

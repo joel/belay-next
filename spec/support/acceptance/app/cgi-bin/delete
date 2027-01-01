@@ -1,0 +1,3 @@
+#!/bin/sh
+sed -i '$d' /data/notes.txt
+printf 'Content-Type: text/plain\r\n\r\ndeleted\n'

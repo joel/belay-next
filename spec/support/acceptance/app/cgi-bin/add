@@ -1,0 +1,4 @@
+#!/bin/sh
+cd /data
+if [ -e notes.v2 ]; then echo "2: a note" >> notes.v2; else echo "a note" >> notes.txt; fi
+printf 'Content-Type: text/plain\r\n\r\nadded\n'
