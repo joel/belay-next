@@ -14,9 +14,10 @@ module Belay
       def self.to(path, cookies: []) = [303, with({"location" => path}, cookies), []]
 
       # Somebody followed a link from another site, such as a message that Belay sent. The strict cookie stays at home for
-      # such a request, so the owner would have to sign in again. This asks for the same address once more, from here.
+      # such a request, so the owner would have to sign in again. This asks for the same address once more, from here. The mark
+      # says that it was done: some browsers call the second visit one from elsewhere, too, and would never come to an end.
       def self.once_more(path)
-        [200, HTML.merge("refresh" => "0;url=#{path}"), ["<!doctype html><title>Belay</title><p>One moment.</p>"]]
+        [200, HTML.merge("refresh" => "0;url=#{path}?#{Visit::AGAIN}=1"), ["<!doctype html><title>Belay</title><p>One moment.</p>"]]
       end
 
       def self.with(headers, cookies) = cookies.empty? ? headers : headers.merge("set-cookie" => cookies)
