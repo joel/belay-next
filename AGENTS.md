@@ -34,6 +34,19 @@ Do not trust remembered information unless it is verified against the workspace 
 - Never store secret values here; store only references to externally managed secrets.
 - Durable procedures belong in the harness's skill directory, never in this workspace. This workspace holds live project facts.
 
+## Delegating
+
+One agent is the default. Hand work to another one only when splitting clearly pays, and then choose its model and its reasoning effort on purpose; nothing is inherited by default. Take the lowest effort that reliably gives the quality, and escalate when a task proves harder than it looked. The one who delegates again follows the same rule.
+
+| Effort | For |
+| --- | --- |
+| extra high | fundamental architecture; decisions with a high impact and much uncertainty |
+| high | the sequence that protects data (`operations/`), the plugin sandbox, security, hard faults, architecture reviews |
+| medium | ordinary features, refactoring, integration tests, technical documentation |
+| low | inventory, formatting, simple text, running a suite, repetitive work |
+
+Give an agent its task, its boundaries and the two or three documents it needs, not the whole history. Nobody investigates again what the decision records, `TASKS.md` or the journal settle. Measure by the quality of the result for its time and cost, never by the amount of work that went into it.
+
 ## Tasks
 
 Tasks live in `TASKS.md` (Markdown backend, `tasks: markdown` in `workspace.yaml`). Every task follows the task contract: one accountable owner, status, priority, dependencies, acceptance criteria, approval state with a packet path, evidence, next action. Ready work is every task with `Status: ready` whose dependencies are completed; compute it by reading, nothing does it for you. Claim a task by setting yourself as Owner and the status to `in-progress` in one edit, after re-reading the file. Finish it with `Status: completed`, evidence, and a dated line, then move it to `## Completed`. Known issues are tasks under `## Known issues`, never notes in the memory bank. Keep no TODO list anywhere else.
