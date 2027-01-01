@@ -20,7 +20,7 @@ module Belay
       "update.waiting" => "a release needs a decision of the owner",
       "update.started" => "an update began",
       "update.installed" => "the new version runs and passed every check",
-      "update.refused" => "the update stopped before the real service was touched",
+      "update.refused" => "the update did not happen, and the service runs as before",
       "update.caught" => "the new version failed, and the old one is back with its data",
       "service.adopted" => "the fire drill passed, and Belay looks after the service from now on",
       "service.went_back" => "the owner went back to the version before",

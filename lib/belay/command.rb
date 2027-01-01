@@ -13,7 +13,8 @@ module Belay
       def last_words = (err.strip.empty? ? out : err).strip.lines.last(4).join.strip
     end
 
-    KEPT = %w[PATH HOME USER LANG TZ DOCKER_HOST DOCKER_CONFIG DOCKER_CONTEXT XDG_RUNTIME_DIR].freeze
+    # TZ is not among them: many projects set it in their .env, and the engine has one of its own.
+    KEPT = %w[PATH HOME USER LANG DOCKER_HOST DOCKER_CONFIG DOCKER_CONTEXT XDG_RUNTIME_DIR].freeze
 
     def initialize(env: ENV) = @env = env.to_h.slice(*KEPT)
 

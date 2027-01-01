@@ -19,6 +19,12 @@ RSpec.describe Belay::Domain::Schedule do
     expect(schedule.open_slot(noon + 3600)).to be_nil
   end
 
+  it "stays open over midnight, and takes a time from any zone" do
+    late = described_class.new(at: "23:30")
+    expect(late.open_slot(Time.new(2027, 1, 11, 0, 30))).to eq Time.new(2027, 1, 10, 23, 30)
+    expect(described_class.new(at: "10:30").next_slot(noon.getutc)).to eq Time.new(2027, 1, 11, 10, 30)
+  end
+
   it "knows quiet hours that go over midnight" do
     schedule = described_class.new(quiet: [["23:00", "06:00"]])
     expect(schedule.quiet?(Time.new(2027, 1, 10, 2, 0))).to be true

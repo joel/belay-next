@@ -6,10 +6,14 @@ module Belay
     module_function
 
     # The file and then its folder are flushed to the disk, because a rename that is only in memory is lost with the power.
+    # A file that is already there keeps its mode and, if possible, its owner: somebody else may have to read it.
     def write(path, text, mode: 0o600)
       fresh = "#{path}.new"
+      before = File.stat(path) if File.exist?(path)
+      mode = before.mode & 0o777 if before
       File.open(fresh, File::WRONLY | File::CREAT | File::TRUNC, mode) do |file|
         file.chmod(mode)
+        keep_owner(file, before)
         file.write(text)
         file.fsync
       end
@@ -21,6 +25,12 @@ module Belay
       File.unlink(path)
       flush_folder(File.dirname(path))
     rescue Errno::ENOENT
+      nil
+    end
+
+    def keep_owner(file, before)
+      file.chown(before.uid, before.gid) if before
+    rescue Errno::EPERM
       nil
     end
 
