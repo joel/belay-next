@@ -12,7 +12,6 @@
 - Plugins in locked containers, five of them written from the documentation alone.
 - The installation on a clean Ubuntu in a container, with a Ruby of its own (`deploy/test/`).
 - A look at 22 real services beside the running first generation, read only, with the same result.
-
 - Releases: image and tarballs for two architectures, with attestations, published only when every check has passed.
 - A real server with 22 services, moved over from 0.1.2, back and forward again.
 
@@ -28,3 +27,4 @@
 - 2027-01-01: two independent reviews, repaired.
 - 2027-01-01: the whole acceptance suite.
 - 2027-01-01: 1.0.0 released and in production, with a proven way back.
+- 2027-01-01: 1.0.2 released, and installed over 1.0.0 the documented way.

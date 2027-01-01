@@ -71,7 +71,8 @@ Docker refuses when a container uses the image. Do not use `docker image prune -
 
 - **Docker 28 or newer.** Older versions cannot lock the copy in, and then Belay refuses to make one.
 - **Registries with https.** Others are not supported.
-- **To be the only one.** Nothing else may update a service in its care. Belay notices it at the next look, leaves the service alone, and says what to do.
+- **To be the only one.** Nothing else may update a service in its care. Look at your backup scripts too: `docker compose -f compose.yaml up -d` leaves out the override file, and with it the version that Belay
+  has pinned. `docker compose --project-directory FOLDER up -d` reads both. Belay notices it at the next look, leaves the service alone, and says what to do.
 - **Files that are applied.** Before an update, Belay notices when a container runs another image than the files say. It does not notice other changes in `compose.yaml` that you have not applied yet. They go in with the update, so run
   `docker compose up -d` after each change.
 - **Room for its lines in `docker-compose.override.yml`.** When your own lines there share an anchor with another service, or hold a section with variables on one line, Belay cannot write beside them. It refuses, and says which lines to move.
