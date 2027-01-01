@@ -160,7 +160,8 @@ module Belay
     end
 
     def proven?(system, service)
-      troubles = service.plugins.flat_map { |name, settings| system.plugins.problems(name, settings) }
+      plugins = system.plugin_host({}) # without the database, because this also runs before the engine ever did
+      troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings) }
       raise Fail, troubles.join("; ") if troubles.any?
       system.workshop.live(service) unless service.watch?
       say("ok       #{service.id}")
