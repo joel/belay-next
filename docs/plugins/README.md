@@ -84,7 +84,7 @@ Replace `pypi/plugin.yml` with this. The person who adds your plugin sees these 
 
 <!-- file: plugin.yml -->
 ```yaml
-contract: "0.9"
+contract: "0.10"
 name: pypi
 version: 0.1.0
 title: PyPI
