@@ -2,6 +2,35 @@
 
 ## Active
 
+### BELAY-0021 — Going back can fail without an event
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+A way back that fails, and an adoption that is taken back, send no event to plugins. Find out whether the page and the built-in messages tell the owner, and decide what plugins should hear.
+
+#### Acceptance criteria
+
+- Every end that needs a person is told to whoever listens
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Read the ends of `Operations::GoBack` and of an adoption.
+
 ### BELAY-0019 — Release notes that come after the image
 
 - Status: ready
