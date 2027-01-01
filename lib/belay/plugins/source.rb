@@ -4,17 +4,15 @@ require "tmpdir"
 
 module Belay
   module Plugins
-    # Where a plugin comes from: the name of one that comes with Belay, a folder, or a git repository at one commit.
+    # Where a plugin comes from when no registry has it: a folder, or a git repository at one commit.
     class Source
       REPOSITORY = %r{\A(?<url>[a-z]+://[^#\s]+)(?:#(?<commit>[^:]*)(?::(?<inside>.*))?)?\z}
       COMMIT = /\A(?:\h{40}|\h{64})\z/
       INSIDE = %r{\A(?!/)(?!(?:.*/)?\.{1,2}(?:/|\z))[^[:cntrl:]\\]+\z} # a folder below, without a way up
 
-      # shelf: nil when a plugin that comes with Belay cannot be meant
-      def initialize(text, shelf: nil, command: Command.new, protocols: %w[https])
-        @name, @shelf, @command, @protocols = text, shelf, command, protocols
+      def initialize(text, command: Command.new, protocols: %w[https])
+        @name, @command, @protocols = text, command, protocols
         @repository = REPOSITORY.match(text)
-        @shipped = shelf&.shipped_folder(text) if text.match?(ManifestReader::NAME)
         check_repository if @repository
       end
 
@@ -24,10 +22,7 @@ module Belay
       def inside = @repository&.[](:inside)
 
       # What stands in plugins.lock, and what "belay plugin add" understands from any folder.
-      def place = (@repository || @shipped) ? @name : File.realpath(@name)
-
-      # One of those that come with Belay.
-      def shipped? = !@shipped.nil?
+      def place = @repository ? @name : File.realpath(@name)
 
       # Nil when nothing has to be fetched.
       def announcement
@@ -38,14 +33,11 @@ module Belay
       # Yields a folder with the files.
       def open(&)
         return fetch(&) if @repository
-        return yield(@shipped) if @shipped
-        raise Refuse, "there is no folder #{@name}#{", no registry has such a plugin, and none with this name comes with Belay#{Mistakes.hint(@name, shipped_names)}" if @shelf}" unless File.directory?(@name)
+        raise Refuse, "there is no folder #{@name}" unless File.directory?(@name)
         yield @name
       end
 
       private
-
-      def shipped_names = @shelf.shipped.map(&:name)
 
       def check_repository
         protocol = @repository[:url][/\A[a-z]+/]

@@ -20,7 +20,7 @@ module Belay
         "search" => ["[WORDS]", "look for a plugin in the lists of your registries"],
         "show" => ["NAME", "everything about one plugin of a registry"],
         "update" => ["[NAME]", "bring newer versions, and see what they want more"],
-        "list" => ["", "the plugins that are here, and those that come with Belay"],
+        "list" => ["", "the plugins that are here"],
         "remove" => ["NAME", "take a plugin away"]
       }.freeze
 

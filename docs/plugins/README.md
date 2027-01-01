@@ -370,12 +370,12 @@ Use `printf` and not `echo` for what came from outside, and let `jq` build all J
 
 ## Good ones to copy from
 
-They come with Belay, in the folder [plugins](../../plugins), and go the same road as yours.
+They are in the public registry, with their files in [joel/belay-plugins](https://github.com/joel/belay-plugins), and go the same road as yours. [Its website](https://joel.github.io/belay-plugins/) shows all of them.
 
 | Plugin | Shows how to |
 | --- | --- |
-| [npm](../../plugins/npm) | keep it small: one request, good errors |
-| [forgejo](../../plugins/forgejo) | let the owner choose the server, and use an optional secret |
-| [numbers](../../plugins/numbers) | write a check |
-| [home-assistant](../../plugins/home-assistant) | pass on events, and cope with one that comes twice |
-| [gotify](../../plugins/gotify) | do it in plain shell with `jq` |
+| [npm](https://github.com/joel/belay-plugins/tree/main/sources/npm) | keep it small: one request, good errors |
+| [forgejo](https://github.com/joel/belay-plugins/tree/main/sources/forgejo) | let the owner choose the server, and use an optional secret |
+| [numbers](https://github.com/joel/belay-plugins/tree/main/sources/numbers) | write a check |
+| [home-assistant](https://github.com/joel/belay-plugins/tree/main/sources/home-assistant) | pass on events, and cope with one that comes twice |
+| [gotify](https://github.com/joel/belay-plugins/tree/main/sources/gotify) | do it in plain shell with `jq` |

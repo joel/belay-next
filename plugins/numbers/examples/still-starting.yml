@@ -1,8 +1,0 @@
-name: waits while the service starts
-ask: check
-settings: { path: /api/stats, names: pages }
-web:
-  service:/api/stats: { status: 503, body: Starting }
-expect:
-  state: wait
-  why: "/api/stats does not answer: 503"

@@ -15,34 +15,18 @@ module Belay
           raise Refuse, "there is no plugin called #{name} here#{Mistakes.hint(name, entries.map(&:name))}" if name && entries.none? { it.name == name }
           entries = entries.select { it.name == name } if name
           refresh
-          found = entries.map { [it, source(it)] }
-          found.each { |entry, source| say remark(entry) if remark(entry) && (source.nil? || stopped(entry)) }
+          found = entries.map { [it, @desk.registries.newer(it)] }
+          found.each { |entry, offer| say remark(entry) if remark(entry) && (offer.nil? || stopped(entry)) }
           return say("Nothing is newer.") || 0 if found.none?(&:last)
-          found.select(&:last).map { |entry, source| bring(entry, source) }.max
-        end
-
-        # What to add in its place: an Offer, the name of one that comes with Belay, or nil.
-        def source(entry)
-          @desk.registries.newer(entry) || (entry.name if shipped(entry))
-        end
-
-        def shipped(entry)
-          return unless entry.registry == Registries::Public::NAME && entry.source == entry.name
-          coming = @desk.shelf.shipped.find { it.name == entry.name } or return
-          (Registries::Release.number(coming.version) <=> Registries::Release.number(entry.manifest.version)).positive?
+          found.select(&:last).map { |entry, offer| bring(entry, offer) }.max
         end
 
         # One that cannot be updated does not hold up the others.
-        def bring(entry, source)
-          source.is_a?(String) ? shipped_one(source) : from_registry(source)
+        def bring(entry, offer)
+          from_registry(offer)
         rescue Fail => e
           say PlainText.sentence("#{entry.name}: #{e.message}")
           1
-        end
-
-        def shipped_one(name)
-          source = Source.new(name, shelf: @desk.shelf)
-          source.open { |folder| from_folder(source, folder) }
         end
 
         def stopped(entry) = @desk.registries.stopped(entry)

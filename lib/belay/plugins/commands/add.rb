@@ -19,28 +19,28 @@ module Belay
           offer = versioned ? offer(versioned[:what], version: versioned[:version]) : offer(text)
           raise Refuse, "no registry has a plugin #{versioned[:what]}, and only a registry has versions to choose from" if versioned && offer.nil?
           return from_registry(offer) if offer
-          source = Source.new(text, shelf: @desk.shelf)
+          source = Source.new(text)
           say source.announcement if source.announcement
           source.open { |folder| from_folder(source, folder) }
         end
 
         def from_folder(source, folder)
           @desk.shelf.stage(folder) do |staged|
-            registry = source.shipped? ? Registries::Public::NAME : Shelf::DIRECT
-            propose(staged.manifest, staged.digest, registry) do |allow|
-              @desk.shelf.install(staged, source: source.place, registry:, &allow)
+            propose(staged.manifest, staged.digest, Shelf::DIRECT) do |allow|
+              @desk.shelf.install(staged, source: source.place, registry: Shelf::DIRECT, &allow)
             end
           end
         end
 
-        # Nil when the words mean a folder, a commit, or a plugin that comes with Belay.
+        # Nil when the words mean a folder or a commit. A bare name that is no folder here is asked of the registries, which say
+        # why when none of them has it.
         def offer(text, version: nil)
           place, name = Registries::FULL_NAME.match(text)&.values_at(:registry, :name) || [nil, text]
           return if !ManifestReader::NAME.match?(name) || (place && @desk.registries[place].nil?)
           raise Refuse, "#{text} is a plugin of a registry and also a folder here. For the folder, write ./#{text}" if place && File.directory?(text)
           refresh
           found = @desk.registries.all.select { (place.nil? || it.name == place) && it.list&.find(name) }
-          @desk.registries.find(text, version:) if place || found.any?
+          @desk.registries.find(text, version:) if place || found.any? || !File.directory?(text)
         end
 
         def from_registry(offer)
