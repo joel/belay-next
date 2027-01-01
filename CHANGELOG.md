@@ -6,6 +6,7 @@ For the people who run Belay. The newest version is at the top.
 
 - **Belay shows known security holes and the last days of versions**, and says what an update closes. It needs a plugin that knows them, and for most services no line in `belay.yml`. You get a message for each new one, and one for all when there are more than five at once.
   A warning never makes an update go in earlier or later; the button is yours.
+- You get a message when going back fails and the service stays as it was, and when an adoption is undone. Before, only the page showed it.
 - **The plugin contract is 0.10.** Plugins for 0.9 work as before. New: the question `warnings`, settings that fill themselves (`from`) or belong to one question (`for`), and a check knows whether it is asked before or after the
   update. `belay config` now looks at the settings of a plugin for each question by itself.
 - **Plugins come from registries**: signed lists, a public one and those you name in `belay.yml`, on a web server, in a private git repository or in a folder. `belay plugin search`, `show` and `update` are new, and the page can add a
@@ -18,7 +19,7 @@ For the people who run Belay. The newest version is at the top.
 - `belay plugin publish` proposes a plugin to the public registry, and `belay registry` is for everybody who keeps one of their own.
 - **If you added a plugin from a folder or a commit:** it works as before. `belay config` shows the line `from: direct` that belongs to it in `belay.yml` now.
 - A pattern in `belay.yml` (`only`, `match`, `log_fail`) has two seconds for a text. One that takes longer is a fault that Belay tells you, and no longer keeps it busy.
-- **For authors of plugins:** events promise `data.run`, so a start and its end can be paired. Examples can set `event.id` and `event.time`; `plugin run` takes `--id`, `--time`, `--subject` and `--data`, and `plugin new` takes `--title`. `plugin run … warnings --running VERSION` says which warnings are about a version.
+- **For authors of plugins:** events promise `data.run`, so a start and its end can be paired. New events: `update.skipped`, `service.stayed` and `service.not_adopted`. [What each event holds](docs/plugins/contract.md#event) is a table now, and `update.waiting` and `plugin.stopped` hold the versions they are about. A refused token is worth a retry for an event. Examples can set `event.id` and `event.time`; `plugin run` takes `--id`, `--time`, `--subject` and `--data`, and `plugin new` takes `--title`. `plugin run … warnings --running VERSION` says which warnings are about a version.
 - After this version has started once, 1.0.2 cannot open its database any more. To be able to go back, keep a copy of the state folder.
 
 ## 1.0.2

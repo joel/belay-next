@@ -17,15 +17,22 @@ module Belay
             private
 
             def name = "Make a plugin"
-            def in_short = "From an idea to a plugin that others can add, in five steps."
+            def in_short = "From an idea to a plugin that others can add, in six steps."
             def path = "make-a-plugin.html"
 
             def content
               header(class: "head") do
                 h1 { "Make a plugin" }
-                p(class: "lead") { "You need a folder, a program in the language you like, and a server on which Belay runs, or a copy of its code." }
+                p(class: "lead") { "You need a computer with Docker, and a program in the language you like. You do not need a server." }
               end
-              ol(class: "steps") { [:begin_it, :write_it, :test_it, :show_it, :propose_it].each { |step| li { send(step) } } }
+              ol(class: "steps") { [:get_belay, :begin_it, :write_it, :test_it, :show_it, :propose_it].each { |step| li { send(step) } } }
+            end
+
+            def get_belay
+              step("Get Belay", "Where Belay is installed, you have the command already. Anywhere else, take a copy of its code and build the image in which plugins run. This needs Ruby 4; the documentation also shows the way with Docker alone. The last line leaves the copy, because your plugin belongs in a folder of its own.") do
+                command("git clone https://github.com/joel/belay-next\ncd belay-next\nbundle install\ndocker build -t belay:dev .\nalias belay=\"$PWD/plugins/_dev/belay\"\ncd ..")
+                p { documentation("plugins/#what-you-need", "What you need") }
+              end
             end
 
             def begin_it

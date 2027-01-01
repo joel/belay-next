@@ -90,9 +90,14 @@ RSpec.describe "docs/plugins" do
     end
 
     it "names every event, and no other" do
-      listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
-      listed = listed.except("data.text", "data.title", "data.run")
+      listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| ([^|]+) \| [^|]+ \|$/).to_h
       expect(listed).to eq Belay::Domain::Event::TYPES
+    end
+
+    it "says the same about the data of each event in both places" do
+      table = ->(page) { pages[page][/^\| `type` \| when \|.*?\n\n/m] || pages[page][/^\| `type` \| when \|.*/m] }
+      expect(table.call("events").strip).to eq table.call("contract").strip
+      expect(EventData.documented.keys).to eq Belay::Domain::Event::TYPES.keys
     end
 
     it "has the real limits and the real version" do

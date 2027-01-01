@@ -30,6 +30,7 @@ RSpec.describe Belay::Plugins::Manifest do
     settings = {repo: {per: "service", from: "github", about: "x"}}
     expect(wrong(answers: ["warnings"], settings:, private: true)).to contain_exactly(/answers: warnings and private and from came with the contract 0\.10\. Write contract: "0\.10"/)
     expect(wrong(answers: ["event"], events: ["warning.found"])).to contain_exactly(/events: warning\.found came with/)
+    expect(wrong(answers: ["event"], events: %w[update.skipped service.stayed])).to contain_exactly(/events: update\.skipped and events: service\.stayed came with/)
     expect(manifest(contract: "0.10", answers: ["warnings"], settings:, private: true)).to have_attributes(private: true)
     expect(manifest).to have_attributes(private: false, contract: "0.9")
   end

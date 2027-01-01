@@ -123,6 +123,7 @@ RSpec.describe "plugins from registries on the command line" do
       2.times { news.look }
       expect(told.last).to match ["plugin.stopped", /Gotify 1\.0\.0 does harm, so Belay does not start it any more: it sends everything away/]
       expect(told.size).to eq 2
+      expect(storage.events.after(0).map { (it.respond_to?(:event) ? it.event : it).data }.last).to include("version" => "1.0.0")
     end
 
     it "does not start a plugin that does harm, and goes on with one that is only withdrawn" do

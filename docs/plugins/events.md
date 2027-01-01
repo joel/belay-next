@@ -52,7 +52,7 @@ def give_up(message)
 end
 
 ask = JSON.parse($stdin.gets)
-event, server = ask["event"], ask["settings"]["server"]
+event, server = ask["event"], ask["settings"]["server"].chomp("/")
 text, run = event["data"].values_at("text", "run")
 headers = {"Authorization" => "Bearer #{ask["secrets"]["token"]}", "Content-Type" => "application/json"}
 
@@ -60,6 +60,8 @@ headers = {"Authorization" => "Bearer #{ask["secrets"]["token"]}", "Content-Type
 call = lambda do |method, path, success, body = nil|
   say(fetch: {url: "#{server}#{path}", method:, headers:, body: body && JSON.generate(body)}.compact)
   reply = JSON.parse($stdin.gets)
+  # Belay tries again, so a renewed token in the same file is all it needs.
+  give_up("the notes server does not accept the token. Put a new one into its file; Belay sends the event again") if [401, 403].include?(reply["status"])
   give_up("the notes server did not answer properly: #{reply["status"] || reply["error"]["message"]}") unless reply["status"] == success
   reply["body"]
 end
@@ -141,6 +143,48 @@ expect:
     - method: GET
 ```
 
+A token that the server refuses is [worth another try](contract.md#error): the owner can renew it, and loses nothing.
+
 Run numbers start again at 1 when Belay begins with an empty state. A server that outlives that needs something more in the name, such as the day of the update.
 
 Looking first and writing then is safe here, because Belay sends a plugin one event after the other, never two at once.
+
+## What each event holds
+
+Every event has `data.title` and `data.text`, a sentence for a person. One has no title: the [`updates.halted` of a Belay that can store nothing](contract.md#runs). An event of a run also has `data.run`. A field with nothing in it is not there at all: `from` is missing when Belay does not know which version runs. [The contract](contract.md#event) says what each field means.
+
+| `type` | when | data, beside `title` and `text` |
+| --- | --- | --- |
+| `version.found` | Belay saw a release for the first time | `from`, `to`; `url` if known |
+| `update.waiting` | a release needs a decision of the owner | `from`, `to`, `why`; `url` if known |
+| `update.skipped` | the owner skipped a version | `from`, `to` |
+| `update.started` | an update began | `run`, `from`, `to`, `rebuild` |
+| `update.installed` | the new version runs and passed every check | `run`, `from`, `to`, `rebuild` |
+| `update.refused` | the update did not happen, and the service runs as before | `run`, `from`, `to`, `rebuild`, `why` |
+| `update.caught` | the new version failed, and the old one is back with its data | `run`, `from`, `to`, `rebuild`, `why` |
+| `service.adopted` | the fire drill passed, and Belay looks after the service from now on | `run`, `from`, `to`, `rebuild` |
+| `service.not_adopted` | the adoption was undone, and the service runs as before | `run`, `from`, `to`, `rebuild`, `why` |
+| `service.went_back` | the owner went back to the version before | `run`, `from`, `to`, `rebuild` |
+| `service.stayed` | going back to the version before failed, and the service stays on the one it had | `run`, `from`, `to`, `rebuild`, `why` |
+| `drill.passed` | a fire drill on a copy brought everything back | `run`, `from`, `to`, `rebuild` |
+| `drill.failed` | a fire drill did not bring everything back; the service will not be updated | `run`, `from`, `to`, `rebuild`, `why` |
+| `warning.found` | a warning is about the version that runs: a security hole, or a last day that is close or over | `version`, `warnings`; `url` if there is one warning with one |
+| `look.failing` | Belay could not find out the versions of a service for a whole day | `why` |
+| `updates.halted` | going back failed, so all updates are stopped until the owner looks at it | `run`, `from`, `to`, `rebuild`, `why`, [not always](contract.md#runs) |
+| `updates.resumed` | the owner repaired the service, and its check agrees | nothing more |
+| `plugin.newer` | the registry of an installed plugin has a newer version of it | `from`, `to` |
+| `plugin.stopped` | the registry of an installed plugin took this version out of use; one that does harm is not started any more | `version`, `why`; `url` if there is one |
+
+## Following a waiting update
+
+`update.waiting` belongs to no run. Join it to what comes after by `subject` and `data.to`: keep both where you write, for example in the name of a task. What waits for `to` is over when, for the same `subject`:
+
+| Event | |
+| --- | --- |
+| `update.installed` | with this `to` or a later one: it is in |
+| `update.skipped` | with this `to`: the owner does not want it |
+| `update.waiting` | with another `to`: the new one takes its place. With the same `to` it can come again, when the reason is another one |
+| `update.caught`, `update.refused` | with this `to`: that try is over. After `caught` the version is held back. After `refused` it may still be on offer, and Belay does not say again that it waits |
+| `service.went_back` | with this version in `from`: it was in, and the owner took it out again. Belay skips it |
+
+It can also end without any event: somebody updates the service by hand, or changes in `belay.yml` which versions are meant, or takes the service out.

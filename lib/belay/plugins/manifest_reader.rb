@@ -9,7 +9,8 @@ module Belay
     # of them, each with what to do.
     class ManifestReader
       KEYS = %w[contract name version title about homepage licence image run answers events settings hosts secrets private].freeze
-      SINCE = "0.10" # of warnings, from, for and private
+      SINCE = "0.10" # of warnings, from, for, private and these events
+      SINCE_EVENTS = %w[warning.found update.skipped service.stayed service.not_adopted].freeze
       NAME = /\A[a-z][a-z0-9-]{1,39}\z/
       FIELD = /\A[a-z][a-z0-9_]{0,39}\z/
       IMAGE = %r{\A(?:sha256:\h{64}|[a-z0-9][a-z0-9._:/-]*(?:@sha256:\h{64})?)\z}
@@ -81,7 +82,7 @@ module Belay
       # An older Belay would refuse such a plugin. Its author should hear that before the owners do.
       def needs_newer(manifest)
         return if manifest.contract.nil? || manifest.since?(SINCE)
-        new = {"answers: warnings" => manifest.answers?("warnings"), "events: warning.found" => manifest.events.include?("warning.found"),
+        new = {"answers: warnings" => manifest.answers?("warnings"), **(manifest.events & SINCE_EVENTS).to_h { ["events: #{it}", true] },
                "private" => @values.key?("private"), "from" => manifest.settings.values.any?(&:from),
                "for" => [*manifest.settings.values, *manifest.secrets.values].any? { it.questions.any? }}.select { |_, used| used }.keys
         wrong("#{new.join(" and ")} came with the contract #{SINCE}. Write contract: \"#{SINCE}\"") if new.any?
