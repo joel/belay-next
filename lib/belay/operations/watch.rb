@@ -37,7 +37,7 @@ module Belay
         ends, said = @clock.now + ready, nil
         begin
           yield
-        rescue Final
+        rescue Final, Refuse # waiting would not change it
           raise
         rescue Fail => e
           @log.call("waiting: #{e.message}") if e.message != said

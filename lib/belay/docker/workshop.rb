@@ -46,10 +46,12 @@ module Belay
         Dir[File.join(@copies, "belay-*")].each { Copy.erase(@daemon, it) }
       end
 
-      # {disk => free bytes} of the disks that hold these folders
-      def room(folders)
-        found = folders.map { nearest(it) }.uniq
-        @daemon.command.out!("df", "-Pk", *found).lines.drop(1).to_h { |line| line.split.then { [it[5..].join(" "), it[3].to_i * 1024] } }
+      Disk = Data.define(:name, :free)
+
+      # The disk that holds a folder, also when the folder is not there yet.
+      def disk(folder)
+        line = @daemon.command.out!("df", "-Pk", nearest(folder)).lines.last.split
+        Disk.new(name: line[5..].join(" "), free: line[3].to_i * 1024)
       end
 
       attr_reader :copies

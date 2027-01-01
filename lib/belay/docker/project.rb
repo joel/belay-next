@@ -37,6 +37,9 @@ module Belay
       # Everything Compose knows about the project, with all variables filled in. A dollar sign in a value is written as $$.
       def model = @model ||= resolve("-f", path(@main), *(["-f", path(OVERRIDE)] if File.exist?(path(OVERRIDE))))
 
+      # Forgets the model, because a person can edit the files at any time.
+      def refresh = @model = nil
+
       # The same, as it would be with another override file. Nothing in the folder changes.
       def model_with(override)
         return resolve("-f", path(@main)) if override.empty?

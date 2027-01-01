@@ -30,7 +30,6 @@ module Belay
 
       def initialize(path, clock: Time)
         @lock = Monitor.new
-        @moved = @lock.new_cond
         @pulse = (clock.now.to_f * 1000).to_i # higher than any number before a restart
         @db = connect(path)
         @cares, @releases, @opinions = Cares.new(self), Releases.new(self), Opinions.new(self, clock)
@@ -43,7 +42,7 @@ module Belay
         @lock.synchronize do
           next yield if @db.transaction_active?
           result = @db.transaction(:immediate) { yield }
-          moved
+          @pulse += 1
           result
         end
       end
@@ -57,24 +56,12 @@ module Belay
         end
       end
 
-      # A number that grows with every stored change, so that a page can ask whether it is still up to date.
+      # Another number after every stored change, so that a page can ask whether it is still up to date.
       def pulse = @lock.synchronize { @pulse }
-
-      def wait_for_change(after:, seconds:)
-        @lock.synchronize do
-          @moved.wait(seconds) if @pulse <= after
-          @pulse
-        end
-      end
 
       def close = @lock.synchronize { @db.close }
 
       private
-
-      def moved
-        @pulse += 1
-        @moved.broadcast
-      end
 
       def connect(path)
         db = SQLite3::Database.new(path)

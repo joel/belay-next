@@ -14,7 +14,14 @@ RSpec.describe Belay::Operations::Hop do
 
   def hop(stack, **more) = described_class.new(stack:, journal:, watch: watch(stack), clock:, log: lines.method(:<<), **more)
 
-  def update(stack, **more) = hop(stack).call(pins: {"app" => "2.0"}, tally: Belay::Domain::Tally.new, **more)
+  def update(stack, commands: []) = jump(hop(stack), commands)
+
+  def jump(hop, commands = [])
+    hop.call(tally: Belay::Domain::Tally.new) do |stack|
+      stack.pin({"app" => "2.0"})
+      commands.each { |service, words| stack.run_once(service, words) }
+    end
+  end
 
   def recover(journal, stack)
     Belay::Operations::WayBack.new(stack:, journal:, watch: watch(stack), clock:, log: lines.method(:<<)).call unless journal.done?
@@ -63,7 +70,7 @@ RSpec.describe Belay::Operations::Hop do
   it "goes on when only the progress cannot be recorded" do
     stack = Fakes::Stack.new
     stage = ->(name) { raise Errno::ENOSPC unless name == :backup }
-    hop(stack, stage:).call(pins: {"app" => "2.0"}, tally: Belay::Domain::Tally.new)
+    jump(hop(stack, stage:))
     expect(stack.pinned).to eq "2.0"
   end
 
@@ -83,7 +90,10 @@ RSpec.describe Belay::Operations::Hop do
       journal = Belay::Storage::Journals.new("#{folder}/b").open("wiki", "count")
       watch = Belay::Operations::Watch.new(stack, clock:, log:)
       begin
-        described_class.new(stack:, journal:, watch:, clock:, log:).call(pins: {"app" => "2.0"}, tally: Belay::Domain::Tally.new, commands: [["app", ["migrate"]]])
+        described_class.new(stack:, journal:, watch:, clock:, log:).call(tally: Belay::Domain::Tally.new) do
+          it.pin({"app" => "2.0"})
+          it.run_once("app", ["migrate"])
+        end
       rescue Belay::Operations::Fell
         nil
       end
@@ -109,8 +119,7 @@ RSpec.describe Belay::Operations::Hop do
           stack = Fakes::Stack.new(sick:, power: number)
           story = journals.open("wiki", "twice-#{second}")
           begin
-            described_class.new(stack:, journal: story, watch: watch(stack), clock:, log: lines.method(:<<))
-              .call(pins: {"app" => "2.0"}, tally: Belay::Domain::Tally.new)
+            jump(described_class.new(stack:, journal: story, watch: watch(stack), clock:, log: lines.method(:<<)))
           rescue Fakes::PowerCut, Belay::Operations::Fell
             nil
           end
