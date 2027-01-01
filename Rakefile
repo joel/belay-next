@@ -16,4 +16,27 @@ task :diagrams do
   Dir["docs/diagrams/*.yml"].each { File.write(it.sub(/yml\z/, "svg"), Sketch.draw(File.basename(it, ".yml"), File.read(it))) }
 end
 
+namespace :site do
+  desc "Build the documentation website in site/build"
+  task :build do
+    require_relative "site/load"
+    pages = Site::Build.new(root: __dir__, out: File.join(__dir__, "site/build")).call
+    puts "#{pages} pages in site/build"
+  rescue Site::Mistakes, Sketch::Mistake => e
+    abort e.message
+  end
+
+  desc "Show the website on http://127.0.0.1:4000, and build it again after a change"
+  task :serve do
+    require_relative "site/load"
+    Site::Preview.start(root: __dir__, port: Integer(ENV.fetch("PORT", "4000")))
+  end
+
+  desc "Take the pictures in docs/images again, from the demo. Needs Node and Google Chrome"
+  task :pictures do
+    require_relative "site/load"
+    Site::Camera.new(out: "docs/images").take
+  end
+end
+
 task default: %i[standard spec]
