@@ -57,12 +57,12 @@ one you asked for.
 When there was no answer, `error` stands there instead of `status`:
 
 ```json
-{"error": {"code": "not_allowed", "message": "forgejo may not talk to https://example.com. It may talk to: https://git.example.org"}}
+{"error": {"code": "not_allowed", "message": "forgejo may not talk to https://example.com. The hosts in its plugin.yml allow: https://git.example.org"}}
 ```
 
 | `code` | |
 | --- | --- |
-| `not_allowed` | Belay did not do it: another host, a redirect to another server, a secret in the wrong place, a forbidden header. Trying again does not help |
+| `not_allowed` | Belay did not do it: another host, a redirect to another server, a secret in the wrong place, a forbidden header. That stays so until somebody changes the plugin or its settings. You can report it like any other failure |
 | `no_answer` | nobody there, too slow, or a certificate that nobody trusts |
 | `too_large` | the body is over the limit |
 | `too_many` | no more requests for this question |
@@ -142,7 +142,7 @@ Then say one of these:
 | `broken` | more time cannot help. Belay ends the waiting at once. When unsure, say `wait` |
 
 `why` is needed for `wait` and `broken`: one short sentence for the owner. `numbers` are optional. Belay compares them with the ones from before the update. When one is lower, or missing, data was lost, and the old
-version comes back. So send only numbers that cannot fall on a good day.
+version comes back. So send only numbers that cannot fall on a good day: pages and photos, but not backups when old ones are deleted. There is no way to send a number that is only shown.
 
 A check can only say no. An `error`, a crash or silence never counts as `ok`.
 

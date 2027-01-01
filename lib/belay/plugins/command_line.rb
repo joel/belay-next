@@ -32,7 +32,7 @@ module Belay
       rescue OptionParser::ParseError => e
         help(e.message)
       rescue Fail => e
-        @desk.out.puts e.message.sub(/\A[a-z]/, &:upcase)
+        @desk.out.puts PlainText.sentence(e.message)
         1
       end
 

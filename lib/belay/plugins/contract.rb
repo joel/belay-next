@@ -58,7 +58,7 @@ module Belay
         said = JSON.parse(line)
         raise Broken, "each line must be a JSON object such as {\"answer\": …}, not #{sample(line)}" unless said.is_a?(Hash)
         kinds = said.keys & %w[fetch answer error]
-        raise Broken, "each line must hold exactly one of fetch, answer and error; this one has #{kinds.any? ? kinds.join(" and ") : "none"}: #{sample(line)}" unless kinds.one?
+        raise Broken, "each line must hold exactly one of fetch, answer and error; this one has #{kinds.any? ? kinds.join(" and ") : "none"}: #{sample(line)}#{Mistakes.hint(said.keys.first, %w[fetch answer error]) if kinds.none?}" unless kinds.one?
         inside = said[kinds.first]
         raise Broken, "#{kinds.first} must hold an object, such as {\"#{kinds.first}\": {…}}, not #{sample(inside.to_json)}" unless inside.is_a?(Hash)
         [kinds.first, inside]

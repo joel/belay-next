@@ -97,7 +97,7 @@ module Belay
         raise Closed, "only addresses that start with https:// or http:// are possible" unless uri.is_a?(URI::HTTP) && !uri.hostname.to_s.empty?
         raise Closed, "a login does not belong in an address; use a secret" if uri.userinfo
         origin = Origin.of(uri)
-        raise Closed, "#{@name} may not talk to #{origin}. It may talk to: #{@origins.any? ? @origins.keys.join(", ") : "nobody"}" unless @origins.key?(origin)
+        raise Closed, "#{@name} may not talk to #{origin}. The hosts in its plugin.yml allow: #{@origins.any? ? @origins.keys.join(", ") : "nothing"}" unless @origins.key?(origin)
         [uri, origin]
       rescue URI::InvalidURIError
         raise Closed, "this is not a valid address. Letters such as spaces must be written as %20"

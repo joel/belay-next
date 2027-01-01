@@ -18,9 +18,11 @@ module Belay
         BROKEN = STATUS.call(500)
         REFUSALS = {"says 401, please log in" => STATUS.call(401), "says 404, not found" => STATUS.call(404), "says 500, it is broken itself" => BROKEN,
                     "does not answer" => {error: "no_answer"}}.freeze
-        ODD = {"answers with nothing" => ["text/plain", ""], "answers with a web page" => ["text/html", HTML], "answers with null" => ["application/json", "null"],
-               "answers with an empty object" => ["application/json", "{}"], "answers with a list of nothing" => ["application/json", "[null]"]}
-          .transform_values { |type, body| {status: 200, headers: {"content-type" => type}, body:} }.freeze
+        PAGE = ->((type, body)) { {status: 200, headers: {"content-type" => type}, body:}.freeze }
+        # No data at all, and data that is strange or empty. The second may be right: some servers write null for an empty list.
+        NONSENSE = {"answers with nothing" => ["text/plain", ""], "answers with a web page" => ["text/html", HTML]}.transform_values(&PAGE).freeze
+        ODD = {"answers with null" => ["application/json", "null"], "answers with an empty object" => ["application/json", "{}"],
+               "answers with a list of nothing" => ["application/json", "[null]"]}.transform_values(&PAGE).freeze
 
         def initialize(manifest, folder, sandbox)
           @manifest, @folder, @sandbox = manifest, folder, sandbox

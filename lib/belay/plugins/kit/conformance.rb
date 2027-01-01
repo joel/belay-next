@@ -23,7 +23,9 @@ module Belay
           FolderChecks.new(@folder, manifest, @sandbox).call.flatten.each { note(it) }
           return @checks unless @sandbox.image?(manifest)
           @trial = Trial.new(manifest, @folder, @sandbox)
-          worked = examples.select { |example, outcome| outcome.answer? && Judge.new(example).unexpected(outcome).empty? }
+          tried = examples
+          worked = tried.select { |example, outcome| outcome.answer? && Judge.new(example).unexpected(outcome).empty? }
+          only_errors(tried.map(&:first)).each { note(it) }
           worked.uniq { |example, _| example.ask }.each { |example, good| bad_day(example, good) }
           @checks
         end
@@ -57,6 +59,12 @@ module Belay
           end
         end
 
+        # A bad day is made from a good one. Without this, the tests would be missing and nobody would know.
+        def only_errors(examples)
+          asks = examples.group_by(&:ask).select { |_, all| all.all? { it.expect["error"] } }.keys
+          asks.map { Check.new(group: BAD_DAY, name: "#{it}: could be tried", advice: "All examples for '#{it}' expect an error. Add one that expects an answer; the tests for a bad day are made from it") }
+        end
+
         def bad_day(example, good)
           at_once(attempts(example, good)) { @trial.call(it.example, **it.options) }.each do |attempt, outcome|
             note(Check.new(group: BAD_DAY, name: "#{example.ask}: #{attempt.name}", advice: attempt.judgement.call(outcome), seconds: outcome.seconds))
@@ -73,6 +81,7 @@ module Belay
           return list if good.requests.empty? # it asks nobody, so nobody can let it down
           outside = (example.ask == "check") ? "the service" : "the web"
           Trial::REFUSALS.each { |name, answer| list << attempt.call("#{outside} #{name}", judge.method(:honest), instead: answer) }
+          Trial::NONSENSE.each { |name, answer| list << attempt.call("#{outside} #{name}", ->(outcome) { judge.noticed(good, outcome) }, instead: answer) }
           Trial::ODD.each { |name, answer| list << attempt.call("#{outside} #{name}", judge.method(:proper), instead: answer) }
           (2..[good.requests.size, 4].min).each { |number| list << attempt.call("only request number #{number} fails", judge.method(:proper), instead: Trial::BROKEN, at: number) }
           list

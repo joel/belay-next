@@ -45,6 +45,23 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(checks)).to include "Answer with an error; otherwise Belay thinks that there is nothing new"
   end
 
+  it "finds a list without versions that hides an answer without sense" do
+    checks = tested(good.sub('"no luck"}}', '"no luck"}}').sub("case $reply in", "case $reply in\n  *'log in'*'\"status\":200'*|*'\"status\":200'*'log in'*) echo '{\"answer\": {\"versions\": []}}' ;;"))
+    expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: the web answers with a web page"]
+    expect(advice(checks)).to include "Answer with an error, so that the owner hears of it"
+  end
+
+  it "asks for a good day when every example expects an error" do
+    checks = tested(yaml: example.sub("{ body: 1.2.0 }", "{ status: 500 }").sub(/versions: \[.*/, "error: { message: no luck }"))
+    expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: could be tried"]
+    expect(advice(checks)).to include "Add one that expects an answer"
+  end
+
+  it "knows that YAML turns 1.10 into another number" do
+    checks = tested(good.gsub("1.2.0", "1.10"), yaml: example.sub("body: 1.2.0", 'body: "1.10"').sub("1.2.0", "1.10"))
+    expect(advice(checks, "one")).to include "you expected 1.1. Put it in quotes in your example"
+  end
+
   it "explains a crash on an odd answer with the last words of the program" do
     checks = tested(good.sub('*) echo \'{"error": {"message": "no luck"}}\'', "*) echo 'cannot read this' >&2; exit 1"))
     expect(advice(checks, "answers with null")).to match(/It ended without an answer\. Its last words: cannot read this/)

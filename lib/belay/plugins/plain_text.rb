@@ -14,6 +14,9 @@ module Belay
       # One line, for a sentence or a name.
       def line(text, max) = cut(clean(text).gsub(/\s+/, " ").strip, max)
 
+      # With a capital at the start, unless it starts with a name such as plugin.yml or answer.versions.
+      def sentence(text) = text.sub(/\A[a-z]+(?=[ ,])/, &:capitalize)
+
       # Several lines, for release notes and logs.
       def block(text, max) = cut(clean(text).strip, max)
 

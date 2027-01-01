@@ -9,5 +9,5 @@ web:
         - { number: 3.1.4 }
 expect:
   versions:
-    - { version: 3.2.0, published: "2027-01-05T08:00:00Z", notes: Faster search. }
-    - { version: 3.1.4 }
+    - { version: "3.2.0", published: "2027-01-05T08:00:00Z", notes: Faster search. }
+    - { version: "3.1.4" }

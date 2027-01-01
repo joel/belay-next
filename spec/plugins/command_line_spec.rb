@@ -57,6 +57,11 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(said).to match(/Belay    asks versions\n.*settings: \{"app":"wiki"\}.*tester   wants GET https:\/\/api\.example\.org\/v\nweb      200, 5 bytes.*stderr   looking.*Belay understood 1 version:\n  1\.2\.0/m)
   end
 
+  it "tells of a field that Belay ignores" do
+    odd = plugin("read ask; echo '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\", \"publishd\": \"x\"}]}}'")
+    expect(belay("run", odd, "versions")).to match [0, /Belay +ignores something: answer\.versions\[0\]\.publishd is not a field.*Did you mean published\?/]
+  end
+
   it "explains a run that did not work" do
     expect(belay("run", folder, "versions")).to match [1, /app is missing \(which one\)/]
     expect(belay("run", folder, "running", "--set", "app=wiki")).to match [1, /does not answer 'running'. It answers: versions/]

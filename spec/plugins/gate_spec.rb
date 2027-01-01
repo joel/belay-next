@@ -13,7 +13,7 @@ RSpec.describe Belay::Plugins::Gate do
 
   it "fetches from the hosts of the plugin and from nobody else" do
     expect(fetch("https://api.example.org/a")).to eq("status" => 200, "url" => "https://api.example.org/a", "headers" => {}, "body" => "hello")
-    expect(refused("https://evil.example.org/a")).to match(%r{tester may not talk to https://evil\.example\.org\. It may talk to: https://api\.example\.org})
+    expect(refused("https://evil.example.org/a")).to match(%r{tester may not talk to https://evil\.example\.org\. The hosts in its plugin\.yml allow: https://api\.example\.org})
     expect(wire.requests.size).to eq 1
   end
 

@@ -191,6 +191,7 @@ module Belay
       # With a single host there is nothing to choose. With more, the author has to say where the secret belongs.
       def secret_hosts(values, place, hosts, settings)
         return hosts if values.nil? && hosts.one?
+        return wrong("#{place} has nowhere to go. Name its server under hosts", []) if values.nil? && hosts.empty?
         return wrong("#{place}.hosts is missing. Say to which of the hosts it may go", []) if values.nil? || values == []
         found = hosts(values, "#{place}.hosts", settings)
         (found - hosts).each { wrong("#{place}.hosts: #{it} is not among the hosts of the plugin") }

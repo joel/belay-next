@@ -20,13 +20,28 @@ RSpec.describe "docs/plugins" do
     expect(broken).to be_empty
   end
 
-  it "build a plugin in ten minutes that passes its tests" do
-    files = blocks("README").filter_map { |_, text, file| [file, text] if file }.to_h
-    expect(files.keys).to contain_exactly("plugin.yml", "plugin.rb", "examples/versions.yml")
+  it "close every block of code" do
+    pages.each_value { |text| expect(text.scan("```").size).to eq(text.scan(/^```\w*$/).size).and be_even }
+  end
+
+  describe "the plugin of ten minutes" do
+    files = pages["README"].scan(/<!-- file: (\S+) -->\n^```\w*\n(.*?)^```$/m).to_h
     template = Dir[File.join(Belay::ROOT, "plugins/_template/common/*")].to_h { [File.basename(it), File.read(it)] }
-    checks = Belay::Plugins::Kit::Conformance.new(plugin(files: template.merge(files)), sandbox: PluginHelpers::LocalSandbox.new).call
-    expect(checks.reject { it.state == :ok }).to be_empty
-    expect(checks.size).to eq 18
+
+    define_method(:tested) do |sandbox, **changed|
+      Belay::Plugins::Kit::Conformance.new(plugin(files: template.merge(files, changed.transform_keys(&:to_s))), sandbox:).call
+    end
+
+    it "passes its tests" do
+      checks = tested(PluginHelpers::LocalSandbox.new)
+      expect(checks.reject { it.state == :ok }).to be_empty
+      expect(pages["README"]).to include("All #{checks.size} checks passed")
+    end
+
+    it "passes them in shell as well", :docker do
+      checks = tested(DockerSandbox.new, "plugin.yml": files["plugin.yml"].sub("ruby, /plugin/plugin.rb", "sh, /plugin/plugin.sh"))
+      expect(checks.reject { it.state == :ok }).to be_empty
+    end
   end
 
   describe "the contract" do

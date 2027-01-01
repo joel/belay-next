@@ -59,7 +59,7 @@ module Belay
 
       def check(request)
         left = @entries.find { |entry| parts(request).any? { it.include?(entry.word) } } or return
-        raise Gate::Closed, "the secret #{left.secret.name} may only be used in one place: #{left.secret.place}"
+        raise Gate::Closed, "the secret #{left.secret.name} may only be used in one place: #{left.secret.place}. Write another 'place' in plugin.yml if it belongs elsewhere"
       end
 
       def parts(request) = [request.url, request.body, *request.headers.to_a.flatten].compact

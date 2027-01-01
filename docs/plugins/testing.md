@@ -5,7 +5,7 @@ belay plugin test ./my-plugin
 ```
 
 needs Docker and no network. It runs your program in the same locked container as on a server, with the same rules for hosts, secrets and limits. Only the web is replaced by what you recorded. It ends with the
-status 0 when nothing is wrong, so it fits into any CI.
+status 0 when nothing is wrong, so it fits into any CI. `✓` is fine, `✗` must be repaired, and `!` is advice that does not fail the test.
 
 ## The image
 
@@ -34,7 +34,7 @@ web:
     headers: { content-type: application/json }
     file: releases.json
 expect:
-  versions: [{ version: 1.25.0 }, { version: 1.24.0 }]
+  versions: [{ version: "1.25.0" }, { version: "1.24.0" }]
   requests:
     - headers: { Authorization: token an-invented-token }
 ```
@@ -53,6 +53,7 @@ expect:
 ### web
 
 The key is the address, exactly as your program asks for it. For anything but `GET`, write the method in front: `POST https://…`. In a check, the service is there as well: `service:/api/stats`.
+When a secret is part of the address, write the invented secret there, not a stand-in: `POST https://chat.example.org/hooks/an-invented-key`.
 
 Each answer has a `status` (200 if you do not say), `headers`, and its content as one of `json`, `body` (a text) or `file` (a file in `examples/`). `{ error: no_answer }` plays a server that is not there.
 
@@ -75,6 +76,8 @@ curl -s "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30" > my-
 
 Of an object, only the fields that you name are compared. A list must have all its entries in the right order. In `requests` you see the real secret, as the other server does.
 
+Put versions in quotes. Without them, YAML reads `1.10` as the number 1.1.
+
 ```yaml
 name: creates one notification for a service
 ask: event
@@ -91,15 +94,18 @@ expect:
 
 ## A bad day
 
-For every question, your first example that works is played again while something goes wrong. You write nothing for it.
+For every question, your first example that expects an answer, and gets it, is played again while something goes wrong. You write nothing more for it. When all examples of a question expect an error, the test tells you to add another one.
 
 | What happens | What is right |
 | --- | --- |
 | the question holds something new | the same answer as before |
 | the text of an event holds quotes, a line break and `$(…)` | it arrives to the letter |
 | the web says 401, 404 or 500, or does not answer | an `error`. In a check `wait` is fine too, and `ok` is not. After an event, never `answer` |
-| the web answers with nothing, a login page, `null`, `{}` or `[null]` | an answer or an `error`, and no crash |
+| the web answers with nothing, or a login page | an `error`, or an answer; an empty list of versions is not one |
+| the web answers with `null`, `{}` or `[null]` | an answer or an `error`, and no crash |
 | only the second, third or fourth request fails with 500 | the same |
+
+These tests cannot know what is true. When `{}` is no good answer from your server, and you make "no versions" of it, only an example of your own finds that.
 
 ## Finding a mistake
 
@@ -116,7 +122,8 @@ service   200, 2 bytes, application/json
 my-check  answers {"state":"broken","why":"the list has 0 entries, and there should be at least 1"}
 
 Belay understood: broken, the list has 0 entries, and there should be at least 1
-It took 0.15 seconds.```
+It took 0.15 seconds.
+```
 
 - Write to **stderr** whatever you want to see. It shows up as `stderr` at the end.
 - **"it took longer than 60 seconds. Did you flush stdout?"** In Ruby write `$stdout.sync = true`, in Python `print(…, flush=True)`. With `jq` it happens by itself.

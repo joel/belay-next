@@ -12,12 +12,18 @@ module Belay
 
         def initialize(example) = @example = example
 
+        # A field with a wrong name, found in a message of the plugin.
+        def self.stranger(field)
+          "#{field} is not a field of the contract, so Belay ignores it#{Mistakes.hint(field[/\w+\z/], Contract::FIELDS.values.flatten.uniq)}"
+        end
+
         # A good day: the answer that the example expects, and nothing else that an author should know of.
         def good_day(outcome)
-          advice = unexpected(outcome)
+          # The cause first: a request that went wrong explains most other differences.
+          advice = outcome.refusals.map { "Belay refused a request: #{it}" }
           advice += outcome.unknown.map { "It asked for #{it}, and the example has no answer. Add it under web:" }
-          advice += outcome.refusals.map { "Belay refused a request: #{it}" }
-          advice += outcome.strangers.map { "#{it} is not a field of the contract, so Belay ignores it#{Mistakes.hint(it[/\w+\z/], Contract::FIELDS.values.flatten.uniq)}" }
+          advice += outcome.strangers.map { Judge.stranger(it) }
+          advice += unexpected(outcome)
           advice << "Belay cannot compare #{outcome.left_out.join(", ")} and leaves it out. Send only versions made of one to four numbers" if outcome.left_out.any?
           advice << "It wrote the stand-in of a secret to stderr. That is harmless here, but a program should never print its secrets" if outcome.log.include?(MARK)
           advice << "Its answer holds the stand-in of a secret" if outcome.said.to_json.include?(MARK)
@@ -48,6 +54,12 @@ module Belay
           end
         end
 
+        # Something came that is no list of versions at all. "There are no versions" would hide that from the owner.
+        def noticed(good, outcome)
+          return proper(outcome) unless outcome.answer? && outcome.said["versions"] == [] && good.said["versions"].any?
+          ["It said that there are no versions, although what came made no sense. Answer with an error, so that the owner hears of it"]
+        end
+
         # A field that nobody knows yet must change nothing.
         def unmoved(outcome)
           unexpected(outcome).any? ? ["It stopped working. Ignore what you do not know; a newer Belay may say more", *log(outcome)] : []
@@ -63,7 +75,7 @@ module Belay
 
         private
 
-        def broken(outcome) = [outcome.problem.sub(/\A[a-z]/, &:upcase)]
+        def broken(outcome) = [PlainText.sentence(outcome.problem)]
 
         def log(outcome) = outcome.log.strip.empty? ? [] : ["It wrote to stderr: #{PlainText.line(outcome.log, 300)}"]
 

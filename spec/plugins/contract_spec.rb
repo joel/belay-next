@@ -7,7 +7,7 @@ RSpec.describe Belay::Plugins::Contract do
     it "holds exactly one of fetch, answer and error" do
       expect(described_class.message('{"answer": {}, "new_in_1_0": 1}')).to eq ["answer", {}]
       expect { described_class.message('{"answer": {}, "error": {}}') }.to raise_error Belay::Fail, /exactly one.*answer and error/
-      expect { described_class.message('{"anwser": {}}') }.to raise_error Belay::Fail, /this one has none/
+      expect { described_class.message('{"anwser": {}}') }.to raise_error Belay::Fail, /this one has none.*Did you mean answer\?/
       expect { described_class.message("[1]") }.to raise_error Belay::Fail, /must be a JSON object/
       expect { described_class.message('{"answer": "1.2"}') }.to raise_error Belay::Fail, /answer must hold an object/
     end

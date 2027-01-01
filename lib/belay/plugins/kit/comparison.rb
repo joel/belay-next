@@ -36,7 +36,8 @@ module Belay
         end
 
         def differs(expected, found, place)
-          "#{place} is #{found.nil? ? "missing" : show(found)}, and you expected #{show(expected)}"
+          quotes = ". Put it in quotes in your example; without them YAML reads a number" if expected.is_a?(Numeric) && found.is_a?(String)
+          "#{place} is #{found.nil? ? "missing" : show(found)}, and you expected #{show(expected)}#{quotes}"
         end
 
         def show(value) = PlainText.line(value.to_json, 120)

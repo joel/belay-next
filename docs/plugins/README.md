@@ -160,7 +160,7 @@ say(answer: {versions:})
 The upper half comes from the template, and every plugin has something like it. Two things there matter in any language:
 
 - **Flush.** Without `$stdout.sync = true` your line may stay in a buffer, and Belay waits for it until the time is up. Anything for a log goes to stderr.
-- **Say when you do not know.** An error is a good answer. Belay keeps what it knew and asks again later. An empty list would mean "there is nothing new".
+- **Say when you do not know.** An error is a good answer. Belay keeps what it knew and asks again later. An empty list says that there are no versions, and nobody would notice the mistake.
 
 ### 4. Write an example
 
@@ -175,11 +175,11 @@ web:
   https://pypi.org/pypi/some-app/json:
     json:
       releases:
-        3.2.4: [{ upload_time_iso_8601: "2026-11-01T17:31:22Z" }]
-        3.3.0b1: [{ upload_time_iso_8601: "2026-12-12T09:00:00Z" }]
+        "3.2.4": [{ upload_time_iso_8601: "2026-11-01T17:31:22Z" }]
+        "3.3.0b1": [{ upload_time_iso_8601: "2026-12-12T09:00:00Z" }]
 expect:
   versions:
-    - { version: 3.2.4, published: "2026-11-01T17:31:22Z" }
+    - { version: "3.2.4", published: "2026-11-01T17:31:22Z" }
 ```
 
 ### 5. Test it
@@ -272,7 +272,7 @@ A bad day
 ✓ All 18 checks passed.
 ```
 
-You did not write the tests under *A bad day*. Every plugin gets them, because servers do all of this sooner or later.
+You did not write the tests under *A bad day*. They are made from your first example that expects an answer, because servers do all of this sooner or later.
 
 ### 6. Ask for real
 
@@ -328,6 +328,32 @@ Then restart the engine.
 ```
 
 Belay keeps a copy. When you change your folder, nothing happens on the server until you `add` it again, and then it shows what the new one wants more than the old one.
+
+## The same in another language
+
+`belay plugin new` writes Ruby. Nothing in the contract is about Ruby, though. This is the same plugin in plain shell; with `run: [sh, /plugin/plugin.sh]` in `plugin.yml` it passes the same tests:
+
+<!-- file: plugin.sh -->
+```sh
+#!/bin/sh
+IFS= read -r ask
+package=$(printf '%s\n' "$ask" | jq -r .settings.package)
+
+jq -cn --arg url "https://pypi.org/pypi/$package/json" '{fetch: {url: $url}}'
+
+IFS= read -r reply
+printf '%s\n' "$reply" | jq -c '
+  if .status == 404 then {error: {message: "PyPI does not have this package", retry: false}}
+  elif .status != 200 then {error: {message: "PyPI did not answer properly: \(.status // .error.message)"}}
+  else
+    .body | fromjson | .releases | to_entries
+    | map(select((.key | test("^[0-9]+([.][0-9]+){0,3}$")) and (.value | length > 0)))
+    | {answer: {versions: map({version: .key, published: .value[0].upload_time_iso_8601})}}
+  end
+' || echo '{"error": {"message": "PyPI sent something that is not a list of releases"}}'
+```
+
+Use `printf` and not `echo` for what came from outside, and let `jq` build all JSON. Python and others need [an image of their own](manifest.md#how-it-runs).
 
 ## The commands
 

@@ -22,7 +22,9 @@ module Belay
           in :fetch then fetch(facts)
           in :reply then reply(facts)
           in :answer then answer(facts)
-          in :error then line(@name, "reports an error#{" that will not go away" if facts["retry"] == false}: #{PlainText.line(facts["message"], 500)}")
+          in :error
+            strangers(kind, facts)
+            line(@name, "reports an error#{" that will not go away" if facts["retry"] == false}: #{PlainText.line(facts["message"], 500)}")
           in :log then log(facts)
           end
         end
@@ -45,15 +47,19 @@ module Belay
 
         def more(text) = text.to_s.empty? || @out.puts("#{" " * @margin}  #{text}")
 
+        def strangers(kind, facts) = Contract.strangers(@ask, kind.to_s, facts).each { line("Belay", "ignores something: #{Judge.stranger(it)}") }
+
         def json(value) = PlainText.line(JSON.generate(value), 2000)
 
         def question(facts)
-          line("Belay", "asks #{facts["ask"]}")
+          @ask = facts["ask"]
+          line("Belay", "asks #{@ask}")
           facts.except("belay", "ask", "seconds").each { |name, value| more("#{name}: #{json(value)}") unless value.respond_to?(:empty?) && value.empty? }
         end
 
         def answer(facts)
           line(@name, "answers #{PlainText.line(JSON.generate(facts), WIDTH * 2)}")
+          strangers(:answer, facts)
           versions = facts["versions"]
           @left_out = versions.is_a?(Array) ? versions.grep(Hash).map { it["version"] }.grep(String).reject { Contract.version?(it) } : []
         end
@@ -63,6 +69,7 @@ module Belay
           line(@name, "wants #{facts["method"] || "GET"} #{PlainText.line(facts["url"], 500)}")
           facts["headers"].each { |name, value| more(PlainText.line("#{name}: #{value}", WIDTH)) } if facts["headers"].is_a?(Hash)
           more(PlainText.line(facts["body"], WIDTH * 3))
+          strangers(:fetch, facts)
         end
 
         def reply(facts)
