@@ -1,0 +1,26 @@
+title: After a power cut
+subtitle: Each step of an update leaves a file beside the backup. At the next start, Belay reads them
+flow:
+  - start: There is "begun", and no "closed"
+  - ask: Is there "done"?
+    "yes": { good: The new version was healthy. It stays }
+  - ask: Is there "backup.json"?
+    "no": { step: Nothing was changed yet. Only start it again }
+  - ask: Is there "returned"?
+    "yes": { step: The data is back already. Only start it again }
+  - step: Put the old version back, and then its data
+  - step: Write "returned", so that this never happens twice
+  - step: Start the old version, and check it
+    id: start
+  - ask: Does it work?
+    "no": { owner: "All updates stop, and you get a message" }
+  - good: It runs as before
+words:
+  - Every step of an update leaves a file beside the backup, in this order. "begun" is written before the service stops, "backup.json" when the backup is complete, and "done" when the new version was healthy. On the way back, "returned" is written when the data is back. At every ending, "begun" gets the name "closed".
+  - When Belay starts and finds "begun" and no "closed", a power cut came in between.
+  - With "done", the new version was healthy. It stays, because its data counts from that moment.
+  - Without "backup.json", nothing was changed yet. The old version only has to start again.
+  - With "returned", the data is back already. It is never put back a second time, because the service may have written since. The old version only has to start again.
+  - Otherwise the old version is put back, and then its data. Then Belay writes "returned".
+  - In all three cases the old version is started and checked. If it works, it runs as before. If not, all updates stop, and you get a message.
+  - At the end, whatever it was, Belay closes the story.

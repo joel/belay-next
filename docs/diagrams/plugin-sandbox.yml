@@ -1,0 +1,39 @@
+title: A plugin in its box
+subtitle: The plugin thinks. Only Belay acts
+columns: [196, 196]
+lanes: ["Belay, on your server", "The plugin, in a locked container"]
+flow:
+  - start: One question
+    id: question
+    down: false
+    beside: { step: "It starts for this question. No network, no secrets, and no files but its own", id: think }
+  - ask: Did you approve this address?
+    id: gate
+    down: "yes"
+    beside: { step: "It asks for an address, 20 times at most", id: wish }
+  - step: Fetch it. A secret is put in here, and taken out again
+    id: fetch
+    down: false
+    beside: { step: "It gets the answer, or a no", id: read }
+  - ask: Does this keep to the contract?
+    id: rules
+    down: "yes"
+    beside: { step: It gives one answer, id: answer }
+  - good: Belay uses it
+    beside: { step: It counts as no answer, id: away }
+arrows:
+  - { from: question, to: think }
+  - { from: think, to: wish }
+  - { from: wish, to: gate }
+  - { from: gate, to: read, label: "no", way: slant }
+  - { from: fetch, to: read }
+  - { from: read, to: answer }
+  - { from: answer, to: rules }
+  - { from: rules, to: away, label: "no", way: slant }
+words:
+  - Belay has one question, and starts the plugin for it in a container of its own. In there is no network, no secret, and no file but those of the plugin.
+  - When the plugin needs something from the web, it asks Belay for an address, 20 times at most.
+  - Belay looks whether you approved this address. If not, the plugin is told no.
+  - If you did, Belay fetches it. The plugin only has a stand-in for a secret. Belay puts the real one in on the way out, and takes it out of what comes back.
+  - The plugin gives one answer, and its container is gone.
+  - Belay checks the answer against the contract, and only then uses it. Anything else counts as no answer, and never as a good one.
