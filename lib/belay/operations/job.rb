@@ -34,11 +34,21 @@ module Belay
 
       def watch(stack) = Watch.new(stack, clock:, log:, checks: Checks.of(service, @ports.plugins))
 
-      def hop(stack, journal, stage: method(:enter)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
+      def hop(stack, journal, stage: method(:begin_part)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
+
+      def begin_part(name)
+        enter(name)
+        say(in_words(name))
+      end
+
+      def in_words(name)
+        {backup: "stopping it, and backing up its data", update: "starting #{run.to}", check: "checking #{run.to}", back: "bringing #{run.from} back"}.fetch(name)
+      end
 
       # Nothing starts from a service that is already ill: nobody could tell afterwards who broke it. Asked again right before
       # the service stops, because people go on using it during the rehearsal, and what they delete is not lost data.
       def healthy_now(live)
+        say("looking whether #{service.title} is well now")
         watch(live).healthy(since: clock.now, ready: 60, stable: 3)
       rescue Fail => e
         raise Fail, "it is not healthy now, so nothing was started: #{e.message}"
@@ -57,12 +67,16 @@ module Belay
       # Yields a hop of a copy, and the Tally of that copy. First the version that runs has to be healthy on it: when that
       # does not work, the new version is not to blame.
       def rehearse(live)
+        say("making a copy of #{service.title}, with its data")
         workshop.rehearse(live, log:) do |copy|
+          say("on the copy: starting #{run.from}, as it runs now")
           since = clock.now
           copy.up
           tally = watch(copy).healthy(since:, stable: 3)
-          yield hop(copy, journals.beside(copy), stage: ->(name) { say("copy: #{name}") }), tally
+          yield hop(copy, journals.beside(copy), stage: ->(name) { say("on the copy: #{in_words(name)}") }), tally
         end
+      rescue Fell => e
+        raise Fell.new("on the copy, #{e.message}", :rehearsal, logs: e.logs) # however badly it ended there, the service runs
       end
 
       def open_journal(label)

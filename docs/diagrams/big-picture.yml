@@ -1,0 +1,28 @@
+title: The big picture
+subtitle: Only one part may use Docker, and nobody can reach it from the network
+columns: [199, 199]
+flow:
+  - start: You, with a browser
+  - step: The page, in a container. No Docker, no secrets
+    id: page
+    down: a socket
+    beside: { step: "The internet: registries, release notes, messengers", id: internet }
+  - step: The engine, on the server. It looks, decides and updates
+    wide: true
+    id: engine
+    down: false
+  - step: "Docker: your services, and the copies to try on"
+    id: docker
+    down: false
+    beside: { step: "Plugins: locked containers without a network", id: plugins }
+arrows:
+  - { from: engine, to: internet, label: asks }
+  - { from: engine, to: docker }
+  - { from: engine, to: plugins }
+words:
+  - You open the page in your browser. It runs in a container that has neither Docker nor your secrets.
+  - The page asks the engine through a socket, a file on the server. It can only ask for actions that the engine knows.
+  - The engine runs on the server, by itself or in a container of its own. It is the only part that may use Docker, and nobody can reach it from the network.
+  - The engine asks registries for versions and GitHub for release notes, and sends your messages.
+  - Through Docker it looks after your services, and starts the copies on which it tries a new version.
+  - It starts a plugin for one question at a time, in a locked container without a network, and fetches from the web on its behalf.

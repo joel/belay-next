@@ -121,6 +121,20 @@ RSpec.describe Belay::Engine::Loop do
     end
   end
 
+  it "begins a round again that a stop cut short, and keeps the planned time for it" do
+    services["news"] = service(id: "news")
+    settle
+    at(10, 31)
+    looks.clear
+    first = described_class.new(settings:, storage:, agenda:, worker: method(:work), look: ->(service) { looks << service.id && first.stop }, ledger:, clock:)
+    first.run # the whole planned round would be wiki and news
+    first.tick
+    expect([looks.uniq, done]).to eq [["wiki"], []]
+    settle # the engine after the restart
+    expect(looks).to include "news"
+    expect(done).to eq [[:update, "1.1.0"]]
+  end
+
   it "finishes the job that runs before it stops" do
     queued(asked_by: :you)
     thread = Thread.new { loop.run }

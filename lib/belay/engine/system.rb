@@ -24,9 +24,12 @@ module Belay
       def notes = @notes ||= Sources::GitHub.new(http:, memory: storage.facts, clock:, token_file: settings.github_token_file)
       def sources = @sources ||= Sources::Look.new(registry:, notes:, plugin: plugins.method(:versions))
 
-      def plugins
-        @plugins ||= Plugins::Host.new(registry: Plugins::Registry.new(plugin_folder), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
-          given: settings.plugins, reveal: SecretFile.method(:read), memory: storage.facts, clock:)
+      def plugins = @plugins ||= plugin_host(storage.facts)
+
+      # memory: where it remembers failures
+      def plugin_host(memory)
+        Plugins::Host.new(registry: Plugins::Registry.new(plugin_folder), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
+          given: settings.plugins, reveal: SecretFile.method(:read), memory:, clock:)
       end
 
       def plugin_folder = File.join(settings.state, "plugins")

@@ -4,6 +4,7 @@ module Belay
   module Operations
     # An update did not work out. `outcome` is what the service is like now:
     #
+    #   :rehearsal   it failed on the copy. Nothing happened to the service
     #   :untouched   the new version never ran on the real data
     #   :caught      the new version ran and failed, and the old one is back with its data
     #   :down        going back failed too. Everything stops until the owner has looked at it

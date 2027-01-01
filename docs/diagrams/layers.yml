@@ -1,0 +1,29 @@
+title: Who may know whom
+subtitle: Arrows point inwards. A test fails when the code does something else
+columns: [199, 199]
+flow:
+  - step: "The page: web"
+    down: only api
+  - step: "The ways in and the engine: api, cli, engine. They put the parts together"
+    wide: true
+    id: engine
+    down: false
+  - step: "What happens: operations"
+    id: operations
+    down: false
+    beside: { step: "The outside world: docker, storage, sources, reader, plugins, settings", id: adapters }
+  - start: "What Belay knows and decides: domain. Start reading here"
+    wide: true
+    id: domain
+arrows:
+  - { from: engine, to: operations }
+  - { from: engine, to: adapters }
+  - { from: operations, to: domain }
+  - { from: adapters, to: domain }
+words:
+  - The domain is the inside. It holds what Belay knows and decides, and knows nobody else. Start reading there.
+  - The operations say what happens in an update, a drill and a way back. They know the domain only. What they need from outside they ask for by the names of the ports.
+  - The adapters are docker, storage, sources, reader, plugins and settings. Each knows one piece of the outside world and the domain, but not the others, and not the operations.
+  - The ways in and the engine, which are api, cli and engine, know the layers below, because they put the parts together.
+  - The page, web, knows only the api, and nothing behind it.
+  - A test reads the code of web, the operations, the adapters and the domain, and fails when one names a part that it may not know.

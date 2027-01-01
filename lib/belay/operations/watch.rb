@@ -19,19 +19,22 @@ module Belay
       def healthy(since:, base: nil, ready: service.ready_seconds, stable: service.stable_seconds, trusting: false)
         observer = @stack.observe(since:)
         first = wait(ready) { observer.look.tap { ask unless trusting } }
-        @log.call("it answers; watching it for #{stable} seconds")
+        @log.call("it answers. Watching it for #{stable} seconds")
         @clock.sleep(stable)
         raise Fail, "it restarted while it was being watched" unless observer.look == first
         tally = Domain::Tally.new(counts: @stack.counts, numbers: trusting ? {} : ask)
-        lost = base&.lost(tally, service.counts.map { it.what || "the count in #{it.service}" })
+        lost = base&.lost(tally, names)
         raise Fail, lost if lost
         report if trusting
+        @log.call(["it is well", *names.zip(tally.counts).map { |name, count| "#{name} is #{count}" }].join("; "))
         tally
       end
 
       private
 
       def service = @stack.service
+
+      def names = service.counts.map { it.what || "the count in #{it.service}" }
 
       def wait(ready)
         ends, said = @clock.now + ready, nil

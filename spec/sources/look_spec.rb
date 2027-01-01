@@ -195,6 +195,14 @@ RSpec.describe Belay::Sources::Look do
       expect { version("example/wiki:latest", digest: digest("home made")) }.to raise_error Belay::Fail, /cannot tell which version runs/
     end
 
+    it "comes with a remark when only a part of the service was updated" do
+      publish("1.1.0")
+      running = {"app" => container("example/wiki:1.0.0"), "worker" => container("example/wiki:1.1.0")}
+      two = service(updates: %w[app worker])
+      expect(look(two, care: care(nil), running:).remarks).to include "app and worker run different builds of example/wiki"
+      expect(look(two, care: care(nil), running: running.merge("worker" => container("example/wiki:1.0.0"))).remarks).to be_empty
+    end
+
     it "is refused when the image came from no registry, or does not run" do
       home_made = Belay::Domain::Running.new(image: Belay::Domain::ImageRef.parse("wiki:dev"), created_at: now, labels: {}, environment: {})
       expect { look(running: {"app" => home_made}) }.to raise_error Belay::Refuse, /not downloaded from a registry/
@@ -275,6 +283,14 @@ RSpec.describe Belay::Sources::Look do
       expect(versions(watched(github: "example/wiki")).map { [it.id, it.tag, it.notes] }).to eq [["1.1.0", "1.1.0", "New."]]
       notes.down = "GitHub is away"
       expect { versions(watched(github: "example/wiki")) }.to raise_error Belay::Fail, "GitHub is away"
+    end
+
+    it "follows the channel of a plugin, also when GitHub knows newer versions" do
+      notes.all = {"1.1.0" => note("The slow channel."), "1.9.0" => note("The fast channel.")}
+      plugin = ->(*) { {"1.1.0" => note("")} }
+      found = described_class.new(registry:, notes:, plugin:)
+        .call(watched(github: "example/wiki", versions: {"npm" => {"package" => "wiki"}}), now:, care: memory, known: [], running: {}, version: "1.0.0")
+      expect(found.releases.map(&:id)).to eq %w[1.1.0]
     end
 
     it "does not have to run where Belay can see it" do

@@ -1,0 +1,61 @@
+# The navigation of the website, see site/README.md. Every document is here or in left_out, otherwise the build fails.
+# A pattern stands for everything that is not named somewhere else. A README comes before its neighbours.
+
+address: https://joel.github.io/belay-next/
+repository: https://github.com/joel/belay-next
+branch: main
+
+areas:
+  - name: Guide
+    sections:
+      - name: Begin
+        pages:
+          - docs/guide/start.md
+          - docs/guide/add-a-service.md
+          - docs/guide/fire-drill.md
+      - name: How it works
+        pages:
+          - docs/guide/how-an-update-goes.md
+          - docs/guide/waiting-and-schedule.md
+          - docs/guide/release-notes.md
+          - docs/guide/checks.md
+      - name: When something goes wrong
+        pages:
+          - docs/guide/going-back.md
+          - docs/guide/when-belay-stops.md
+          - docs/guide/limits.md
+      - name: Look it up
+        pages:
+          - docs/settings.md
+          - docs/guide/messages.md
+          - docs/guide/commands.md
+          - docs/guide/security.md
+          - docs/guide/from-the-first-generation.md
+
+  - name: Plugins
+    sections:
+      - name: Write a plugin
+        pages:
+          - docs/plugins/README.md
+          - docs/plugins/contract.md
+          - docs/plugins/manifest.md
+          - docs/plugins/testing.md
+          - docs/plugins/security.md
+          - docs/plugins/publishing.md
+          - docs/plugins/*.md
+
+  - name: Inside
+    sections:
+      - name: The whole
+        pages:
+          - docs/architecture.md
+          - docs/internals/*.md
+      - name: Folder by folder
+        pages: [lib/belay/**/README.md]
+      - name: Decisions
+        pages: [docs/decisions/*.md]
+
+left_out:
+  - docs/research/*.md
+  - docs/decisions/adr-template.md
+  - docs/diagrams/README.md

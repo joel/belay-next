@@ -1,0 +1,32 @@
+title: How an update goes
+subtitle: The real service changes only after a copy has passed
+flow:
+  - start: Belay finds a new version
+  - step: It waits three days, so that others find the bad ones
+    beside: { note: "A reader, if you have one, reads the notes of a major version" }
+  - ask: Does it work on a copy, with a copy of your data?
+    "no": { leave: "Your service runs on as before. This version is on hold" }
+  - ask: Your service stops. Is its backup complete?
+    "no": { leave: "The old version starts again. Nothing was changed" }
+  - step: The new version starts
+  - ask: Does it answer, stay up, and still have all its data?
+    "no": { step: "The old version comes back, with its data", id: back }
+  - good: The new version runs
+    down: false
+  - good: The old version runs, as before
+    id: old
+    down: false
+    beside: { ask: "Does the old one work again?", id: again }
+  - beside: { owner: "All updates stop, and you get a message", id: stop }
+arrows:
+  - { from: back, to: again }
+  - { from: again, to: old, label: "yes" }
+  - { from: again, to: stop, label: "no" }
+words:
+  - Belay finds a new version.
+  - It waits three days, so that others find the bad ones. In that time a reader, if you have one, reads the release notes of a major version.
+  - The new version starts on a copy of your service, with a copy of your data. Your service stands still for as long as the copying takes. If the new version does not work on the copy, your service runs on as before, and this version is on hold.
+  - Your service stops, and its data is backed up. If that fails, the old version starts again, and nothing was changed.
+  - The new version starts. It has to answer, stay up, and still have all its data. If it does, it stays.
+  - If it does not, the old version comes back with its data, and Belay checks it too. It runs as before, and the new version is on hold.
+  - Only if the old version does not work again either, all updates stop, and you get a message.
