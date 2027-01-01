@@ -1,0 +1,9 @@
+name: says what to do when the token is refused
+ask: event
+settings: { server: "https://chat.example.org" }
+secrets: { token: an-old-token }
+event: { type: update.caught, text: Recipes stays on 3.1.4. }
+web:
+  POST https://chat.example.org/messages: { status: 401 }
+expect:
+  error: { message: "https://chat.example.org does not accept the token. Put a new one into its file; Belay sends the event again", retry: true }
