@@ -27,7 +27,7 @@ Turns the list of a registry into a folder of plain pages that any web server ca
 - **Everything in the list is from strangers.** Phlex escapes it, `PlainText` takes hidden letters out, `Web::Markdown` reads the readme, and a content security policy stops what would still get through.
 - **An icon has to be plain shapes.** In `<img>` nothing in an SVG runs, but its file has an address of its own, and opened there it could. So `Registries::Icon`, which "registry add" and the list use too, knows a few elements and attributes and refuses everything else.
 - **The rope shows when a plugin acts**: before an update, or after it. A plugin that does two things stands in both rooms.
-- **The look comes from the page of Belay.** `Style` takes `tokens.css` and the beginning of `belay.css`, up to its part "the first page".
+- **The look and the words come from the page of Belay.** `Style` takes `tokens.css` and the beginning of `belay.css`, up to its part "the first page". `Tasks` and `Reviews` are `Web::Purposes` and `Web::Reviews`, so nobody reads two names for one thing.
 - **Without JavaScript** all plugins, rooms, links and commands are there. Filtering, copying, and "Open in my Belay" only appear when they work.
 - **The address of somebody's Belay** is kept in `localStorage` as scheme, name and port, and goes nowhere else. Everything at the same origin can read it, so a registry should have a host name of its own.
 

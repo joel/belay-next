@@ -53,6 +53,9 @@ module Belay
         "#{seconds / HOUR} h #{seconds % HOUR / MINUTE} min"
       end
 
+      # Small letters without accents, for searching: "Übersicht" is found by "ubersicht".
+      def self.fold(text) = text.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").downcase
+
       def self.capital(text) = text.sub(/\A\p{Ll}/) { it.upcase }
       def self.sentence(text) = capital(text.to_s.strip).sub(/(?<![.!?…:])\z/, ".")
       def self.number(count) = NUMBERS.fetch(count, count.to_s)
