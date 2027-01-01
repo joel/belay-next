@@ -1,0 +1,2 @@
+#!/bin/sh
+printf 'Content-Type: application/json\r\n\r\n{"files": %s}\n' "$(find /data/attachments -type f | wc -l)"

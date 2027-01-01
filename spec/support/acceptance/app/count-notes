@@ -1,0 +1,2 @@
+#!/bin/sh
+cat /data/notes.v2 /data/notes.txt 2>/dev/null | wc -l
