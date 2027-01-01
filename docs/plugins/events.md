@@ -141,4 +141,6 @@ expect:
     - method: GET
 ```
 
+Run numbers start again at 1 when Belay begins with an empty state. A server that outlives that needs something more in the name, such as the day of the update.
+
 Looking first and writing then is safe here, because Belay sends a plugin one event after the other, never two at once.

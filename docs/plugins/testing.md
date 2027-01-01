@@ -45,7 +45,7 @@ expect:
 | | |
 | --- | --- |
 | `name` | what it shows; without it, the name of the file |
-| `ask` | **needed.** `versions`, `running`, `check` or `event` |
+| `ask` | **needed.** `versions`, `running`, `check`, `event` or `warnings` |
 | `settings` | all of them together, whether they belong to the plugin or to a service |
 | `secrets` | invented values with at least 6 letters. Your program gets stand-ins for them, as on a server |
 | `service` | `id` and `title`; a wiki if you do not say. Not for an event |
@@ -75,6 +75,7 @@ curl -s "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30" > my-
 | `running` | `version` |
 | `check` | `state`, `why`, `numbers` |
 | `event` | none; use `requests` |
+| `warnings` | `warnings` |
 | all | `error` with `message` and `retry`, when an error is the right answer |
 | all | `requests`: what your plugin sent, in this order, each with `method`, `url`, `headers`, `body`, or `json` for a body that is JSON |
 

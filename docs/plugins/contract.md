@@ -166,7 +166,7 @@ A check can only say no. An `error`, a crash or silence never counts as `ok`.
 Something happened. It is a fact: your answer changes nothing about it.
 
 ```json
-{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "run": 41, "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
 ```
 ```json
 {"answer": {}}
@@ -174,7 +174,7 @@ Something happened. It is a fact: your answer changes nothing about it.
 
 | Field | |
 | --- | --- |
-| `id` | always the same for the same event. **You can get an event twice**, for example when your answer got lost |
+| `id` | always the same for the same event. **You can get an event twice**, for example when your answer got lost; [events.md](events.md) shows how to cope |
 | `type` | one of the list below |
 | `time` | when it happened |
 | `subject` | the id of the service, or `null` when it is about all of Belay |
@@ -205,8 +205,8 @@ When you have several receivers and only some got it, send `{"answer": {}}` and 
 
 ### Runs
 
-Belay works in runs: one update, one going back, one fire drill, the adoption of a service. `data.run` is the same in every event of one run, so a plugin can tell that a start and an end belong together. Another try of
-the same version is another run. The numbers start again at 1 when Belay begins with an empty state; to know an event that came twice, use `id`.
+Belay works in runs: one update, one going back, one fire drill, the adoption of a service. `data.run` is the same in every event of one run, so a plugin can tell that a start and an end belong together. A second try that
+Belay makes within an update, with what the reader proposed, is still that run. A later update to the same version is another one. The numbers start again at 1 when Belay begins with an empty state; to know an event that came twice, use `id`.
 
 **`update.started`** comes when Belay begins with an update: before it downloads, tries it on a copy, backs up or stops anything. An update that still waits, for its time or for the end of the quiet hours, has
 not started.
@@ -216,12 +216,13 @@ not started.
 
 An end can come without a start:
 
-- Going back, a fire drill and an adoption are runs without an `update.started`. `updates.halted` can end those too.
+- Going back, a fire drill and an adoption are runs without an `update.started`. `updates.halted` can end a going back or an adoption as well.
 - `update.refused`, when Belay could not even begin, for example because the service is not in `belay.yml` any more.
 - `updates.halted` has no `data.run` when Belay finds an unfinished backup and no run for it. When nothing can be stored at all, such as on a full disk, it has only `data.text`: no `subject`, no title, no run.
   One with its run can follow later.
 
-That is what Belay sends. What reaches you can be less: only the types under `events` in your `plugin.yml`, nothing from before your plugin was added, and nothing after Belay has given up on an event.
+That is what Belay sends. What reaches you can be less: only the types under `events` in your `plugin.yml`, nothing from before your plugin was added, and an event that Belay has given up on does not come again. A going back that fails, or
+an adoption that is undone on the real service, sends nothing unless Belay stops all updates.
 
 ### In the test kit
 
@@ -302,4 +303,4 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 
 Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.
 
-Your program has 256 MB of memory, one processor, 64 processes, 16 MB in `/tmp`, and nowhere else to write. Nothing is kept between two questions.
+Your program has 256 MB of memory, one processor, 64 processes, 16 MB in `/tmp`, and nowhere else to write. Nothing is kept between two questions; for events, see [events.md](events.md).
