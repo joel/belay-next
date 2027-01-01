@@ -93,6 +93,8 @@ RSpec.describe Belay::Plugins::Contract do
 
     it "cannot be endless, and half a range is one that nobody can read" do
       expect { warnings(*[hole] * 301) }.to raise_error Belay::Fail, /newest 300 at most/
+      expect(warnings({**hole, affected: ["< 1.0"] * 20}).first.affected.size).to eq 20
+      expect { warnings({**hole, affected: ["< 1.0"] * 21}) }.to raise_error Belay::Fail, /affected holds 21 texts, and 20 are allowed/
       long = warnings({**hole, affected: ["< 1.0, " * 100]}).first
       expect(long.affected.first.length).to be <= described_class::TITLE
       expect(long.about?(Belay::Domain::Version["2.0"])).to be_nil

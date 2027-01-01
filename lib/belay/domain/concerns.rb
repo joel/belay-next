@@ -3,22 +3,23 @@
 module Belay
   module Domain
     # The warnings about a service, seen from the version that runs. Two plugins can know the same hole, and one advisory can
-    # name several packages: what has the same id counts once, and the surest answer counts.
+    # name several packages: what has the same id counts once, and the surest answer counts. Each answer is worked out once, so
+    # whoever needs them again keeps this object.
     class Concerns
       def initialize(warnings, version)
-        @groups, @version = warnings.group_by(&:id).values, version
+        @groups, @version, @closed = warnings.group_by(&:id).values, version, {}
       end
 
       # Those about the running version.
-      def sure = pick(true)
+      def sure = @sure ||= pick(true)
 
       # Those where Belay cannot tell.
-      def unclear = pick(nil)
+      def unclear = @unclear ||= pick(nil)
 
       # What is no longer true once this version runs. Only for certain: an unreadable range closes nothing.
       def closed_by(version)
         return [] if version.nil?
-        @groups.filter_map { |group| concerning(group) if answer(group, @version) && answer(group, version) == false }
+        @closed[version] ||= @groups.filter_map { |group| concerning(group) if answer(group, @version) && answer(group, version) == false }
       end
 
       # Those that the owner should hear of.

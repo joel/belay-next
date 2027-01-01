@@ -188,7 +188,7 @@ another site and brings no cookie, the page answers once with a small page that 
 | `fixed`, `package`, `published`, `url` | optional. `package` is only shown: a plugin leaves out what is not about the server, because Belay cannot know |
 | `on` | needed for `end_of_life`: the last day |
 
-At most 300 in an answer. Belay keeps the newest answer for each service and plugin, and asks once a day; services with the same settings, source and image share one answer. A failed question never makes a plugin rest, because that could stop its `versions`, and so updates. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
+At most 300 in an answer, with 20 ranges each, and 512 KB for the whole answer. More than five new ones in one answer are told in one event. Belay keeps the newest answer for each service and plugin, and asks once a day; services with the same settings, source and image share one answer. A failed question never makes a plugin rest, because that could stop its `versions`, and so updates. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
 service, or `warnings: { NAME: off }`.
 
 `check` gets one more field in 0.10, `"moment"`: `before` anything is stopped, or `after` a version was started, on the copy as on the real service.

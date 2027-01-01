@@ -8,6 +8,7 @@ module Belay
 
       def initialize(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint:)
         @settings, @storage, @journals, @agenda, @plugins, @clock, @fingerprint = settings, storage, journals, agenda, plugins, clock, fingerprint
+        @known = {} # {service id => [[version, lists], Concerns]}
         @history, @stall = Operations::History.new(storage, journals), Stall.new(market, clock:)
       end
 
@@ -100,8 +101,14 @@ module Belay
         }
       end
 
-      # What plugins say about the running version, compared with the coming one at this moment. It changes nothing above.
-      def known(care) = Domain::Concerns.new(@storage.warnings.of(care.service_id).values.flatten, care.version)
+      # What plugins say about the running version, compared with the coming one at this moment. It changes nothing above. Kept from
+      # page to page, as long as the answers and the version are the same.
+      def known(care)
+        about = [care.version, @storage.warnings.of(care.service_id).values]
+        before, known = @known[care.service_id]
+        return known if before == about
+        Domain::Concerns.new(about.last.flatten, care.version).tap { @known[care.service_id] = [about, it] }
+      end
 
       def concerns(care, plan)
         known, today = known(care), @clock.now.to_date

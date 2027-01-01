@@ -22,7 +22,9 @@ module Belay
           @watcher.call(kind.to_sym, said)
           case kind
           in "fetch" then say(:reply, @gate.fetch(Contract.request(said), seconds: @program.left))
-          in "answer" then return Contract.answer(ask, said)
+          in "answer"
+            Contract.check_size(ask, line)
+            return Contract.answer(ask, said)
           in "error" then give_up(*Contract.error(said))
           end
         end

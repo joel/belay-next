@@ -4,7 +4,7 @@ For the people who run Belay. The newest version is at the top.
 
 ## Not released yet
 
-- **Belay shows known security holes and the last days of versions**, and says what an update closes. It needs a plugin that knows them, and for most services no line in `belay.yml`. You get a message for each new one.
+- **Belay shows known security holes and the last days of versions**, and says what an update closes. It needs a plugin that knows them, and for most services no line in `belay.yml`. You get a message for each new one, and one for all when there are more than five at once.
   A warning never makes an update go in earlier or later; the button is yours.
 - **The plugin contract is 0.10.** Plugins for 0.9 work as before. New: the question `warnings`, settings that fill themselves (`from`) or belong to one question (`for`), and a check knows whether it is asked before or after the
   update. `belay config` now looks at the settings of a plugin for each question by itself.

@@ -25,7 +25,8 @@ module Belay
       WHY = 500 # characters in a sentence
       NUMBERS = 50 # in one check
       WARNINGS = 300 # in one answer
-      RANGES = 100 # for one warning
+      RANGES = 20 # for one warning
+      WARNED = 512 * 1024 # bytes in one answer to "warnings", because Belay keeps it for each service and compares it for each page
       TITLE = 200 # characters of a warning
 
       # The fields that mean something. Others are ignored, so that a plugin can be newer than Belay; the test kit tells
@@ -81,6 +82,12 @@ module Belay
         raise Broken, "fetch.headers must be an object with texts, such as {\"Accept\": \"application/json\"}" unless texts?(headers)
         raise Broken, "fetch.body must be a text. To send JSON, turn it into a text first" unless body.nil? || body.is_a?(String)
         Request.new(method:, url:, headers: headers.transform_values(&:to_s), body:)
+      end
+
+      # Nothing is cut: a warning that is missing would look like "not affected".
+      def check_size(ask, line)
+        return unless ask == "warnings" && line.bytesize > WARNED
+        raise Broken, "the answer has #{line.bytesize} bytes, and #{WARNED} are allowed for warnings. Send fewer of them, the newest first"
       end
 
       # What a plugin answers to a question, as a value of the domain.
