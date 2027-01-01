@@ -32,6 +32,13 @@ RSpec.describe "A plugin that came with Belay 1.0" do
     expect(belay("list")).to match [0, /from belay.*#{Regexp.escape(newest)} is out: belay plugin update npm/m]
   end
 
+  it "says so when belay.yml has switched that registry off" do
+    off = Belay::Plugins::Registries.new(File.join(state, "registries"), trusted: {"belay" => nil}, public: offline, copy: public_registry::COPY)
+    out = StringIO.new
+    Belay::Plugins::CommandLine.new(state:, registries: off, out:).call(["update", "npm"])
+    expect(out.string).to include("npm: belay.yml has switched off the registry belay, so nobody was asked", "Nothing is newer.")
+  end
+
   it "is updated by the command" do
     status, said = belay("update", "npm", "--yes")
     expect(status).to eq(0), said

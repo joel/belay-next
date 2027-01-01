@@ -35,7 +35,9 @@ module Belay
           stop = stopped(entry)
           return "#{entry.name} #{entry.manifest.version} is #{stop.level}, says its registry: #{stop.why}" if stop
           return "#{entry.name} was added from #{entry.source}. A newer version comes the same way: belay plugin add …" if entry.registry == Shelf::DIRECT
-          "#{entry.name}: belay.yml knows no registry #{entry.registry} any more" if @desk.registries[entry.registry].nil? && entry.registry != Registries::Public::NAME
+          return if @desk.registries[entry.registry]
+          return "#{entry.name}: belay.yml has switched off the registry #{entry.registry}, so nobody was asked" if entry.registry == Registries::Public::NAME
+          "#{entry.name}: belay.yml knows no registry #{entry.registry} any more"
         end
       end
     end
