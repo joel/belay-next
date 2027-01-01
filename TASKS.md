@@ -2,9 +2,9 @@
 
 ## Active
 
-### SETUP-0001 — Confirm and complete project foundation
+### BELAY-0002 — Acceptance suite
 
-- Status: ready
+- Status: in-progress
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -13,25 +13,294 @@
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: README.md, AGENTS.md, memory-bank/, POLICIES.md
+- Evidence: none yet
 
 #### Objective
 
-Replace unknown initial values with verified project purpose, scope, outcomes, sources of truth, authority rules, and next priorities.
+Every failure scenario of the first generation as a black-box test, proven against 0.1.2.
 
 #### Acceptance criteria
 
-- Project owner confirms purpose, scope, and intended outcomes.
-- No file in `memory-bank/` contains an unlabelled assumption.
-- Every active task has one owner and a next action.
+- All scenarios of research section 4.1 pass against 0.1.2
+- Known weaknesses of 0.1.2 show up as failures there
+- The suite passes against the new engine
 
 #### Blockers
 
-- None yet; the project owner has not been asked. Move to `waiting` once the question is sent.
+- None.
 
 #### Next action
 
-Ask the project owner to confirm the project foundation.
+Branch `work/acceptance`: written by a subagent; then merge into `next`.
+
+### BELAY-0003 — Installation and delivery
+
+- Status: in-progress
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+An engine that installs on a clean server without a compiler, one image, and release workflows.
+
+#### Acceptance criteria
+
+- Installed twice and taken back in a clean Ubuntu 26.04 container
+- The image starts read-only as 10001:10001
+- Workflows pass on GitHub
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Branch `work/delivery`.
+
+### BELAY-0004 — Settings
+
+- Status: in-progress
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+`belay.yml` becomes `Domain::Service`, and every mistake is reported at once in words.
+
+#### Acceptance criteria
+
+- A settings file of the first generation loads after following the error messages
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Branch `work/settings`.
+
+### BELAY-0005 — Web interface
+
+- Status: in-progress
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The Catch, on every page, in light and dark, on a phone, without JavaScript.
+
+#### Acceptance criteria
+
+- Screenshots of every page reviewed at 1440 and 390 px
+- The shared API shape spec passes against the demo and the engine
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Branch `work/web`.
+
+### BELAY-0006 — The core: storage, docker, operations, engine, API, command line
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0002
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+One service on a real Docker: updated, caught, restored, and killed at each marker. Then everything else.
+
+#### Acceptance criteria
+
+- The thin slice passes first
+- The whole acceptance suite passes
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Wait for the review of the architecture, amend the contracts once, then start on branch `work/core`.
+
+### BELAY-0007 — Plugin host, test kit and Belay's own plugins
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0006
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The contract in `docs/plugins/`, the sandbox, `belay plugin test`, and plugins that prove it.
+
+#### Acceptance criteria
+
+- A hostile plugin gets nothing
+- Somebody with only the documentation writes a working plugin
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Start after the thin slice.
+
+### BELAY-0008 — Documentation website
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0005
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+A website for users and plugin authors, with hand-drawn diagrams, from the Markdown in this repository.
+
+#### Acceptance criteria
+
+- Every command on it was run
+- Published on GitHub Pages
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Start when the design tokens are merged.
+
+### BELAY-0009 — Security and code review
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0006
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+Independent reviews of the finished code, and their findings fixed.
+
+#### Acceptance criteria
+
+- No open finding that can lose data or cross a trust boundary
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Start when the core and the plugins are merged.
+
+### BELAY-0010 — Release 1.0.0
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0009
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+Repository, release, image and website are public.
+
+#### Acceptance criteria
+
+- The image can be pulled without signing in
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Create `joel/belay-next`, push `main`, tag `v1.0.0`.
+
+### BELAY-0011 — Move the first server over, with a way back
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0010
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The new engine runs in production and the first generation can be brought back.
+
+#### Acceptance criteria
+
+- All services show the same version, status and next release as before
+- The way back was done for real, and forward again
+- One throwaway service was updated and caught live
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Follow `docs/operations/moving-from-0.1.md` once written.
 
 ## Waiting
 
@@ -43,4 +312,15 @@ Ask the project owner to confirm the project foundation.
 
 ## Completed
 
-- None.
+### BELAY-0001 — Discovery, contracts and the domain
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: docs/architecture.md, docs/internals/, docs/decisions/, docs/research/, spec/domain/

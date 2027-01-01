@@ -8,6 +8,14 @@ Explicit human approval is required immediately before external communications, 
 
 Approval requests are written as packets in `approvals/` (see the record contracts) and linked from the task. An approval covers only the described action and conditions; silence and technical capability are not approval.
 
+The project owner granted on 2027-01-01, for this repository: architecture, technology and design decisions; pushing, merging and releasing; publishing the image and the documentation website.
+The first repository, `joel/belay`, is not to be changed.
+
+## What must never be in this repository
+
+It is public. So: no addresses, host names, settings or service lists of real servers, no names of people or companies besides the licence and the commit author, no screenshots of real data. Examples
+use `example.org`, `192.0.2.x` and invented services. Notes about a real installation belong to whoever runs it.
+
 ## Prohibited
 
 - Storing secret values in the workspace.
@@ -23,11 +31,11 @@ Approval requests are written as packets in `approvals/` (see the record contrac
 
 ## Tool and data scope
 
-Unknown — confirm and record least-privilege access before connecting external systems.
+GitHub, for this repository. Container registries, read only. No access to anybody's server is implied.
 
 ## Records
 
 - Preserve source originals.
 - Do not silently overwrite materially different artifacts.
 - Closed session records and historical decisions are append-only.
-- Retention and deletion rules: unknown — confirm with the project owner.
+- Nothing in `sessions/` or `docs/decisions/` is deleted.

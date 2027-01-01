@@ -3,28 +3,14 @@
 - Updated: 2027-01-01
 - Updated-by: main
 
-The file that changes most. It holds focus, recent changes, and open questions. The next action lives on the task in `TASKS.md`; the closing session record's Handoff points at it.
-
 ## Current focus
 
-- Workspace initialised; substantive project context has not yet been confirmed.
+Building the next generation in parallel branches, see `TASKS.md`. `next` is the integration branch; each `work/*` branch has one mission and its own folders.
 
 ## Recent changes
 
-- 2027-01-01: workspace created with `unknown` placeholders in every memory-bank file.
+- The domain, the contracts and eleven decisions are written.
 
 ## Open questions
 
-- Purpose, scope, outcomes, and policies await project-owner confirmation.
-
-## Waiting for
-
-- Project-owner confirmation.
-
-## Patterns and preferences
-
-- Unknown
-
-## Learnings and insights
-
-- None yet.
+- Does the name `belay-next` stay until the first repository is retired? The owner decides.
