@@ -25,7 +25,14 @@ module Belay
 
         def options(parser) = nil
 
+        # The lists of the registries, when they are older than an hour. Without an answer the last good one counts.
+        def refresh
+          @desk.registries.refresh(older_than: Registries::HOUR).each { |name, why| say "#{name}: #{why}. The last good list counts." }
+        end
+
         def say(*lines) = @desk.out.puts(*lines)
+
+        def count(number, word) = "#{number} #{word}#{"s" unless number == 1}"
 
         # The value of "name=value".
         def pair(text)

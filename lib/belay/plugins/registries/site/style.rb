@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # One stylesheet. The colours, the type, the buttons and the line belong to the page of Belay and are taken from there,
         # so that a website of plugins always looks like the Belay that it leads to.

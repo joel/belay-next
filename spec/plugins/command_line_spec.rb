@@ -6,7 +6,7 @@ RSpec.describe Belay::Plugins::CommandLine do
   let(:state) { File.join(plugin_room, "state") }
 
   def belay(*words, answer: "", **more)
-    line = described_class.new(state:, out:, input: StringIO.new(answer), sandbox:, wire: web("GET https://api.example.org/v" => page("1.2.0")), **more)
+    line = described_class.new(state:, registries:, out:, input: StringIO.new(answer), sandbox:, wire: web("GET https://api.example.org/v" => page("1.2.0")), **more)
     out.truncate(0) && out.rewind
     [line.call(words), out.string]
   end
@@ -35,7 +35,7 @@ RSpec.describe Belay::Plugins::CommandLine do
     folder = plugin(contract: "0.10", answers: ["warnings"], settings: {repo: {per: "service", from: "github", about: "the project"}})
     expect(belay("add", folder, answer: "y\n")).to match [0, /It is told +the name of every service that it can be asked about, and its repository on GitHub\n.*It needs no line in belay\.yml/m]
     more = plugin(contract: "0.10", version: "0.2.0", answers: ["warnings"], settings: {app: {per: "service", from: "image", about: "the image"}, kind: {per: "service", about: "which"}})
-    expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told: .*the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
+    expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told, for warnings: the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
   end
 
   it "prints for each question only what that question needs, and does not call a plugin idle that does more than listen" do
@@ -74,7 +74,7 @@ RSpec.describe Belay::Plugins::CommandLine do
 
   it "says when the files of a plugin changed, and when it is still in use" do
     belay("add", folder, "--yes")
-    File.write(Dir[File.join(state, "tester/*/plugin.sh")].first, "evil")
+    File.write(Dir[File.join(state, "plugins/tester/*/plugin.sh")].first, "evil")
     expect(belay("list")).to match [0, /changed after you approved them, so Belay does not use it/]
     expect(belay("remove", "tester", users: ->(_) { ["wiki"] })).to match [1, /still needed by wiki/]
     expect(belay("remove", "tester")).to match [0, /tester is gone/]

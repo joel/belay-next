@@ -12,7 +12,7 @@
 | `_template` | | what `belay plugin new` copies: `common`, and one folder for each question |
 | `_dev` | | `_dev/belay plugin …` runs the plugin commands from a checkout |
 
-**Contract.** [docs/plugins/contract.md](../docs/plugins/contract.md). Each folder is complete in itself, and loads no code from Belay or from another folder. `belay plugin add npm` finds them here by name.
+**Contract.** [docs/plugins/contract.md](../docs/plugins/contract.md). Each folder is complete in itself, and loads no code from Belay or from another folder. `belay plugin add npm` finds them here by name, as long as no registry has a plugin of that name.
 
 **Decisions.** Nothing is added by itself, also not these: the owner sees the hosts and the secrets first. They run in the image of Belay, so they need only Ruby's standard library, `sh` and `jq`. Messengers such as Telegram are not plugins, because
 Belay must be able to report when plugins do not work.

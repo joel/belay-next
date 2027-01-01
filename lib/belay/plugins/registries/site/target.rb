@@ -4,7 +4,7 @@ require "fileutils"
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # The folder that the website goes into. It may hold other things, such as the signed list itself. So there is a record
         # of every file that was made here: a page of a plugin that is gone goes away, and nothing else is ever touched.

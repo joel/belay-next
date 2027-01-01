@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # What the word in the list means, without making it sound like more than it is.
         module Reviews

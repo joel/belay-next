@@ -83,9 +83,11 @@ module Belay
         # A plugin that was added runs as it was approved, with what belay.yml says; a folder runs as it is.
         def find(text)
           return [Manifest.read(text), text, nil] if File.directory?(text)
-          entry, shipped = @desk.registry.find(text), @desk.registry.shipped_folder(text)
+          entry, shipped = @desk.shelf.find(text), @desk.shelf.shipped_folder(text)
           return [Manifest.read(shipped), shipped, nil] if entry.nil? && shipped
           raise Refuse, "there is no folder #{text}, and no plugin with this name" unless entry
+          objection = @desk.clearance.objection(entry)
+          raise Refuse, objection if objection
           raise Refuse, "the files of #{text} changed after you approved them. Add it again: belay plugin add #{entry.source}" unless entry.untouched?
           [entry.manifest, entry.folder, @desk.given[text]]
         end

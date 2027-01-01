@@ -24,6 +24,7 @@ names. It has no files but its own, and it never sees a password. So people can 
 | [events.md](events.md) | a plugin for events that copes with twice and late |
 | [security.md](security.md) | the two locks, and what they do not do |
 | [publishing.md](publishing.md) | giving your plugin to others |
+| [registries.md](registries.md) | keeping a registry of your own |
 
 ## What you need
 

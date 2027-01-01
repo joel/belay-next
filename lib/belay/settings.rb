@@ -4,7 +4,7 @@ module Belay
   # Everything the owner wrote in belay.yml, checked and with the defaults filled in. Nothing else in Belay knows about
   # YAML, and nothing changes while the engine runs: a change in the file counts after a restart.
   Settings = Data.define(:box, :state, :backups, :socket, :helper_image, :schedule, :check_every, :services, :reader,
-    :messengers, :plugins, :github_token_file) do
+    :messengers, :registries, :plugins, :github_token_file) do
     def self.load(path)
       parse(File.read(path, encoding: "UTF-8"), where: path)
     rescue SystemCallError => e
@@ -22,7 +22,13 @@ module Belay
   Settings::Reader = Data.define(:enabled, :command, :model, :max_usd, :timeout, :env_file)
 
   # What the owner tells a plugin for the whole server. settings: {name => value}, secrets: {name => Settings::Secret}
-  Settings::Plugin = Data.define(:settings, :secrets)
+  # from: the registry whose plugin is meant, or nil when belay.yml does not say it
+  Settings::Plugin = Data.define(:settings, :secrets, :from) do
+    def initialize(settings:, secrets:, from: nil) = super
+  end
+
+  # Where signed plugins may come from. keys: whose signature counts · page: whether the page may add plugins from there
+  Settings::Registry = Data.define(:url, :keys, :login, :host_key, :page)
 
   # A way to send messages that is part of the engine, with the same two kinds of facts.
   Settings::Messenger = Data.define(:settings, :secrets)

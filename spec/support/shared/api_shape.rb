@@ -81,11 +81,28 @@ module APIShape
     running: maybe(RUN), queue: list(RUN), services: list(SERVICE), history: list(RUN)
   }.freeze
 
-  AVAILABLE = {
+  ANSWER = one("versions", "running", "check", "event", "warnings")
+  STOPPED = {level: one("withdrawn", "harmful"), why: TEXT, link: maybe(TEXT)}.freeze
+  INSTALLED = {
     name: TEXT, title: TEXT, about: maybe(TEXT), version: TEXT, homepage: maybe(TEXT),
-    answers: list(one("versions", "running", "check", "event", "warnings")), events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT)
+    answers: list(ANSWER), events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT), registry: TEXT,
+    newer: maybe({version: TEXT, more: list(TEXT)}), stopped: maybe(STOPPED),
+    used_by: list(TEXT), resting: maybe(TIME), last_error: maybe(TEXT), last_used_at: maybe(TIME)
   }.freeze
-  INSTALLED = AVAILABLE.merge(used_by: list(TEXT), resting: maybe(TIME), last_error: maybe(TEXT), last_used_at: maybe(TIME)).freeze
+
+  REVIEW = one("ours", "read", "checked")
+  OFFER = {
+    registry: TEXT, name: TEXT, title: TEXT, about: maybe(TEXT), answers: list(ANSWER), publisher: maybe({name: TEXT, url: maybe(TEXT)}), review: REVIEW,
+    version: TEXT, icon: maybe(TEXT), stopped: maybe(STOPPED), problem: maybe(TEXT), installed: maybe(TEXT)
+  }.freeze
+  MARKET = {
+    registries: list({name: TEXT, listed_as: maybe(TEXT), title: TEXT, private: FLAG, fetched_at: maybe(TIME), stale: FLAG, error: maybe(TEXT), page: FLAG}), plugins: list(OFFER), looking: FLAG
+  }.freeze
+  PLUGIN = OFFER.merge(
+    homepage: maybe(TEXT), licence: maybe(TEXT), source: maybe(TEXT), readme: maybe(WRITING), digest: TEXT, events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT),
+    told: list(TEXT), more: list(TEXT), lines: maybe(TEXT), versions: list({version: TEXT, added: maybe(TIME), review: REVIEW, stopped: maybe(STOPPED)}),
+    can: maybe(one("add", "update")), why: maybe(TEXT), command: maybe(TEXT)
+  ).freeze
 
   MESSENGER = {name: TEXT, last_error: maybe(TEXT), last_sent_at: maybe(TIME)}.freeze
 
@@ -149,11 +166,22 @@ RSpec.shared_examples "the API" do
 
   it "tells about plugins and events" do
     expect(api.call(:plugins)).to have_shape({
-      installed: APIShape.list(APIShape::INSTALLED), available: APIShape.list(APIShape::AVAILABLE), messengers: APIShape.list(APIShape::MESSENGER)
+      installed: APIShape.list(APIShape::INSTALLED), messengers: APIShape.list(APIShape::MESSENGER)
     })
     events = api.call(:events, after: 0)
     expect(events).to have_shape({events: APIShape.list(APIShape::EVENT)})
     expect(events[:events].map { it[:seq] }).to eq events[:events].map { it[:seq] }.sort
+  end
+
+  it "tells what the registries offer, and for each plugin what can be done with it" do
+    market = api.call(:market)
+    expect(market).to have_shape(APIShape::MARKET)
+    market[:plugins].each do |offer|
+      plugin = api.call(:plugin, registry: offer[:registry], name: offer[:name])
+      expect(plugin).to have_shape(APIShape::PLUGIN)
+      expect(plugin.slice(*offer.keys)).to eq offer
+      expect(plugin[:can].nil?).to eq(!plugin[:why].nil?), "#{offer[:name]}: a page needs a button or a reason"
+    end
   end
 
   it "gives the pulse alone, for pages that ask often" do

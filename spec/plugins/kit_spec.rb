@@ -22,7 +22,7 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
   SH
 
   define_method(:tested) do |script = good, files: {}, yaml: example, **manifest|
-    folder = plugin(script, hosts: ["api.example.org"], files: {"README.md" => "x", "icon.svg" => '<svg viewBox="0 0 1 1"></svg>', "examples/one.yml" => yaml, **files}, **manifest)
+    folder = plugin(script, hosts: ["api.example.org"], files: {"README.md" => "x", "icon.svg" => %(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>), "examples/one.yml" => yaml, **files}, **manifest)
     described_class.new(folder, sandbox:).call
   end
 
@@ -102,7 +102,7 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
 
   it "looks at the folder before anything runs" do
     checks = tested(files: {"icon.svg" => '<svg onload="alert(1)">'}, run: ["sh", "/plugin/plugn.sh"], answers: %w[versions running], image: "example/mine:1")
-    expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
+    expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "plain shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
   end
 
   it "says that a folder which only its author may open can stay closed to the program" do

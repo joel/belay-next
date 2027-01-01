@@ -2,14 +2,12 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # How the rights of a plugin went from version to version, in the words that Belay uses when it asks the owner.
         class Rights
           # more, less: sentences. before: the version it is compared with, or nil for the first one.
           Change = Data.define(:edition, :before, :more, :less)
-
-          NOTHING = [": none", ": nobody outside"].freeze # "Its secrets: none" is no right that one can win or lose
 
           def initialize(editions) = @editions = editions
 
@@ -23,7 +21,7 @@ module Belay
 
           private
 
-          def more(one, other) = Permissions.new(one.manifest).more_than(other.manifest).reject { it.end_with?(*NOTHING) }
+          def more(one, other) = Permissions.new(one.manifest).more_than(other.manifest)
         end
       end
     end

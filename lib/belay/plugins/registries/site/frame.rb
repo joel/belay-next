@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # What every page needs to know: the list, the plugins whose own icon is used, and a stamp of the styles and scripts, so
         # that a browser never mixes an old one with a new page.

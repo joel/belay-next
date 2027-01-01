@@ -5,7 +5,7 @@ require "phlex"
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # What every page has around it. All links are relative, so the website works at any address and in any folder.

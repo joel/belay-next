@@ -20,10 +20,11 @@ RSpec.describe Belay::API::Actions do
   end
   let(:agenda) { Belay::Engine::Agenda.new(settings, storage, clock:) }
   let(:woken) { [] }
-  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Fakes::NoPlugins.new, clock:, fingerprint: ->(_) { "files" }) }
+  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Fakes::NoPlugins.new, market:, clock:, fingerprint: ->(_) { "files" }) }
+  let(:market) { Belay::Plugins::Market.new(shelf:, registries: registries(keeper("home").tap { it.publish(plugin) }), given: {}, clock:).tap { it.registries.refresh(older_than: 0) } }
   let(:rescuer) { -> { storage.facts[:halted] = nil } }
   let(:api) do
-    described_class.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:,
+    described_class.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:, market:, plugin_news: nil,
       loop: Struct.new(:wakes) { def wake = wakes << true }.new(woken))
   end
 

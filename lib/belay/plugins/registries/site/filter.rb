@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # What the browser compares with the words that somebody types. showroom.js folds those in the same way.
         module Filter

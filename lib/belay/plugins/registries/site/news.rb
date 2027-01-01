@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # The events in a few words each, so that a whole list of them fits into one sentence.
         module News

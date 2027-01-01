@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # The first page: what plugins are for, and then one room for each purpose. A plugin that does two things stands in both.

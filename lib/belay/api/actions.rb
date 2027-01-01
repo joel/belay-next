@@ -8,11 +8,13 @@ module Belay
     # a path, a file or an image name.
     class Actions
       ACTIONS = %i[
-        overview service run plugins events pulse update adopt drill go_back skip unskip pause resume pause_all resume_all check works_again
+        overview service run plugins market plugin events pulse update adopt drill go_back skip unskip pause resume pause_all resume_all check works_again
+        add_plugin look_for_plugins
       ].freeze
 
-      def initialize(settings:, storage:, pages:, agenda:, history:, rescuer:, loop:, clock:)
+      def initialize(settings:, storage:, pages:, agenda:, history:, rescuer:, loop:, clock:, market:, plugin_news:)
         @settings, @storage, @pages, @agenda, @history, @rescuer, @loop, @clock = settings, storage, pages, agenda, history, rescuer, loop, clock
+        @market, @plugin_news = market, plugin_news
       end
 
       # Returns a Hash, or raises Fail with a sentence for the owner.
@@ -29,6 +31,8 @@ module Belay
       def service(service:) = @pages.service_page(find(service))
       def run(run:, after: 0) = @pages.run_page(@storage.runs.find(Integer(run)) || raise(Fail, "there is no run #{run}"), after: Integer(after))
       def plugins = @pages.plugins
+      def market = @pages.market
+      def plugin(registry:, name:) = @pages.plugin(registry, name)
       def events(after: 0) = @pages.events(Integer(after))
       def pulse = {pulse: @storage.pulse}
 
@@ -80,6 +84,17 @@ module Belay
         raise Fail, "Nothing is stopped" unless @storage.facts[:halted]
         @rescuer.call
         fact(:check_wanted, true)
+      end
+
+      # Everything that arrives here can be invented. Plugins::Market compares it with the signed list, and holds the rules.
+      def add_plugin(registry:, name:, version:, digest:)
+        @market.add(registry, name, version:, digest:)
+        {}
+      end
+
+      def look_for_plugins
+        @plugin_news.want
+        {}
       end
 
       private

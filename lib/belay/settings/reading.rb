@@ -6,7 +6,7 @@ module Belay
     class Reading
       # By its digest, because it sees the data of every service as root.
       HELPER = "curlimages/curl:8.16.0@sha256:463eaf6072688fe96ac64fa623fe73e1dbe25d8ad6c34404a669ad3ce1f104b6"
-      KNOWN = %w[box state backups socket helper_image github_token_file schedule notify reader plugins services].freeze
+      KNOWN = %w[box state backups socket helper_image github_token_file schedule notify reader registries plugins services].freeze
       DAYS = %w[sunday monday tuesday wednesday thursday friday saturday].freeze # in the order of Time#wday
       LONGEST_SOCKET = 100 # bytes; the operating system cuts off a little later, and its error explains nothing
 
@@ -37,7 +37,8 @@ module Belay
           github_token_file: top.path("github_token_file", like: "/etc/belay/secrets/github"),
           schedule: schedule(timing),
           check_every: (timing.number("check_hours", 6, from: 0.1) * 3600).to_i,
-          reader: reader(top), messengers: Messengers.new(top.section("notify")).to_h, plugins: plugins(top), services: services(top, names, wait)
+          reader: reader(top), messengers: Messengers.new(top.section("notify")).to_h, registries: Registries.new(top.section("registries")).to_h,
+          plugins: plugins(top), services: services(top, names, wait)
         )
       end
 
@@ -92,10 +93,12 @@ module Belay
       end
 
       def plugins(top)
+        known = [Registries::PUBLIC, Registries::DIRECT, *top.section("registries").values.keys]
         top.section("plugins").named_plugins do |name, inside|
-          inside.only("settings", "secrets")
+          inside.only("from", "settings", "secrets")
           secrets = inside.section("secrets")
           Plugin.new(
+            from: inside.choice("from", nil, *known)&.to_s,
             settings: inside.section("settings").for_plugin(name),
             secrets: secrets.values.keys.to_h { [it, secrets.secret(it, like: "/etc/belay/secrets/#{name}-#{it}")] }
           )

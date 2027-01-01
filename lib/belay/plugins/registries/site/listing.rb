@@ -4,14 +4,14 @@ require "time"
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # The list of a registry, as facts for a website. What is broken is left out, with a sentence for the keeper, so that
         # one bad entry never hides the others.
         class Listing
           PUBLIC = "belay"
 
-          attr_reader :name, :title, :about, :homepage, :serial, :made, :entries, :left_out
+          attr_reader :name, :title, :about, :homepage, :serial, :made, :entries, :left_out, :signpost
 
           # The day in words, or nil for something that is no time.
           def self.day(text)
@@ -20,7 +20,9 @@ module Belay
             nil
           end
 
-          def initialize(list)
+          # signpost: the lines that let a Belay know this registry, or nil
+          def initialize(list, signpost = nil)
+            @signpost = signpost
             raise Refuse, "the list has the format #{PlainText.line(list["format"], 20)}, and this Belay knows 1. Update Belay first" unless list["format"] == 1
             @name = list["name"].to_s
             raise Refuse, "the list has no name that can stand in an address: #{PlainText.line(@name, 60)}" unless ManifestReader::NAME.match?(@name)

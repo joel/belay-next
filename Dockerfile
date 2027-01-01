@@ -19,12 +19,14 @@ FROM ruby:4.0.10-alpine@sha256:2683bb75460193a2a7c3bb63189929587a224bcdeeb012473
 LABEL org.opencontainers.image.source=https://github.com/joel/belay-next
 LABEL org.opencontainers.image.description="Careful updates for Docker Compose services"
 LABEL org.opencontainers.image.licenses=MIT
-# jq is for plugins, and git for "belay plugin add https://..."
-RUN apk add --no-cache git jq tzdata
+# jq is for plugins. git is for "belay plugin add https://...", and with ssh also for registries of plugins in a private repository.
+RUN apk add --no-cache git jq openssh-client tzdata
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=gems /opt/belay/vendor /opt/belay/vendor
 COPY . /opt/belay
-RUN ln -s /opt/belay/bin/belay /usr/local/bin/belay && install -d -o 10001 -g 10001 /data
+# ssh refuses to work for a user without a name.
+RUN ln -s /opt/belay/bin/belay /usr/local/bin/belay && install -d -o 10001 -g 10001 /data \
+  && addgroup -g 10001 belay && adduser -D -H -h / -s /sbin/nologin -u 10001 -G belay belay
 USER 10001:10001
 CMD ["belay", "web"]

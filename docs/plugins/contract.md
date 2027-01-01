@@ -202,6 +202,8 @@ When you have several receivers and only some got it, send `{"answer": {}}` and 
 | `warning.found` | a warning is about the version that runs: a security hole, or a last day that is close or over |
 | `updates.halted` | going back failed, so all updates are stopped until the owner looks at it |
 | `updates.resumed` | the owner repaired the service, and its check agrees |
+| `plugin.newer` | the registry of an installed plugin has a newer version of it |
+| `plugin.stopped` | the registry of an installed plugin took this version out of use; one that does harm is not started any more |
 
 ### Runs
 

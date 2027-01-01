@@ -29,11 +29,18 @@ module Belay
 
       # memory: where it remembers failures
       def plugin_host(memory)
-        Plugins::Host.new(registry: Plugins::Registry.new(plugin_folder), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
+        Plugins::Host.new(shelf:, clearance: Plugins::Clearance.new(given: settings.plugins, registries:), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
           given: settings.plugins, reveal: SecretFile.method(:read), memory:, clock:)
       end
 
-      def plugin_folder = File.join(settings.state, "plugins")
+      def shelf = @shelf ||= Plugins::Shelf.new(File.join(settings.state, "plugins"))
+
+      def registries
+        @registries ||= Plugins::Registries.new(File.join(settings.state, "registries"), trusted: settings.registries, reveal: SecretFile.method(:read), command:, clock:)
+      end
+
+      def market = @market ||= Plugins::Market.new(shelf:, registries:, given: settings.plugins, clock:, busy: -> { storage.runs.unfinished.any? })
+      def plugin_news = @plugin_news ||= PluginNews.new(storage, market, ledger:, clock:, log:)
       def messengers = @messengers ||= Messengers.build(settings.messengers, http:)
 
       def reader
@@ -55,10 +62,10 @@ module Belay
       def warnings = @warnings ||= Operations::Warnings.new(ports, services: settings.services, log:)
 
       # The way in.
-      def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint: workshop.method(:fingerprint))
+      def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint: workshop.method(:fingerprint))
 
       def actions
-        @actions ||= API::Actions.new(settings:, storage:, pages:, agenda:, history:, loop:, clock:,
+        @actions ||= API::Actions.new(settings:, storage:, pages:, agenda:, history:, loop:, clock:, market:, plugin_news:,
           rescuer: Operations::WorksAgain.new(ports, services: settings.services))
       end
 
@@ -103,13 +110,13 @@ module Belay
         group = @env["BELAY_SOCKET_GID"]
         share_door(group) if group
         server = API::Server.new(settings.socket, actions, log:, group:)
-        threads = [Thread.new { server.run }, Thread.new { dispatcher.run }]
+        threads = [server, dispatcher, plugin_news].map { |part| Thread.new { part.run } }
         %w[TERM INT].each { |signal| trap(signal) { Thread.new { loop.stop } } }
         log.call("Belay #{ReleaseInfo::VERSION} looks after #{settings.services.size} services")
         loop.run
         log.call("stopped")
       ensure
-        dispatcher.stop if @dispatcher
+        [@dispatcher, @plugin_news].compact.each(&:stop)
         server&.close
         threads&.each(&:kill)
       end

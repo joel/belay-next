@@ -1,24 +1,43 @@
 # Giving your plugin to others
 
-**What exists today:** anybody can add a plugin from a folder or from a public git repository. **What does not exist:** an index, a marketplace, a search, signatures, reviews, or automatic updates of plugins. This page shows what
-works now, and what to keep in mind so that your plugin fits in when an index comes.
+There are three ways. All of them give others exactly the files that you looked at, and none of them runs anything before the owner has seen what the plugin may do.
 
-## Today
+| Way | For |
+| --- | --- |
+| The public registry | everybody: they find it with `belay plugin search`, and get new versions |
+| A registry of your own | your home or your team. [How to keep one](registries.md) |
+| A commit in a git repository | trying something out together |
 
-1. Put the folder into a git repository of its own. `plugin.yml` is at the top.
-2. Fill in `homepage` and `licence`, write the README, and draw an `icon.svg`.
-3. `belay plugin test .` must pass. Let your CI run it for each change.
-4. Raise `version` for every change that others should get, and tag it.
-5. Write the command into your README, with the whole commit:
+## To the public registry
+
+1. Put the folder into a public git repository. A repository can hold several plugins, each in a folder of its own.
+2. Fill in `homepage` and `licence`, write the README, and draw an `icon.svg` from plain shapes.
+3. Raise `version` for every change that others should get. Commit, and push.
+4. Run this in the folder of the plugin:
+
+```sh
+belay plugin publish .
+```
+
+It fetches what you pushed, as everybody else will, and looks at it: is something missing, do the tests pass, is the version new? It shows you addresses of your home network, mail addresses, and names such as `nas.lan`, because those
+end up in examples easily, and what is public stays public. A plugin with `private: true` in its `plugin.yml` is refused. Then it prints a link. The link opens your proposal, filled in. Nothing is sent before you press the button there.
+
+A machine tests the proposal and shows what the plugin may do, and what it wants more than the version before. The keepers read the code. Everybody can add it once the next list is signed.
+
+**If your plugin suddenly wants more** hosts, secrets or events, say why in the proposal. The page of Belay does not install such an update: every owner has to look at it on the server.
+
+A name belongs to one plugin. Choose one that says what it is for, and look whether it is free: `belay plugin search`.
+
+## As a commit
 
 ```sh
 belay plugin add https://git.example.org/team/belay-pypi#3f2c9a1e7b3d5f60819a2b3c4d5e6f708192a3b4
+belay plugin add https://git.example.org/team/plugins#3f2c9a1e7b3d5f60819a2b3c4d5e6f708192a3b4:pypi     # a folder in it
 ```
 
-`git rev-parse HEAD` prints the commit. A branch or a tag is refused, because both can be moved to other files later. A commit cannot. Belay fetches these files over `https://`, without hooks and submodules, runs nothing of it,
-and shows what the plugin wants before it asks.
+`git rev-parse HEAD` prints the commit. A branch or a tag is refused, because both can be moved to other files later. A commit cannot. Belay fetches these files over `https://`, without hooks and submodules, and runs nothing of it.
 
-**A new version** reaches nobody by itself. People run the command with the new commit, and Belay shows what has changed in the permissions. If your plugin suddenly wants more hosts or secrets, say why in your release notes.
+A new version reaches nobody by itself this way. People run the command with the new commit. In `belay.yml`, such a plugin has the line `from: direct`, and Belay prints it.
 
 ## What a good plugin has
 
@@ -27,21 +46,3 @@ and shows what the plugin wants before it asks.
 - Errors that tell an owner what to do: "there is no repository team/wikki", and not "HTTP 404".
 - Examples without private data. Recorded answers often hold names and addresses.
 - An image of its own only when it must. `image: belay` is already on every server.
-
-## An index, later
-
-The plan is a git repository with one file for each plugin, changed by pull requests, from which a machine builds one signed list. There is no date for it, and it starts only when there are plugins worth listing. Nothing that you do today
-will be wasted, because an entry is made from what `plugin.yml` already holds:
-
-| In the index | From |
-| --- | --- |
-| name, title, sentence, home page, licence, picture | `name`, `title`, `about`, `homepage`, `licence`, `icon.svg` |
-| version, and the contract it needs | `version`, `contract` |
-| exactly these files | the commit, and the hash that `plugins.lock` uses as well |
-| its image | `image` with its digest, or `belay` |
-| what it may do | `answers`, `events`, `hosts`, `secrets` |
-
-A name can only belong to one plugin there. Choose one that says what it is for, and look at the [plugins of Belay](../../plugins) first. Every new version would wait for some days before it is offered, and a plugin that turned out to be
-harmful would be marked, so that Belay stops starting it.
-
-The contract is called 0.9 until at least two plugins by people who do not work on Belay run well with it. Until then something can change that makes you adapt your plugin.

@@ -20,7 +20,8 @@ module Belay
         belay works-again            you repaired a service that Belay could not bring back
 
       Extend
-        belay plugin                 add, write and test plugins
+        belay plugin                 find, add, write and test plugins
+        belay registry               keep a registry of plugins of your own
 
       Run
         belay engine                 the engine; needs Docker
@@ -58,6 +59,7 @@ module Belay
       when "works-again" then ask(:works_again) && say("Good. Belay goes on.")
       when "move-in", "move-out" then move(command, rest.first)
       when "plugin" then plugin(rest)
+      when "registry" then registry(rest)
       when "drill", "adopt" then follow(ask(command, service: service(command, rest)))
       when "update" then update(service(command, rest))
       when "go-back", "rollback" then go_back(service("go-back", rest - ["--yes"]), sure: rest.include?("--yes"))
@@ -120,8 +122,17 @@ module Belay
     def plugin(words)
       known = File.exist?(settings_file) ? settings : nil
       users = ->(name) { known.to_h[:services].to_h.values.select { it.plugins.include?(name) }.map(&:id) }
-      Plugins::CommandLine.new(state: File.join(known&.state || "/var/lib/belay", "plugins"), given: known&.plugins || {}, reveal: SecretFile.method(:read),
+      Plugins::CommandLine.new(state: known&.state || "/var/lib/belay", registries: registries(known), given: known&.plugins || {}, reveal: SecretFile.method(:read),
         users:, out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
+    end
+
+    def registries(known)
+      Plugins::Registries.new(File.join(known&.state || "/var/lib/belay", "registries"), trusted: known&.registries || {}, reveal: SecretFile.method(:read),
+        command: Command.new(env: @env))
+    end
+
+    def registry(words)
+      Plugins::Registries::CommandLine.new(out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
     end
 
     def move(command, folder)
@@ -161,6 +172,7 @@ module Belay
     def config
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
       bad = settings.services.values.reject { proven?(system, it) }
+      system.plugin_host({}).advice.each { say("note     #{it}") }
       bad.empty? ? say("\n#{settings.services.size} services, and Belay can look after all of them.") : 1
     end
 

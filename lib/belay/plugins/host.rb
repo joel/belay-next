@@ -10,8 +10,9 @@ module Belay
       # given: {plugin name => an object with #settings {name => value} and #secrets {name => where it is}}
       # reveal: turns "where it is" into the secret itself; asked anew each time, so a changed secret counts at once
       # memory: anything with [] and []=, such as storage.facts
-      def initialize(registry:, sandbox:, wire: Wire.new, given: {}, reveal: ->(secret) { secret }, memory: {}, clock: SystemClock.new)
-        @registry, @sandbox, @wire, @given, @reveal = registry, sandbox, wire, given, reveal
+      # clearance: says whether a plugin may be started
+      def initialize(shelf:, sandbox:, clearance:, wire: Wire.new, given: {}, reveal: ->(secret) { secret }, memory: {}, clock: SystemClock.new)
+        @shelf, @sandbox, @clearance, @wire, @given, @reveal = shelf, sandbox, clearance, wire, given, reveal
         @health = Health.new(memory, clock)
       end
 
@@ -27,32 +28,33 @@ module Belay
       def warnings(name, service, settings) = ask(name, "warnings", service:, own: settings)
 
       # Every plugin that can be asked for warnings, also about services that do not name it.
-      def warners = @registry.entries.select { it.manifest.answers?("warnings") }.map { Warner.new(name: it.name, manifest: it.manifest, common: settings_of(it.name), host: self) }
+      def warners = @shelf.entries.select { it.manifest.answers?("warnings") && @clearance.objection(it, "warnings").nil? }.map { Warner.new(name: it.name, manifest: it.manifest, common: settings_of(it.name), host: self) }
 
       def tell(name, event) = ask(name, "event", event:)
 
-      def subscribers = @registry.entries.select { it.manifest.answers?("event") }.map { Subscriber.new(name: it.name, events: it.manifest.events, host: self) }
+      def subscribers = @shelf.entries.select { it.manifest.answers?("event") && @clearance.harm(it).nil? }.map { Subscriber.new(name: it.name, events: it.manifest.events, host: self) }
 
       def installed
-        @registry.entries.map do |entry|
-          Installed.new(manifest: entry.manifest, approved: entry.untouched?, hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
+        @shelf.entries.map do |entry|
+          Installed.new(entry:, approved: entry.untouched?, hosts: Permissions.new(entry.manifest).hosts(settings_of(entry.name)),
             resting: @health.resting(entry), last_error: @health.last_error(entry), last_used_at: @health.last_used_at(entry))
         end
       end
 
-      def available = @registry.available
-
       # What is wrong with the settings for a question to a plugin, as sentences, without asking it: for "belay config". The name of an image
       # is known only once the service was looked at, so it is not missing here.
       def problems(name, settings = {}, question: nil, service: nil)
-        entry = @registry.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
+        entry = @shelf.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
         service = service.with(image: "known-later") if service && service.image.nil?
         found = service ? entry.manifest.found_in(service) : {}
         entry.manifest.values(found.merge(settings_of(name), settings), question || entry.manifest.answers.first)
-        []
+        [@clearance.objection(entry)].compact
       rescue Mistakes => e
         e.list
       end
+
+      # Sentences about what still works and should be written down in belay.yml.
+      def advice = @shelf.entries.filter_map { @clearance.advice(it) }
 
       # Removes containers that a crash left behind.
       def sweep = @sandbox.sweep
@@ -62,8 +64,10 @@ module Belay
       def settings_of(name) = @given[name]&.settings || {}
 
       def ask(name, question, own: {}, **about)
-        entry = @registry.find(name) or raise Refuse, "the plugin #{name} is not installed. Add it with: belay plugin add #{name}"
+        entry = @shelf.find(name) or raise Refuse, "the plugin #{name} is not installed. Add it with: belay plugin add #{name}"
         rested(entry, question)
+        objection = @clearance.objection(entry, question)
+        raise Refuse, objection if objection
         found = about[:service] ? entry.manifest.found_in(about[:service]).except(*settings_of(name).keys) : {}
         answer = talk(entry).ask(question, own: found.merge(own), **about)
         @health.well(entry) unless aside?(question, entry)

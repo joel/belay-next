@@ -4,13 +4,15 @@ require "digest"
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # Makes the website of a registry from its parsed list. The same list always gives the same bytes: no clock, no order
         # of a folder, no address of this machine.
         class Build
-          def initialize(list, to:)
-            @listing, @target = Listing.new(list), Target.new(to)
+          # address, keys: where a Belay reads this registry, and whom it should believe. Without an address, the website says that
+          # its keepers give out the lines.
+          def initialize(list, to:, address: nil, keys: [])
+            @listing, @target = Listing.new(list, signpost(list, address, keys)), Target.new(to)
           end
 
           # Returns sentences for the keeper about what could not be shown.
@@ -22,6 +24,8 @@ module Belay
           end
 
           private
+
+          def signpost(list, address, keys) = address && Signpost.new(name: list["name"], url: address, keys:)
 
           def assets
             own = %w[showroom.js no-icon.svg].to_h { ["assets/#{it}", Style.read(Style::OWN, it)] }

@@ -92,7 +92,7 @@ Wait for the next failure and read its last lines.
 
 ### BELAY-0014 — Registries in Belay
 
-- Status: ready
+- Status: in-progress
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -101,7 +101,7 @@ Wait for the next failure and read its last lines.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: branch work/registries; `spec/plugins/registries/`, and `spec/docker/registry_over_ssh_spec.rb` with a real ssh server
 
 #### Objective
 
@@ -119,7 +119,7 @@ Read, check and use signed plugin registries, public and private, by command and
 
 #### Next action
 
-The thin slice: one plugin, a signed folder, added by command and by page, then an update that wants more.
+Put the two real public keys into `lib/belay/plugins/registries/public.rb`, then `rake plugins:copy`, then move the five plugins.
 
 ### BELAY-0015 — Warnings and the contract 0.10
 

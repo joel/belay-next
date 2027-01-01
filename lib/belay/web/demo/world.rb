@@ -27,11 +27,11 @@ module Belay
           - The search index is built again at the first start. This takes a few minutes for large archives.
         TEXT
 
-        attr_reader :services, :runs, :halted
+        attr_reader :services, :runs, :halted, :fair
 
         def initialize(scene, now)
           @now = now
-          @services, @runs, @halted = [], [], nil
+          @services, @runs, @halted, @fair = [], [], nil, Fair.new(now)
           case scene
           when :everyday then everyday
           when :calm then calm
@@ -53,17 +53,14 @@ module Belay
           {
             installed: [
               plugin("forgejo", "Forgejo releases", "Finds versions and release notes on a Forgejo or Gitea server.", "1.2.0", %w[versions], hosts: ["git.example.org"], secrets: ["token"])
-                .merge(used_by: used[%w[wiki recipes]], resting: nil, last_error: nil, last_used_at: ago(0.03)),
+                .merge(newer: {version: "1.3.0", more: ["It may talk to: files.example.org"]}, used_by: used[%w[wiki recipes]], resting: nil, last_error: nil, last_used_at: ago(0.03)),
               plugin("album-check", "Album check", "Opens an album and counts its pictures, before and after an update.", "0.4.1", %w[check])
-                .merge(used_by: used[%w[photos]], resting: nil, last_error: "it took longer than 20 seconds", last_used_at: ago(1)),
+                .merge(registry: "direct", used_by: used[%w[photos]], resting: nil, last_error: "it took longer than 20 seconds", last_used_at: ago(1)),
               plugin("advisories", "Advisories", "Knows the security holes that projects have published, and the last days of their versions.", "1.0.0", %w[warnings], hosts: ["advisories.example.org"])
                 .merge(used_by: used[%w[tasks wiki reader]], resting: nil, last_error: nil, last_used_at: ago(0.2)),
               plugin("issue-tracker", "Issue tracker", "Writes an issue when an update was caught, so that the team can look at it.", "2.0.0", %w[event], events: %w[update.caught updates.halted], hosts: ["git.example.org"], secrets: ["token"])
-                .merge(used_by: [], resting: (@now + 9 * 3600).iso8601, last_error: "the server refused the token", last_used_at: ago(0.6))
-            ],
-            available: [
-              plugin("pypi", "Python packages", "Finds versions of a service that is installed from the Python Package Index.", "1.0.0", %w[versions], hosts: ["pypi.org"]),
-              plugin("router-os", "RouterOS", "Tells which version runs on a MikroTik router, and which one is out.", "1.0.0", %w[versions running], hosts: ["upgrade.mikrotik.com"], secrets: ["password"])
+                .merge(registry: "team", stopped: {level: "withdrawn", why: "its author has given it up", link: "https://example.org/issue-tracker"}, used_by: [], resting: (@now + 9 * 3600).iso8601, last_error: "the server refused the token", last_used_at: ago(0.6)),
+              *@fair.added
             ],
             messengers: [{name: "ntfy", last_error: nil, last_sent_at: ago(3)}]
           }
@@ -169,7 +166,7 @@ module Belay
         end
 
         def plugin(name, title, about, version, answers, events: [], hosts: [], secrets: [])
-          {name:, title:, about:, version:, homepage: "https://example.org/plugins/#{name}", answers:, events:, hosts:, secrets:}
+          {name:, title:, about:, version:, homepage: "https://example.org/plugins/#{name}", answers:, events:, hosts:, secrets:, registry: "belay", newer: nil, stopped: nil}
         end
 
         def find(id) = services.find { it.id == id }

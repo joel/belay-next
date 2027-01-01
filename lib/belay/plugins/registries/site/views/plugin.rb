@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # The page of one plugin. Its top answers in this order: what it does, how far it reaches, how one gets it, and who stands
@@ -211,13 +211,24 @@ module Belay
             def trust
               li do
                 h3 { "Let your Belay know this registry" }
-                p do
-                  plain "Once for all of its plugins. Its keepers give you the lines for "
-                  code { "registries" }
-                  plain " in belay.yml, with the address and the key. Call it "
-                  code { @listing.name }
-                  plain ", then everything on this page fits."
-                end
+                p { "Once for all of its plugins." }
+                @listing.signpost ? known_way(@listing.signpost) : ask_keepers
+              end
+            end
+
+            def known_way(signpost)
+              p { "Write this into belay.yml, and restart Belay. Ask the keepers whether the key is right: a website can be changed by others." }
+              command(signpost.to_s)
+              signpost.advice.each { |text| p(class: "small quiet") { PlainText.sentence(text) } }
+            end
+
+            def ask_keepers
+              p do
+                plain "Its keepers give you the lines for "
+                code { "registries" }
+                plain " in belay.yml, with the address and the key. Call it "
+                code { @listing.name }
+                plain ", then everything on this page fits."
               end
             end
 

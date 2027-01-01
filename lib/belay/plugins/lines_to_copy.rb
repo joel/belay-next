@@ -7,7 +7,8 @@ module Belay
       PLACES = {"versions" => "versions: { %s: %s }", "check" => "check: { plugins: { %s: %s } }", "running" => "running: { plugin: { %s: %s } }",
                 "warnings" => "warnings: { %s: %s }"}.freeze
 
-      def initialize(manifest) = @manifest = manifest
+      # from: the registry, or "direct"; it stands in belay.yml unless it is the public one
+      def initialize(manifest, from: Registries::Public::NAME) = (@manifest, @from = manifest, from)
 
       # Nothing to write: it works for every service as it is.
       def none? = to_s.empty?
@@ -19,9 +20,13 @@ module Belay
       def for_all
         settings = flow(@manifest.settings.values.reject(&:per_service?))
         secrets = @manifest.secrets.values.map { "#{it.name}: /etc/belay/secrets/#{@manifest.name}-#{it.name}" }
-        return [] if settings.empty? && secrets.empty?
-        ["plugins:", "  #{@manifest.name}:", ("    settings: { #{settings} }" unless settings.empty?), ("    secrets: { #{secrets.join(", ")} }" if secrets.any?)].compact
+        elsewhere = @from != Registries::Public::NAME
+        return [] if settings.empty? && secrets.empty? && !(elsewhere && named?)
+        ["plugins:", "  #{@manifest.name}:", ("    from: #{@from}" if elsewhere), ("    settings: { #{settings} }" unless settings.empty?), ("    secrets: { #{secrets.join(", ")} }" if secrets.any?)].compact
       end
+
+      # A line in belay.yml that names a plugin means the public registry, unless the block of the plugin says more.
+      def named? = (@manifest.answers - Clearance::UNASKED).any?
 
       def for_service
         places = asked.map { format(PLACES.fetch(it), @manifest.name, own(it)) }

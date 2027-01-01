@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # Where a plugin may reach. An address that the owner writes has no name yet. What its author calls it is a remark and
         # never the name, because a setting could be described as "nobody".

@@ -36,7 +36,6 @@ module Fakes
     def subscribers = []
     def warners = []
     def installed = []
-    def available = []
   end
 
   # A plugin that knows warnings. list: {service id => warnings}; a Fail in the place of warnings is raised
