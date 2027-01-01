@@ -31,6 +31,36 @@ The website is built from `main`, and its commands name the version in `release_
 
 Build the guide from the newest tag, or let `site.yml` wait for the release.
 
+### BELAY-0024 — Silence about holes can mean that nobody was asked
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: main
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+PostgreSQL and nginx publish their security holes on their own websites, and not on GitHub. For a service without `github:` no plugin is asked, and its page shows nothing. That looks the same as a service without known holes. On the first server, a PostgreSQL two versions behind had 72 repaired holes, and Belay was silent.
+
+#### Acceptance criteria
+
+- The page of a service says who was asked about security holes, and when nobody was
+- A plugin of the public registry knows the holes of PostgreSQL, from its own list or from a database that has more such projects
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Look at which source has PostgreSQL and nginx with ranges that a program can read, without a key. Then decide whether it is a new plugin or more for `end-of-life`.
+
 ### BELAY-0023 — A proposal from somebody else's repository
 
 - Status: ready

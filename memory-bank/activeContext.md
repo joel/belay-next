@@ -16,6 +16,7 @@ Belay has plugins for everybody, from a public registry and from private ones. N
 
 ## Next
 
+- BELAY-0024: nobody is asked about holes in PostgreSQL and nginx, and the page does not say so.
 - BELAY-0023: a proposal from a fork. Nobody from outside has proposed anything yet.
 - BELAY-0022: the website names a version for about an hour before it can be downloaded.
 - BELAY-0019: release notes that come after the image.
