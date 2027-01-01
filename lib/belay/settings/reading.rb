@@ -89,13 +89,13 @@ module Belay
       end
 
       def plugins(top)
-        top.section("plugins").sections.to_h do |name, inside|
+        top.section("plugins").named_plugins do |name, inside|
           inside.only("settings", "secrets")
           secrets = inside.section("secrets")
-          [name, Plugin.new(
+          Plugin.new(
             settings: inside.section("settings").for_plugin(name),
             secrets: secrets.values.keys.to_h { [it, secrets.secret(it, like: "/etc/belay/secrets/#{name}-#{it}")] }
-          )]
+          )
         end
       end
 

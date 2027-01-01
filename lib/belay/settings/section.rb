@@ -138,12 +138,21 @@ module Belay
 
       # {plugin name => what it gets to know}
       def plugins(name)
-        section(name).sections.to_h { |plugin, inside| [plugin, inside.for_plugin(plugin)] }
+        section(name).named_plugins { |plugin, inside| inside.for_plugin(plugin) }
+      end
+
+      # The same when this block itself has the names: {plugin name => what the caller makes of its block}
+      def named_plugins
+        sections.to_h do |plugin, inside|
+          unless /\A[a-z0-9][a-z0-9-]*\z/.match?(plugin)
+            problem("#{plugin} is not the name of a plugin; those have small letters, digits and dashes only")
+          end
+          [plugin, yield(plugin, inside)]
+        end
       end
 
       # These values are passed on as they are. Only the plugin knows which settings it has.
       def for_plugin(plugin)
-        problem("the name of a plugin has small letters, digits and dashes only") unless /\A[a-z0-9][a-z0-9-]*\z/.match?(plugin)
         @values.select { |name, value| Secret.in?(name, value) }.each_key do |name|
           instead = {plugin => {"secrets" => {name => "/etc/belay/secrets/#{plugin}-#{name}"}}}
           problem("#{name} looks like a secret, and those do not belong in belay.yml. Put it into a file of its own, and " \

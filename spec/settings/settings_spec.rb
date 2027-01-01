@@ -178,6 +178,11 @@ RSpec.describe Belay::Settings do
       expect(problems(file(entry("versions" => {"chat" => {"token" => "hunter2"}})))).to contain_exactly(/photos: versions.chat.token looks like a secret/)
     end
 
+    it "have simple names" do
+      expect(problems(file(plugins: {"My Chat" => nil}))).to contain_exactly(/\Aplugins.My Chat is not the name of a plugin/)
+      expect(problems(file(entry("versions" => {"NPM" => nil})))).to contain_exactly(/\Aphotos: versions.NPM is not the name of a plugin/)
+    end
+
     it "need the file and the keys of a secret inside JSON" do
       expect(problems(plugin("secrets" => {"token" => {"file" => "/srv/a.json"}}))).to contain_exactly(/secrets.token.json is missing/)
     end

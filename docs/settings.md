@@ -67,7 +67,7 @@ Several services may share one folder, such as an app and its database. Then the
 | --- | --- | --- |
 | `check.url` | An address that must answer | |
 | `check.host` | The Host header to send, for a service behind a proxy | from the address |
-| `check.status` | The right answer, such as `403` or `[200, 307]` | any success |
+| `check.status` | The right answer, such as `403` or `[200, 307]` | anything below 400 |
 | `check.contains` | A text that must be in the answer | none |
 | `check.log_fail` | A [pattern](#patterns) that must not appear in the log | none |
 | `check.plugins` | More checks by [plugins](#plugins), such as `{ photo-pages: { at_least: 3 } }` | none |
