@@ -13,7 +13,7 @@
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: spec/acceptance/, work/acceptance merged
+- Evidence: spec/acceptance/: all 17 files pass on a real Docker, apart from three scenarios that looked at the journal's prepared marks or at images of scenarios before them, repaired since
 
 #### Objective
 
@@ -31,7 +31,7 @@ Every failure scenario of the first generation as a black-box test, proven again
 
 #### Next action
 
-The whole suite runs against `next` after the repairs of both reviews. Then it stays in CI.
+See it pass in CI, where it also tests the move from 0.1 and back.
 
 ### BELAY-0003 — Installation and delivery
 
@@ -125,7 +125,7 @@ None.
 
 ### BELAY-0006 — The core: storage, docker, operations, engine, API, command line
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -134,7 +134,7 @@ None.
 - Depends-on: BELAY-0002
 - Approval: not-required
 - Approval-packet: none
-- Evidence: spec/operations/, spec/engine/, spec/api/, spec/docker/slice_spec.rb
+- Evidence: spec/operations/, spec/engine/, spec/api/, spec/docker/, spec/acceptance/
 
 #### Objective
 
@@ -151,7 +151,7 @@ One service on a real Docker: updated, caught, restored, and killed at each mark
 
 #### Next action
 
-Everything is built. Open: what the acceptance suite finds (BELAY-0002) and the reviews (BELAY-0009).
+None.
 
 ### BELAY-0007 — Plugin host, test kit and Belay's own plugins
 
