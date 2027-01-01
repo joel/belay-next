@@ -39,6 +39,8 @@ Through the page the engine adds a plugin only if **all** of this is true:
 3. It runs in Belay's own image. Another image would let the page fill the disk.
 4. No plugin with this name is installed from somewhere else, and a block for this name in `belay.yml` is meant for this registry (`from`). So a plugin never inherits a secret that was given to another one.
 5. It is new, or an update that may **not do more** than the installed version: no new host, secret, event or question.
+6. When it is new, `belay.yml` does not give settings or secrets to this name yet. Otherwise a version that wants more would only have to wait until the plugin is taken away for a moment, and would get the secret for a host that the
+   owner never saw. A block that says nothing but `from` gives nothing.
 
 Everything else needs the command on the server. The page then shows that command and the reason.
 

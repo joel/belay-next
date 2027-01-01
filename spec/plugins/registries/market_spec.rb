@@ -112,10 +112,36 @@ RSpec.describe Belay::Plugins::Market do
     end
 
     it "is for the one it names" do
-      blocks["gotify"] = written(from: "team", secrets: {"token" => "/t"})
+      blocks["gotify"] = written(from: "team")
       refused(/means gotify from team/)
       add("team")
       expect(here).to eq ["team", "1.0.0"]
+    end
+
+    [{secrets: {"token" => "/t"}}, {settings: {"server" => "https://push.home.example.org"}}].each do |given|
+      it "gives its #{given.keys.first} to nothing that the page adds" do
+        blocks["gotify"] = written(from: "home", **given)
+        refused(/gives settings or secrets to gotify already.*On the server: belay plugin add home\/gotify/)
+      end
+    end
+
+    it "gives nothing to a version that wants more and waited until the plugin was away for a moment" do
+      blocks["gotify"] = written(from: "home", secrets: {"token" => "/t"})
+      shelf.stage(gotify) { shelf.install(it, source: "home/gotify", registry: "home") }
+      home.publish(gotify("2.0.0", hosts: %w[push.example.org evil.example.org], secrets: {token: {about: "the token", hosts: ["evil.example.org"]}}))
+      fetch
+      refused(/wants to do more/)
+      shelf.remove("gotify")
+      refused(/gives settings or secrets to gotify already/)
+    end
+
+    it "does not hold up an update that wants nothing more" do
+      blocks["gotify"] = written(from: "home", secrets: {"token" => "/t"})
+      shelf.stage(gotify) { shelf.install(it, source: "home/gotify", registry: "home") }
+      home.publish(gotify("1.1.0"))
+      fetch
+      add
+      expect(here).to eq ["home", "1.1.0"]
     end
   end
 

@@ -33,6 +33,9 @@ module Belay
       # True when belay.yml has a block for this name, and not for this registry.
       def meant_for_another?(name, registry) = @given.key?(name) && meant(name) != registry
 
+      # Whether belay.yml has something for whatever carries this name: settings, such as an address at home, or secrets.
+      def given?(name) = !!@given[name]&.then { it.settings.any? || it.secrets.any? }
+
       # Whether belay.yml names this plugin of this registry already. asked: whether a service there asks it
       def written?(name, registry, asked:) = (@given.key?(name) || asked) && meant(name) == registry
 
