@@ -17,13 +17,17 @@ RSpec.describe "The layers" do
     "storage" => %w[Operations Docker Sources Reader Plugins Settings Engine API CLI Web],
     "reader" => %w[Operations Docker Sources Storage Plugins Settings Engine API CLI Web],
     "plugins" => %w[Operations Docker Storage Reader Settings Engine API CLI Web],
+    "plugins/registries/site" => %w[Operations Docker Sources Storage Reader Settings Engine API CLI],
     "settings" => %w[Operations Docker Sources Storage Reader Plugins Engine API CLI Web],
     "web" => %w[Domain Operations Docker Sources Storage Reader Plugins Settings Engine CLI]
   }.freeze
 
+  # The website of a registry looks like the page of Belay and is made from its pieces. Nothing else in plugins/ knows it.
+  outside = {"plugins" => "/plugins/registries/site/"}.freeze
+
   forbidden.each do |layer, others|
     it "keep #{layer} from knowing #{others.first(3).join(", ")}..." do
-      found = Dir["#{root}/#{layer}{.rb,/**/*.rb}"].flat_map do |path|
+      found = Dir["#{root}/#{layer}{.rb,/**/*.rb}"].reject { outside[layer] && it.include?(outside[layer]) }.flat_map do |path|
         code = File.readlines(path).map { it.sub(/(^|\s)#.*/, "") }
         code.grep(/(?<![:\w])(Belay::)?(#{others.join("|")})::/).map { "#{path.delete_prefix(root)}: #{it.strip}" }
       end

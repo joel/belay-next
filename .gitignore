@@ -3,6 +3,7 @@
 /coverage/
 /tmp/
 /site/build/
+/site/showroom/
 *.gem
 .DS_Store
 # settings and secrets of a real server never belong here
