@@ -127,7 +127,7 @@ module Acceptance
       known = world.driver.weakness(id)
       yield
     rescue RSpec::Expectations::ExpectationNotMetError => e
-      raise unless known && known.symptom.match?(e.message)
+      raise unless known&.symptom&.match?(e.message)
       pending "known weakness #{id} of #{world.driver.name}: #{known.why}"
       raise
     else
