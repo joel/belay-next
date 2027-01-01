@@ -85,8 +85,8 @@ module Belay
         end
 
         def missing(name)
-          return "Fetch it with: docker pull #{name}" if @manifest.own_image?
-          "Fetch it with: docker pull #{name}, or name a local one in BELAY_PLUGIN_IMAGE. docs/plugins/testing.md shows how"
+          how = Sandbox.how_to_get(name, own: @manifest.own_image?)
+          @manifest.own_image? ? how : "#{how}. docs/plugins/testing.md shows more"
         end
       end
     end

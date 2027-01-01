@@ -81,6 +81,23 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(belay("run", odd, "versions")).to match [0, /Belay +ignores something: answer\.versions\[0\]\.publishd is not a field.*Did you mean published\?/]
   end
 
+  it "sends an event again, with the id, the time and the data that it had" do
+    folder = plugin("read ask; printf '%s\\n' \"$ask\" >&2; echo '{\"answer\": {}}'", contract: "0.10", answers: ["event"], events: ["update.started"])
+    status, said = belay("run", folder, "event", "--event", "update.started", "--subject", "wiki", "--id", "again", "--time", "2027-01-10T11:00:00Z", "--data", "run=7", "--data", "to=1.10")
+    expect(status).to eq 0
+    expect(said).to include('"id":"again"', '"time":"2027-01-10T11:00:00Z"', '"subject":"wiki"', '"run":7', '"to":"1.10"')
+    expect(belay("run", folder, "event", "--service", "photos").last).to include('"subject":"photos"', '"run":41')
+    expect(belay("run", folder, "event", "--time", "soon")).to match [2, /write a time such as/]
+    expect(belay("run", folder, "event", "--data", "run=x")).to match [2, /a run is a number/]
+  end
+
+  it "asks for the address of a service only when a check reads from it" do
+    own = plugin("read a; echo '{\"answer\": {\"state\": \"ok\"}}'", answers: ["check"])
+    expect(belay("run", own, "check")).to match [0, /Belay understood: ok/]
+    reads = plugin("read a; echo '{\"fetch\": {\"url\": \"service:/n\"}}'; read b; echo '{\"answer\": {\"state\": \"wait\", \"why\": \"no\"}}'", answers: ["check"])
+    expect(belay("run", reads, "check")).to match [1, /a check needs the address of the service, such as --url/i]
+  end
+
   it "explains a run that did not work" do
     expect(belay("run", folder, "versions")).to match [1, /app is missing \(which one\)/]
     expect(belay("run", folder, "running", "--set", "app=wiki")).to match [1, /does not answer 'running'. It answers: versions/]
@@ -94,5 +111,8 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(made).to have_attributes(name: "paper-pages", title: "Paper pages", answers: ["check"])
     expect(belay("new", "paper-pages", "--in", plugin_room)).to match [1, /is already there/]
     expect(belay("new", "Paper Pages")).to match [1, /small letters, digits and dashes/]
+    belay("new", "json", "--title", 'JSON: the "feed"', "--in", plugin_room)
+    expect(Belay::Plugins::Manifest.read(File.join(plugin_room, "json")).title).to eq 'JSON: the "feed"'
+    expect(File.read(File.join(plugin_room, "json/README.md"))).to start_with "# JSON: the \"feed\"\n"
   end
 end

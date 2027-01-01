@@ -48,7 +48,7 @@ module Belay
         def honest(outcome)
           return proper(outcome) unless outcome.answer?
           case @example.ask
-          when "check" then (outcome.said["state"] == "ok") ? ["It said ok although the service did not answer properly. Answer wait, or an error"] : []
+          when "check" then (outcome.said["state"] == "ok") ? ["It said ok although it got no proper answer. Answer wait, or an error"] : []
           when "event" then ["It said that the message arrived, and it did not. Answer with an error, so that Belay tries again"]
           else ["It gave an answer although it learned nothing. Answer with an error; otherwise Belay thinks that there is nothing new"]
           end

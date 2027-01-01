@@ -41,7 +41,7 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 
 | Field | |
 | --- | --- |
-| `url` | a complete address on one of your `hosts`, or `service:/path` in a check. Spaces and other letters must be written as `%20` |
+| `url` | a complete address on one of your `hosts`, or `service:/path` in a check; see [below](#how-an-address-is-written) |
 | `method` | `GET` (if you leave it out), `POST`, `PUT`, `PATCH`, `DELETE` |
 | `headers` | an object with texts. `Host`, `Connection`, `Content-Length`, `Accept-Encoding` and a few others that belong to the connection are set by Belay |
 | `body` | a **text**. To send JSON, turn it into a text first, and set `Content-Type` |
@@ -69,6 +69,14 @@ When there was no answer, `error` stands there instead of `status`:
 | `too_many` | no more requests for this question |
 
 **Plain `http://`** works only for an address at home that the owner wrote in a setting. Everything else needs `https://`.
+
+### How an address is written
+
+Only letters, digits and the signs that an address may hold. Everything else is written as `%` and two digits for each byte: a space as `%20`, `ü` as `%C3%BC`, `|` as `%7C`, a quote as `%22`, and `[`
+and `]` after the name of the server as `%5B` and `%5D`. A name of a server with such letters is written in its `xn--` form. Otherwise Belay answers `not_allowed`.
+
+Belay writes `http` and `https` in small letters and leaves out a port that is the usual one, `:443` or `:80`. It changes nothing else. So a server, and an [example](testing.md#web), sees every other letter as you
+wrote it: capitals, a `/` at the end, the order after the `?`, `%2F` or `%2f`, `+` or `%20`.
 
 ## secrets
 
@@ -112,7 +120,10 @@ Which version runs? Only asked for services that Belay watches and does not upda
 
 ## check
 
-Does the service really work? Belay asks after its own checks have passed: before an update, then on the copy, then after the update, and again about every 15 seconds while you say `wait`.
+Does the service really work? Belay asks after its own checks have passed: before an update, then on the copy, then after the update, and again every few seconds while you say `wait`.
+
+**Once all is well, you are asked once more.** Belay leaves the service alone for its stable time, a minute unless the owner says otherwise (a few seconds before an update), and then looks again. This time
+there is no more waiting: `wait`, `broken` or an error fails at once. The `numbers` of this second answer are the ones that Belay compares. When an old version comes back, your check is only reported.
 
 ```json
 {"belay": "0.10", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}, "moment": "after"}
@@ -155,7 +166,7 @@ A check can only say no. An `error`, a crash or silence never counts as `ok`.
 Something happened. It is a fact: your answer changes nothing about it.
 
 ```json
-{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "run": 41, "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
 ```
 ```json
 {"answer": {}}
@@ -163,12 +174,13 @@ Something happened. It is a fact: your answer changes nothing about it.
 
 | Field | |
 | --- | --- |
-| `id` | always the same for the same event. **You can get an event twice**, for example when your answer got lost |
+| `id` | always the same for the same event. **You can get an event twice**, for example when your answer got lost; [events.md](events.md) shows how to cope |
 | `type` | one of the list below |
 | `time` | when it happened |
 | `subject` | the id of the service, or `null` when it is about all of Belay |
 | `data.title` | the title of the service, for people; there whenever `subject` is |
-| `data.text` | the finished sentence; always there. Other fields in `data` differ from type to type and are not promised |
+| `data.text` | the finished sentence; always there |
+| `data.run` | a number: which [run](#runs) this belongs to. In `update.started`, `update.installed`, `update.refused`, `update.caught`, `service.adopted`, `service.went_back`, `drill.passed`, `drill.failed` and, [nearly always](#runs), `updates.halted`. Other fields in `data` differ from type to type and are not promised |
 
 `{"answer": {}}` means "done". After an `error` Belay tries again after 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days. Events can arrive in another order than they happened.
 
@@ -192,6 +204,32 @@ When you have several receivers and only some got it, send `{"answer": {}}` and 
 | `updates.resumed` | the owner repaired the service, and its check agrees |
 | `plugin.newer` | the registry of an installed plugin has a newer version of it |
 | `plugin.stopped` | the registry of an installed plugin took this version out of use; one that does harm is not started any more |
+
+### Runs
+
+Belay works in runs: one update, one going back, one fire drill, the adoption of a service. `data.run` is the same in every event of one run, so a plugin can tell that a start and an end belong together. A second try that
+Belay makes within an update, with what the reader proposed, is still that run. A later update to the same version is another one. The numbers start again at 1 when Belay begins with an empty state; to know an event that came twice, use `id`.
+
+**`update.started`** comes when Belay begins with an update: before it downloads, tries it on a copy, backs up or stops anything. An update that still waits, for its time or for the end of the quiet hours, has
+not started.
+
+**Each start gets one end**, with the same `data.run`. It is one of `update.installed`, `update.refused`, `update.caught` or `updates.halted`. When going back fails, `updates.halted` comes **instead of**
+`update.caught`. After a power cut or a crash, the end comes when Belay starts again. Only when Belay loses its database in between can a start stay without its end.
+
+An end can come without a start:
+
+- Going back, a fire drill and an adoption are runs without an `update.started`. `updates.halted` can end a going back or an adoption as well.
+- `update.refused`, when Belay could not even begin, for example because the service is not in `belay.yml` any more.
+- `updates.halted` has no `data.run` when Belay finds an unfinished backup and no run for it. When nothing can be stored at all, such as on a full disk, it has only `data.text`: no `subject`, no title, no run.
+  One with its run can follow later.
+
+That is what Belay sends. What reaches you can be less: only the types under `events` in your `plugin.yml`, nothing from before your plugin was added, and an event that Belay has given up on does not come again. A going back that fails, or
+an adoption that is undone on the real service, sends nothing unless Belay stops all updates.
+
+### In the test kit
+
+An [example](testing.md#examples) fills in what you leave out, always with the same values: `id` is `01890a5d-ac96-774b-bcce-b302099a8057`, `time` is `2027-01-10T11:00:00Z`, `data.run` is `41` (for the types
+that have one), `type` is `update.installed`, `subject` is `wiki`, `data.title` is the subject with a capital, and `text` is `Wiki runs 1.25.0 now`.
 
 ## warnings
 
@@ -267,4 +305,4 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 
 Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.
 
-Your program has 256 MB of memory, one processor, 64 processes, 16 MB in `/tmp`, and nowhere else to write. Nothing is kept between two questions.
+Your program has 256 MB of memory, one processor, 64 processes, 16 MB in `/tmp`, and nowhere else to write. Nothing is kept between two questions; for events, see [events.md](events.md).

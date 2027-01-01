@@ -44,6 +44,13 @@ RSpec.describe "docs/plugins" do
     end
   end
 
+  it "has a plugin for events that passes its tests" do
+    files = pages["events"].scan(/<!-- file: (\S+) -->\n^```\w*\n(.*?)^```$/m).to_h
+    template = Dir[File.join(Belay::ROOT, "plugins/_template/common/*")].to_h { [File.basename(it), File.read(it)] }
+    checks = Belay::Plugins::Kit::Conformance.new(plugin(files: template.merge(files)), sandbox: PluginHelpers::LocalSandbox.new).call
+    expect(checks.reject { it.state == :ok }.map { [it.name, it.advice] }).to be_empty
+  end
+
   describe "the contract" do
     it "shows only what Belay says and understands" do
       ask = nil
@@ -70,9 +77,14 @@ RSpec.describe "docs/plugins" do
       expect(kinds.uniq).to include(*contract::QUESTIONS.flat_map { ["ask #{it}", "answer #{it}"] }, "reply", "refusal", "fetch", "error")
     end
 
+    it "names the fixed values of the test kit" do
+      fixed = Belay::Plugins::Kit::Example
+      expect(pages["contract"]).to include("`#{fixed::ID}`", "`#{fixed::TIME.iso8601}`", "`data.run` is `#{fixed::RUN}`")
+    end
+
     it "names every event, and no other" do
       listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
-      listed = listed.except("data.text", "data.title")
+      listed = listed.except("data.text", "data.title", "data.run")
       expect(listed).to eq Belay::Domain::Event::TYPES
     end
 

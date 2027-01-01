@@ -13,6 +13,7 @@ For the people who run Belay. The newest version is at the top.
 - Belay tells you when a plugin has a newer version, and sends you a message when its registry has stopped it. A plugin that does harm is not started any more.
 - `belay plugin publish` proposes a plugin to the public registry, and `belay registry` is for everybody who keeps one of their own.
 - **If you added a plugin from a folder or a commit:** it works as before. `belay config` shows the line `from: direct` that belongs to it in `belay.yml` now.
+- **For authors of plugins:** events promise `data.run`, so a start and its end can be paired. Examples can set `event.id` and `event.time`; `plugin run` takes `--id`, `--time`, `--subject` and `--data`, and `plugin new` takes `--title`.
 - After this version has started once, 1.0.2 cannot open its database any more. To be able to go back, keep a copy of the state folder.
 
 ## 1.0.2

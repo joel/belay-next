@@ -39,6 +39,34 @@ RSpec.describe Belay::Engine::Worker do
     end
   end
 
+  {
+    "update.installed" => -> { ports.ledger.installed(run, service, digests: {}) },
+    "update.refused" => -> { raise Belay::Fail, "not enough space" },
+    "update.caught" => -> { raise Belay::Operations::Fell.new("it lost the rows", :caught) },
+    "updates.halted" => -> { raise Belay::Operations::Fell.new("it lost the rows", :down) }
+  }.each do |last, ending|
+    it "gives a start and its end, #{last}, the number of the run" do
+      work(run, &ending)
+      expect(storage.events.after(0).map { [it.type, it.data["run"]] }).to eq [["update.started", run.id], [last, run.id]]
+    end
+  end
+
+  it "gives every event of a run its number, and those are the types that have one" do
+    {
+      drill: -> { ports.ledger.drilled(run, service, setup: {}) },
+      adopt: -> { ports.ledger.adopted(run, service, setup: {}, digests: {}) },
+      go_back: -> { ports.ledger.went_back(run, service, digests: {}) }
+    }.each do |kind, ending|
+      run = queued(kind)
+      described_class.new(ports, services:, log: lines.method(:<<), jobs: {kind => job(&ending)}).call(run)
+      expect(storage.events.after(0).last.data["run"]).to eq run.id
+    end
+    run = queued(:drill)
+    described_class.new(ports, services:, log: lines.method(:<<), jobs: {drill: job { raise Belay::Fail, "no room" }}).call(run)
+    expect(storage.events.after(0).map { [it.type, it.data["run"]] }.last).to eq ["drill.failed", run.id]
+    expect(Belay::Domain::Event::OF_A_RUN).to include(*told)
+  end
+
   it "stops everything when the service did not come back" do
     work(run, &fall(:down))
     expect(after.status).to eq :halted
@@ -63,6 +91,11 @@ RSpec.describe Belay::Engine::Worker do
     work(run) { raise NoMethodError, "undefined method" }
     expect(after).to have_attributes(status: :refused, error: include("Nothing had changed"))
     expect(lines.join).to include "NoMethodError"
+  end
+
+  it "ends a run that it could not begin, without a start" do
+    described_class.new(ports, services: {}, log: lines.method(:<<)).call(run)
+    expect(storage.events.after(0).map { [it.type, it.data["run"]] }).to eq [["update.refused", run.id]]
   end
 
   it "refuses a run of a service that is not in belay.yml any more" do

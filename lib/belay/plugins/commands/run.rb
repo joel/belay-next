@@ -13,27 +13,51 @@ module Belay
 
         def options(parser)
           @settings, @secrets, @service = {}, {}, {"id" => "example", "title" => "Example"}
-          @type, @text, @moment = "update.installed", "This is a test of Belay", "after"
+          @type, @text, @moment, @data = "update.installed", "This is a test of Belay", "after", {}
+          @id, @time = nil, nil
           parser.on("--set NAME=VALUE", "a setting; once for each") { @settings.store(*pair(it)) }
           parser.on("--secret NAME=FILE", "a file that holds a secret; once for each") { @secrets.store(*pair(it)) }
-          parser.on("--service ID", "what the service is called") { @service = {"id" => it, "title" => it.capitalize} }
+          parser.on("--service ID", "what the service is called") { name_service(it) }
+          parser.on("--subject ID", "for an event: the service that it is about; the same as --service") { name_service(it) }
           parser.on("--url ADDRESS", "for a check: where the service answers, such as http://127.0.0.1:3000") { @url = it }
           parser.on("--moment MOMENT", Contract::MOMENTS, "for a check: before or after the update; after if you do not say") { @moment = it }
           parser.on("--event TYPE", Domain::Event::TYPES.keys, "for an event: what happened; update.installed if you do not say") { @type = it }
           parser.on("--text SENTENCE", "for an event: the sentence") { @text = it }
+          parser.on("--id ID", "for an event: its id, to send the same one twice; a new one if you do not say") { @id = it }
+          parser.on("--time TIME", "for an event: when it happened, such as 2027-01-10T11:00:00Z; now if you do not say") { @time = time(it) }
+          parser.on("--data NAME=VALUE", "for an event: one more field of its data; once for each") { @data.store(*fact(it)) }
         end
 
         def work(plugin, question)
           manifest, folder, given = find(plugin)
           return replay(manifest, folder, Kit::Example.read(example(folder, question))) if question.end_with?(".yml")
           raise OptionParser::InvalidArgument, "#{question}; the questions are #{Contract::QUESTIONS.join(", ")}" unless Contract::QUESTIONS.include?(question)
-          raise Refuse, "a check needs the address of the service, such as --url http://127.0.0.1:3000" if question == "check" && !@url
           secrets = (given&.secrets || {}).transform_values { @desk.reveal.call(it) }.merge(@secrets.transform_values { read(it) })
           about = (question == "event") ? {event:} : {service: Domain::Service.new(**@service.transform_keys(&:to_sym))}
-          show(manifest) do |watcher|
+          status = show(manifest) do |watcher|
             Talk.new(manifest, folder, sandbox: @desk.sandbox, wire: @desk.wire, settings: (given&.settings || {}).merge(@settings), secrets:, watcher:)
               .ask(question, door:, moment: @moment, **about)
           end
+          raise Refuse, NO_ADDRESS if @address_missed
+          status
+        end
+
+        NO_ADDRESS = "a check needs the address of the service, such as --url http://127.0.0.1:3000"
+        private_constant :NO_ADDRESS
+
+        def name_service(id) = @service = {"id" => id, "title" => id.capitalize}
+
+        def time(text)
+          Time.iso8601(text)
+        rescue ArgumentError
+          raise OptionParser::InvalidArgument, "#{text}; write a time such as 2027-01-10T11:00:00Z"
+        end
+
+        # The number of a run is a number. Everything else stays as written, because 1.10 is not 1.1.
+        def fact(text)
+          name, value = pair(text)
+          return [name, value] unless name == "run"
+          [name, Integer(value, 10, exception: false) || raise(OptionParser::InvalidArgument, "#{text}; a run is a number")]
         end
 
         # Seen from here, or from the folder of the plugin.
@@ -78,11 +102,21 @@ module Belay
           raise Refuse, "cannot read the secret in #{path}: #{e.message[/\A[^@]+/].strip}"
         end
 
-        def event = Domain::Event.new(id: SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: Time.now, data: {"title" => @service["title"], "text" => @text})
+        def event
+          run = {"run" => Kit::Example::RUN} if Domain::Event::OF_A_RUN.include?(@type)
+          Domain::Event.new(id: @id || SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: @time || Time.now,
+            data: {"title" => @service["title"], **run, **@data, "text" => @text})
+        end
 
         # The service that is checked, at an address that the developer wrote.
         def door
-          return unless @url
+          # Only a plugin that reads from the service needs the address, and it says so by asking.
+          unless @url
+            return ->(_path) {
+              @address_missed = true
+              raise Fail, NO_ADDRESS
+            }
+          end
           base = @url.chomp("/")
           ->(path) {
             begin
