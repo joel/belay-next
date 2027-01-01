@@ -13,12 +13,9 @@ module Belay
         ensure_room(live)
         pins = live.pins
         healthy_now(live)
-        enter(:copy)
+        enter(:drill)
         live.verify(pins)
-        rehearse(live) do |hop, tally|
-          enter(:drill)
-          hop.drill(pins:, tally:)
-        end
+        rehearse(live) { |hop, tally| hop.drill(pins:, tally:) }
         say("the drill passed: the copy came back with all its data")
         return ledger.drilled(run, service, setup: live.setup) if run.kind == :drill
         adopt(live, pins)

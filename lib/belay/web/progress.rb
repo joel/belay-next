@@ -6,9 +6,12 @@ module Belay
     class Progress
       WAYS = {"update" => :climb, "go_back" => :descend}.freeze
 
+      # A version that failed can get a second try, which goes the same way once more. Only the last one is drawn.
+      def self.tries(run) = run[:stages].slice_when { |_, stage| stage[:id] == "download" }.to_a
+
       def initialize(run)
         @run = run
-        @been = run[:stages].map { it[:id] }
+        @been = self.class.tries(run).last.to_a.map { it[:id] }
       end
 
       def rope = Rope.new(way:, at:, copy:, ring:, from: @run[:from], to: @run[:to])

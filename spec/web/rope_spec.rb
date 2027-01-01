@@ -49,7 +49,8 @@ RSpec.describe Belay::Web::Rope do
       run("ok", "backup", "update", "check", kind: "go_back") => [:descend, :arrived, :none, :holds],
       run("ok", "drill", kind: "drill") => [:level, :arrived, :passed, :none],
       run("failed", "drill", kind: "drill") => [:level, :stayed, :failed, :none],
-      run("ok", *all, rebuild: true) => [:level, :arrived, :passed, :holds]
+      run("ok", *all, rebuild: true) => [:level, :arrived, :passed, :holds],
+      run("running", *all, "back", *all.first(2)) => [:climb, :copy, :open, :open] # a second try
     }.each { |facts, expected| expect(shape(described_class.of_run(facts))).to eq(expected), facts.inspect }
   end
 

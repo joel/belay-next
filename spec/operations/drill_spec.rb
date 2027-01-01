@@ -23,6 +23,7 @@ RSpec.describe Belay::Operations::Drill do
     expect(copy.orders).to include :spoil
     expect(live.orders).to be_empty
     expect(told).to eq ["drill.passed"]
+    expect(storage.runs.find(run.id).stages.map(&:id)).to eq [:drill] # the page has one place for it
   end
 
   it "stops nothing when the copy does not come back, because nothing happened to the service" do

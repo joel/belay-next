@@ -61,7 +61,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 ```
 
 `kind`: `update`, `adopt`, `drill`, `go_back`, `review`. `status`: `queued`, `running`, `ok`, `refused`, `failed`, `halted`. `stage`: `read`, `download`, `copy`, `backup`, `update`,
-`check`, `back`, `drill`. `caught` is true when the new version ran for real, failed, and the old one is back.
+`check`, `back`, `drill`. An adoption and a fire drill have `drill` in the place of `copy`, never both. `caught` is true when the new version ran for real, failed, and the old one is back.
 
 **Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at}]`, `available` the same without the last four:
 plugins that come with Belay and can be added on the server. `messengers` `[{name, last_error, last_sent_at}]`.

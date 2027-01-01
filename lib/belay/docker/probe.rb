@@ -36,7 +36,7 @@ module Belay
         words += ["--connect-to", "#{address(url)}:#{@detour.call(url)}"] if @detour
         result = @daemon.try("run", "--rm", "--network", @network, "--name", "belay-helper-#{SecureRandom.hex(4)}", "--label", "#{Daemon::HELPER}=1",
           "--log-driver", "none", "--pull", "never", "--entrypoint", "curl", @daemon.helper, *words, "--", url, timeout: 60)
-        raise Fail, "no answer from #{url}: #{Redaction.hide(result.err.strip).then { it[-200..] || it }}" unless result.ok?
+        raise Fail, "no answer from #{url}: #{Redaction.hide(result.err[/\A.*?(?=^belay \d{3} |\z)/m].strip).then { it[-200..] || it }}" unless result.ok?
         report = result.err.match(/^belay (?<status>\d+) (?<headers>\{.*\})/m) or raise Fail, "no answer from #{url}"
         Answer.new(status: report[:status].to_i, headers: JSON.parse(report[:headers]).transform_values { it.join(", ") }, body: result.out)
       end

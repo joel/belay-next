@@ -95,7 +95,7 @@ None.
 
 ### BELAY-0005 — Web interface
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -104,7 +104,7 @@ None.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: spec/web/, spec/support/shared/api_shape.rb, lib/belay/web/README.md
+- Evidence: spec/web/, spec/support/shared/api_shape.rb; the page in a browser against a real engine: drill, update, a caught failure, a halt and its repair
 
 #### Objective
 
@@ -121,7 +121,7 @@ The Catch, on every page, in light and dark, on a phone, without JavaScript.
 
 #### Next action
 
-Merged into `next`. Open: open the page against a real engine, with an update and a service that is down.
+None.
 
 ### BELAY-0006 — The core: storage, docker, operations, engine, API, command line
 

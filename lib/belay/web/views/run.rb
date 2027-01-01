@@ -27,6 +27,7 @@ module Belay
             render Line.new(Rope.of_run(@run), size: :large, name: "run-line") if drawn?
             stages
             p(class: "caption", role: "status") { @story.caption(@run) }
+            p(class: "quiet") { "This is the second try, with other settings. The lines below tell about both." } if Progress.tries(@run).size > 1
           end
           failure if @run[:error]
           changed if @run[:steps].any?
@@ -35,7 +36,7 @@ module Belay
 
         # The stages stand below the line, in its five columns. On a phone they become an ordinary list.
         def stages
-          been = @run[:stages]
+          been = Progress.tries(@run).last.to_a
           going_on = @story.unfinished?(@run) && been.none? { it[:id] == "back" }
           ahead = going_on ? Story::PLANS.fetch(@run[:kind], []) - been.map { it[:id] } : []
           ol(class: "stages") do

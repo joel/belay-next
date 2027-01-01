@@ -24,5 +24,6 @@ RSpec.describe Belay::Docker::Probe do
 
   it "says why there is no answer" do
     expect { probe(Said.new("", "curl: (7) Failed to connect", false)).answers? }.to raise_error(Belay::Fail, /Failed to connect/)
+    expect { probe(Said.new("", "curl: (7) Failed to connect\nbelay 000 {\n}", false)).answers? }.to raise_error(Belay::Fail, /Failed to connect\z/)
   end
 end

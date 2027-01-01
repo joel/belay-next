@@ -134,6 +134,7 @@ RSpec.shared_examples "the API" do
     runs.each do |run|
       answer = api.call(:run, run: run[:id], after: 0)
       expect(answer).to have_shape(APIShape::RUN.merge(lines: APIShape.list(->(line) { line in [Integer, String, String] })))
+      expect(%w[copy drill] - run[:stages].map { it[:id] }).not_to be_empty, "a page cannot draw both"
       numbers = answer[:lines].map(&:first)
       expect(numbers).to eq numbers.sort.uniq
       next if numbers.empty?
