@@ -24,7 +24,7 @@ module Site
 
       # What the log of a drill says, in the words of the engine.
       DRILL = [
-        "data copied; the service stood still for 1.4 seconds", "backed up 2 places with data", "the copy was damaged on purpose; now back",
+        "data copied; the service stood still for 1.4 seconds", "backed up 2 places with data", "the data was damaged on purpose. Now it has to come back",
         "the data is back and equals the backup", "the old version is back and healthy", "the drill passed: the copy came back with all its data"
       ].freeze
 
