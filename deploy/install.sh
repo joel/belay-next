@@ -57,6 +57,9 @@ check_server() {
   [ -d /run/systemd/system ] || fail "This server does not use systemd. Run Belay in containers instead: see compose.yaml."
   docker compose version >/dev/null 2>&1 || fail "Docker with its compose plugin is missing. Install that first."
   getent group docker >/dev/null || fail "There is no group named docker, and the engine needs it to use Docker."
+  if [ -n "$(docker ps -q --filter 'name=^belay-engine$' 2>/dev/null)" ]; then
+    fail "An engine of Belay runs in a container here already, and two would work against each other. Stop that one first: docker stop belay-engine"
+  fi
   if [ -e $home/pyvenv.cfg ]; then
     fail "The first generation of Belay lives in $home. Nothing was changed. To make room and keep it for later:
   sudo systemctl disable --now belay
@@ -112,8 +115,13 @@ fetch() {
     fail "The download is damaged or is not what was released: its checksum differs. Nothing was changed."
   tar -xzf "$work/$name.tar.gz" -C "$work" --no-same-owner
   say "Trying whether it runs here"
-  "$work/$name/belay" --version || fail "Belay $version does not run on this server. Nothing was changed."
+  tries_well "$work/$name" || fail "Belay $version does not run on this server. Nothing was changed."
   mv "$work/$name" "$new"
+}
+
+# Starts the engine's command, and loads the one library that was built for a certain kind of system.
+tries_well() {
+  "$1/belay" --version && "$1/ruby/bin/ruby" -r "$1/vendor/bundler/setup" -r sqlite3 -e ""
 }
 
 prepare() {
