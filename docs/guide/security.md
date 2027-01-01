@@ -57,7 +57,7 @@ Belay installs exactly the image it has looked at, by its checksum. If somebody 
 To see where a release of Belay itself comes from:
 
 ```sh
-gh attestation verify belay-1.0.2-linux-x86_64.tar.gz --repo joel/belay-next
+gh attestation verify belay-1.1.0-linux-x86_64.tar.gz --repo joel/belay-next
 ```
 
 Found a hole? [SECURITY.md](../../SECURITY.md) says how to report it.
