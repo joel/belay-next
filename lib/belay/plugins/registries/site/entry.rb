@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # One plugin of the list: who made it, and its versions with the newest first.
         class Entry

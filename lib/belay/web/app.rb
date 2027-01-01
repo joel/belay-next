@@ -102,8 +102,17 @@ module Belay
 
       def plugin(visit, error: nil, status: 200)
         frame, plugin = frame(visit), offered(visit)
-        return missing(visit, frame) unless plugin
+        return under_its_own_name(visit) || missing(visit, frame) unless plugin
         Reply.page(Views::Plugin.new(frame:, plugin:, error:, password: !@entrance.nil?, done: visit.get? && visit.query("done")), status:)
+      end
+
+      # The website of a registry leads here with the name that the registry gives itself, and belay.yml can have another one. The
+      # button always sends the name of belay.yml.
+      def under_its_own_name(visit)
+        registries, name = @engine.call(:market)[:registries], visit.part(:registry)
+        return if registries.any? { it[:name] == name }
+        meant = registries.select { it[:listed_as] == name }
+        Reply.to("/plugins/#{meant.first[:name]}/#{Rack::Utils.escape_path(visit.part(:name))}") if meant.one?
       end
 
       # A picture of a stranger. In a place of its own, where nothing in it can run or load anything.

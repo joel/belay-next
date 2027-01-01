@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # A note of the keepers that versions must not be used any more.
         Stop = Data.define(:versions, :level, :why, :link, :since) do

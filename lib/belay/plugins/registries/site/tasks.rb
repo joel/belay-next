@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # What plugins are for, in the order of an update: first Belay hears of a version, then a service is checked, and then
         # somebody is told. The questions of the contract are words for authors, and these are for everybody else.

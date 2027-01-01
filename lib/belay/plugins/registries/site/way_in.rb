@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # How a plugin gets from this registry into somebody's Belay: the command, the lines for belay.yml, and the address of
         # its page there.

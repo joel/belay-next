@@ -29,7 +29,7 @@ RSpec.describe "a plugin from a registry" do
   end
 
   def gotify(version = "1.0.0", **more)
-    plugin("read ask; echo '{\"answer\": {}}'", name: "gotify", title: "Gotify", version:, answers: ["event"], events: ["update.installed"], hosts: ["push.example.org"], files: {"README.md" => "# Gotify", "icon.svg" => "<svg/>"}, **more)
+    plugin("read ask; echo '{\"answer\": {}}'", name: "gotify", title: "Gotify", version:, answers: ["event"], events: ["update.installed"], hosts: ["push.example.org"], files: {"README.md" => "# Gotify", "icon.svg" => %(<svg xmlns="http://www.w3.org/2000/svg"/>)}, **more)
   end
 
   def belay(*words, answer: "")

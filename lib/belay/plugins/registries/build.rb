@@ -58,8 +58,6 @@ module Belay
           versions = entries.map do |entry|
             archive, facts = ready(entry) || fresh(entry)
             newest ||= facts
-            manifest = Manifest.parse(facts[:manifest])
-            raise Refuse, "#{entry} is private, and #{Workplace::FILE} says that this registry is public" if @place.public? && manifest.to_h[:private]
             {"version" => entry.version, "digest" => entry.digest, "sha256" => "sha256:#{Digest::SHA256.hexdigest(archive)}", "size" => archive.bytesize,
              "added" => entry.added || before(entry)&.added&.then { stamp(it) } || stamp(@now), "review" => entry.review, "manifest" => facts[:manifest]}
           end
@@ -94,9 +92,11 @@ module Belay
         end
 
         def facts(folder)
-          text = ->(name) { File.read(File.join(folder, name), encoding: "UTF-8").scrub if File.file?(File.join(folder, name)) }
-          icon = text["icon.svg"]
-          {manifest: text[Manifest::FILE], readme: text["README.md"]&.byteslice(0, ListReader::README)&.scrub(""), icon: (icon if icon && icon.bytesize <= ListReader::ICON)}
+          manifest = Manifest.read(folder)
+          wrong = Standards.objections(folder, manifest, public: @place.public?)
+          raise Refuse, "#{manifest.name} #{manifest.version}: #{wrong.join("; ")}" if wrong.any?
+          text = ->(name) { Standards.text(folder, name) }
+          {manifest: text[Manifest::FILE], readme: text["README.md"]&.byteslice(0, ListReader::README)&.scrub(""), icon: text["icon.svg"]}
         end
 
         # Archives that no list names any more.

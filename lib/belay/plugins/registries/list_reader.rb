@@ -14,7 +14,7 @@ module Belay
         DIGEST = /\Asha256:\h{64}\z/
         ADDRESS = %r{\Ahttps://[a-z0-9.-]+(?::\d+)?(?:/[!-~]*)?\z}i
         REVIEWS = %w[ours read checked].freeze
-        README, ICON = 32 * 1024, 16 * 1024
+        README = 32 * 1024
         ODD = 50 # sentences; the rest is only counted
 
         def initialize(text)
@@ -74,7 +74,7 @@ module Belay
             versions = versions(name, facts["versions"])
             next odd("#{name} has no version that could be read") if versions.empty?
             known[name] = Listing.new(name:, source: address(facts["source"]), publisher: publisher(facts["publisher"]),
-              readme: (PlainText.block(facts["readme"], README) if facts["readme"].is_a?(String)), icon: icon(facts["icon"]), versions:)
+              readme: (PlainText.block(facts["readme"], README) if facts["readme"].is_a?(String)), icon: icon(name, facts["icon"]), versions:)
           end
         end
 
@@ -84,7 +84,11 @@ module Belay
           Publisher.new(name:, url: address(facts["url"])) unless name.to_s.empty?
         end
 
-        def icon(text) = (text.is_a?(String) && text.valid_encoding? && text.bytesize <= ICON && text.lstrip.start_with?("<svg")) ? text : nil
+        # The website and the page both hand it out under an address of their own.
+        def icon(name, text)
+          return if text.nil?
+          Icon.new(text).harmless? ? text : odd("the icon of #{name} is not used: it holds more than plain shapes")
+        end
 
         def versions(name, values)
           return [] unless values.is_a?(Array)

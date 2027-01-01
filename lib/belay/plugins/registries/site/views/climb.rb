@@ -4,7 +4,7 @@ require "phlex"
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # The rope of an update, drawn like the line on the page of Belay: low before it, high after it. showroom.css hangs the

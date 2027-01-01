@@ -69,7 +69,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 `registry` is a name from `belay.yml`, or `belay`, or `direct`. `newer` `{version, more}` or null: what its own registry has now, and in `more` the rights that it wants besides, in words. `stopped`
 `{level, why, link}` or null, with the `level` `withdrawn` or `harmful`. `messengers` `[{name, last_error, last_sent_at}]`.
 
-**Market**: `registries` `[{name, title, private, fetched_at, stale, error, page}]`. `private` is true for all but `belay`, `stale` when the list is out of date or missing, `error` is why the last try did not work,
+**Market**: `registries` `[{name, listed_as, title, private, fetched_at, stale, error, page}]`. `name` is the one in `belay.yml`, and the one that every action takes; `listed_as` is what its list calls it, or null. `private` is true for all but `belay`, `stale` when the list is out of date or missing, `error` is why the last try did not work,
 and `page` is false when only the command adds from there. `plugins` `[{registry, name, title, about, answers, publisher, review, version, icon, stopped, problem, installed}]`: `publisher` `{name, url}` or null ·
 `review`: `ours`, `read`, `checked` · `icon`: SVG by a stranger, so never put it into a page · `problem`: why this Belay cannot use it, or null · `installed`: the version that is here from this registry, or null.
 

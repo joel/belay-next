@@ -9,7 +9,11 @@ module Belay
         COMMANDS = {
           "new" => ["FOLDER", "start a registry of your own, with its key"],
           "add" => ["FOLDER PLUGIN", "take a version of a plugin in"],
-          "build" => ["FOLDER --key FILE", "make and sign what gets published"]
+          "stop" => ["FOLDER NAME [VERSION…]", "take a plugin out of use"],
+          "build" => ["FOLDER --key FILE", "make and sign what gets published"],
+          "site" => ["FOLDER --to FOLDER", "make a website of what is published"],
+          "check" => ["ADDRESS", "read a registry from outside"],
+          "review" => ["FOLDER ENTRY…", "look at a version that somebody proposes"]
         }.freeze
 
         def initialize(state: "/var/lib/belay", registries: nil, **) = super

@@ -27,7 +27,7 @@ module Belay
         end
 
         def market
-          facts = ->(name, title, error: nil) { {name:, title:, private: name != "belay", fetched_at: @fetched_at.iso8601, stale: false, error:, page: true} }
+          facts = ->(name, title, error: nil) { {name:, listed_as: name, title:, private: name != "belay", fetched_at: @fetched_at.iso8601, stale: false, error:, page: true} }
           {
             registries: [facts["belay", "Plugins for Belay"], facts["team", "Our own plugins", error: "the server does not answer"]],
             plugins: @plugins.map { it.slice(:registry, :name, :title, :about, :answers, :publisher, :review, :version, :icon, :stopped, :problem, :installed) }, looking: !@asked_at.nil?

@@ -11,7 +11,7 @@ module Belay
       # is made from the others. The files in it can be proposals of strangers, so they are checked like everything from outside.
       class Workplace
         FILE, STOPPED, PUBLISHED, SOURCES = "registry.yml", "stopped.yml", "published", "plugins-src"
-        KNOWN = %w[name title about homepage expires_days public key].freeze
+        KNOWN = %w[name title about homepage address expires_days public key].freeze
         ENTRY = %r{\Aplugins/(?<name>[^/]+)/(?<version>[^/]+)\.yml\z}
         ENTRY_KEYS = %w[source commit path folder digest publisher review added].freeze
 
@@ -35,6 +35,9 @@ module Belay
         def title = facts["title"] || name
         def public? = facts["public"] == true
         def keys = Array(facts["key"])
+
+        # Where a Belay reads this registry, or nil. homepage is where people read about it.
+        def address = facts["address"]
         def expires_days = facts["expires_days"]
         def to_list = facts.slice("name", "title", "about", "homepage")
 
@@ -43,6 +46,7 @@ module Belay
             wrong = (facts.keys - KNOWN).map { "#{it} is not known here#{Mistakes.hint(it, KNOWN)}" }
             wrong << "name has small letters, digits and dashes, such as home" unless ManifestReader::NAME.match?(facts["name"].to_s)
             wrong << "expires_days must be a whole number of days" if facts["expires_days"] && !(1..3650).cover?(facts["expires_days"])
+            wrong << "address must be https://… or git@host:path, and it is what people write at url in belay.yml" unless facts["address"].nil? || Signpost.address?(facts["address"])
             wrong << "public must be true or false" unless [nil, true, false].include?(facts["public"])
             raise Mistakes.new(FILE, wrong) if wrong.any?
           end
@@ -85,13 +89,17 @@ module Belay
         # What was published last, as a List; nil when there is nothing. Only the keeper writes there, so its own keys are good
         # enough to find damage.
         def last
-          file = path(PUBLISHED, Envelope::FILE)
-          return unless File.exist?(file)
-          text = File.binread(file)
-          List.parse(Envelope.open(text, keys.any? ? keys : Envelope.signers(text)).list)
+          text = index or return
+          List.parse(Envelope.open(text, signers(text)).list)
         rescue Refuse => e
-          raise Refuse, "#{file} is not good any more: #{e.message}. Get the last good one back before you go on"
+          raise Refuse, "#{path(PUBLISHED, Envelope::FILE)} is not good any more: #{e.message}. Get the last good one back before you go on"
         end
+
+        # The published index.json as it is, or nil.
+        def index = path(PUBLISHED, Envelope::FILE).then { File.binread(it) if File.file?(it) }
+
+        # The keys that signed it. With keys in registry.yml, only those.
+        def signers(text) = Envelope.signers(text).select { keys.empty? || keys.include?(it) }
 
         def stops
           return [] unless File.exist?(path(STOPPED))
@@ -108,7 +116,7 @@ module Belay
 
         def read(file)
           full = path(file)
-          raise Refuse, "#{file} is not a plain file" unless File.lstat(full).file?
+          raise Refuse, "#{file} is not a plain file" unless File.lstat(full).file? && File.realpath(full) == full
           raise Refuse, "#{file} is too large" if File.size(full) > Manifest::SIZE
           facts = Psych.safe_load_file(full, permitted_classes: [Date])
           raise Refuse, "#{file} must hold lines such as name: value" unless facts.is_a?(Hash)

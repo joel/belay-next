@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # For an address that does not exist. It can be shown at any depth, so this is the one page with whole addresses.

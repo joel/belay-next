@@ -238,7 +238,7 @@ RSpec.describe Belay::Plugins::Registries::Site do
 
   describe "an icon from a stranger" do
     def svg(inside, more = "") = %(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"#{more}>#{inside}</svg>)
-    def harmless?(text) = described_class::Icon.new(text).harmless?
+    def harmless?(text) = Belay::Plugins::Registries::Icon.new(text).harmless?
 
     it "is used when it holds plain shapes" do
       Showroom.list["plugins"].filter_map { it["icon"] }.each { |icon| expect(harmless?(icon)).to be(true), icon }

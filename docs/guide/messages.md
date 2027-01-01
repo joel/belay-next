@@ -24,10 +24,11 @@ One is enough, and several work as well. The token stands in a file of its own, 
 | Belay could not look at a service for a whole day | Belay has not been able to look after Photos for a day: … |
 | Going back failed | Photos needs you: … All updates are stopped. Its backup is in … |
 | You repaired it | Photos works again. Belay goes on with its updates. |
+| A registry stopped a plugin that you have | The plugin Issue tracker 2.0.0 is withdrawn. It still runs here: its author has given it up |
 
 ntfy gets "Going back failed" with the priority "urgent", so that it can wake you.
 
-**You do not hear** that a new version is out, neither for `manual` nor for `watch`, and not that a fire drill passed. That is on the page. `belay events` lists everything.
+**You do not hear** that a new version is out, neither for `manual` nor for `watch`, not that a plugin has a newer version, and not that a fire drill passed. That is on the page. `belay events` lists everything.
 
 ## Does it arrive?
 

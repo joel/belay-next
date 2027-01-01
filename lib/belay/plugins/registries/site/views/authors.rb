@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         module Views
           # The whole way from an idea to a plugin in this registry.

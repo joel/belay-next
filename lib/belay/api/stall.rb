@@ -41,7 +41,7 @@ module Belay
 
       def registry(registry)
         {
-          name: registry.name, title: registry.title, private: registry.private?, fetched_at: registry.fetched_at&.getlocal&.iso8601,
+          name: registry.name, listed_as: registry.list&.name, title: registry.title, private: registry.private?, fetched_at: registry.fetched_at&.getlocal&.iso8601,
           stale: registry.stale?(@clock.now), error: registry.error, page: registry.page?
         }
       end

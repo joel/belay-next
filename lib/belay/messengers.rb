@@ -6,7 +6,7 @@ module Belay
   module Messengers
     # What a person wants to hear on their phone. The rest is on the page, and a plugin can ask for everything.
     TELLING = %w[
-      update.installed update.caught update.refused update.waiting service.went_back drill.failed look.failing updates.halted updates.resumed
+      update.installed update.caught update.refused update.waiting service.went_back drill.failed look.failing updates.halted updates.resumed plugin.stopped
     ].freeze
 
     # told: {"telegram" | "ntfy" | "webhook" => settings and secrets}, as in belay.yml

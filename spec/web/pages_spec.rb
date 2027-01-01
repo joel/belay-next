@@ -216,6 +216,21 @@ RSpec.describe "the pages" do
     expect(ways.grep(%r{/add})).to be_empty
   end
 
+  it "finds a plugin under the name that its registry gives itself, and goes on with the one of belay.yml" do
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      next answer unless action == :market
+      answer.merge(registries: answer[:registries].map { (it[:name] == "team") ? it.merge(listed_as: "our-plugins") : it } + @others.to_a)
+    end
+    expect(browser.get("/plugins/our-plugins/issue-tracker")["location"]).to eq "/plugins/team/issue-tracker"
+    expect(browser.follow.status).to eq 200
+    expect(browser.get("/plugins/nobodys/issue-tracker").status).to eq 404
+    @others = [{name: "other", listed_as: "our-plugins"}]
+    expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # nobody can tell which one is meant
+    @others = [{name: "our-plugins", listed_as: "x"}]
+    expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # belay.yml comes first
+  end
+
   it "keeps the picture of a stranger in a place where nothing can run" do
     icon = browser.get("/plugins/belay/pypi/icon.svg")
     expect([icon.status, icon["content-type"]]).to eq [200, "image/svg+xml"]

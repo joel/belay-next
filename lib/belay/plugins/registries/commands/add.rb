@@ -31,8 +31,8 @@ module Belay
           def take(folder, source)
             manifest, files = Manifest.read(folder), Plugins::Folder.new(folder)
             known(manifest, files.digest) and return 0
-            raise Refuse, "#{manifest.name} is private, and #{Workplace::FILE} says that this registry is public" if @place.public? && manifest.to_h[:private]
-            raise Refuse, "its image #{manifest.image} is not pinned, so somebody could replace it later. Name it with its digest" unless manifest.pinned?
+            wrong = Standards.objections(folder, manifest, public: @place.public?)
+            raise Refuse, "#{manifest.name} cannot get in: #{wrong.join("; ")}" if wrong.any?
             test(folder)
             Archive.pack(files)
             entry = {**place(manifest, folder, source), "digest" => files.digest, "publisher" => publisher(source), "review" => @review, "added" => Time.now.getutc.iso8601}

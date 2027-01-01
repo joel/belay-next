@@ -16,6 +16,9 @@ module Belay
         "test" => ["FOLDER", "try a plugin out in every way, without a network"],
         "run" => ["PLUGIN QUESTION", "ask one question for real, and see every word"],
         "add" => ["NAME, FOLDER or URL#COMMIT", "see what a plugin may do, and add it"],
+        "search" => ["[WORDS]", "look for a plugin in the lists of your registries"],
+        "show" => ["NAME", "everything about one plugin of a registry"],
+        "update" => ["[NAME]", "bring newer versions, and see what they want more"],
         "list" => ["", "the plugins that are here, and those that come with Belay"],
         "remove" => ["NAME", "take a plugin away"]
       }.freeze

@@ -91,7 +91,7 @@ module APIShape
     version: TEXT, icon: maybe(TEXT), stopped: maybe(STOPPED), problem: maybe(TEXT), installed: maybe(TEXT)
   }.freeze
   MARKET = {
-    registries: list({name: TEXT, title: TEXT, private: FLAG, fetched_at: maybe(TIME), stale: FLAG, error: maybe(TEXT), page: FLAG}), plugins: list(OFFER), looking: FLAG
+    registries: list({name: TEXT, listed_as: maybe(TEXT), title: TEXT, private: FLAG, fetched_at: maybe(TIME), stale: FLAG, error: maybe(TEXT), page: FLAG}), plugins: list(OFFER), looking: FLAG
   }.freeze
   PLUGIN = OFFER.merge(
     homepage: maybe(TEXT), licence: maybe(TEXT), source: maybe(TEXT), readme: maybe(WRITING), digest: TEXT, events: list(TEXT), hosts: list(TEXT), secrets: list(TEXT),

@@ -2,7 +2,7 @@
 
 module Belay
   module Plugins
-    module Registries
+    class Registries
       module Site
         # One version of a plugin. Everything it may do stands in its manifest; when that cannot be read, there is a reason.
         class Edition

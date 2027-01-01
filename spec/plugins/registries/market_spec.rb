@@ -161,6 +161,12 @@ RSpec.describe Belay::Plugins::Market do
   describe "rights" do
     def more(before, after) = Belay::Plugins::Permissions.new(manifest(**after)).more_than(manifest(**before))
 
+    it "are not won by giving one back" do
+      expect(more({hosts: ["a.example.org"], secrets: {token: {about: "x"}}}, {hosts: ["a.example.org"]})).to be_empty
+      expect(more({hosts: ["a.example.org"]}, {hosts: []})).to be_empty
+      expect(more({hosts: []}, {hosts: ["a.example.org"]})).to eq ["It may talk to: a.example.org"]
+    end
+
     it "are compared as they are, and not as their author describes them" do
       server = ->(default, about = "x") { {settings: {server: {type: "url", about:, default:}}, hosts: ["{server}"]} }
       expect(more(server["https://a.example.org"], server["https://a.example.org", "other words"])).to be_empty

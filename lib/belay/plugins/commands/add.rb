@@ -6,7 +6,8 @@ module Belay
       # Shows what a plugin may touch, asks, and adds it. From a registry, what is shown stands in the signed list, and only files
       # that fit it are added. From elsewhere, what is shown is a copy, and exactly this copy is added.
       class Add < Command
-        USAGE = "Usage: belay plugin add NAME | REGISTRY/NAME | FOLDER | URL#COMMIT [--yes]"
+        USAGE = "Usage: belay plugin add NAME | REGISTRY/NAME | FOLDER | URL#COMMIT [--yes]\nA name can have a version: NAME@1.2.0. A commit can have a folder: URL#COMMIT:plugins/pypi"
+        VERSIONED = /\A(?<what>[a-z0-9-]+(?:\/[a-z0-9-]+)?)@(?<version>[^@\/]+)\z/
         WORDS = [1].freeze
 
         private
@@ -14,28 +15,32 @@ module Belay
         def options(parser) = parser.on("--yes", "do not ask; for scripts, when you know what it is") { @yes = true }
 
         def work(text)
-          offer = offer(text)
+          versioned = VERSIONED.match(text)
+          offer = versioned ? offer(versioned[:what], version: versioned[:version]) : offer(text)
+          raise Refuse, "no registry has a plugin #{versioned[:what]}, and only a registry has versions to choose from" if versioned && offer.nil?
           return from_registry(offer) if offer
           source = Source.new(text, shelf: @desk.shelf)
           say source.announcement if source.announcement
-          source.open do |folder|
-            @desk.shelf.stage(folder) do |staged|
-              registry = source.shipped? ? Registries::Public::NAME : Shelf::DIRECT
-              propose(staged.manifest, staged.digest, registry) do |allow|
-                @desk.shelf.install(staged, source: source.place, registry:, &allow)
-              end
+          source.open { |folder| from_folder(source, folder) }
+        end
+
+        def from_folder(source, folder)
+          @desk.shelf.stage(folder) do |staged|
+            registry = source.shipped? ? Registries::Public::NAME : Shelf::DIRECT
+            propose(staged.manifest, staged.digest, registry) do |allow|
+              @desk.shelf.install(staged, source: source.place, registry:, &allow)
             end
           end
         end
 
         # Nil when the words mean a folder, a commit, or a plugin that comes with Belay.
-        def offer(text)
+        def offer(text, version: nil)
           place, name = Registries::FULL_NAME.match(text)&.values_at(:registry, :name) || [nil, text]
           return if !ManifestReader::NAME.match?(name) || (place && @desk.registries[place].nil?)
           raise Refuse, "#{text} is a plugin of a registry and also a folder here. For the folder, write ./#{text}" if place && File.directory?(text)
           refresh
           found = @desk.registries.all.select { (place.nil? || it.name == place) && it.list&.find(name) }
-          @desk.registries.find(text) if place || found.any?
+          @desk.registries.find(text, version:) if place || found.any?
         end
 
         def from_registry(offer)
@@ -86,7 +91,8 @@ module Belay
 
         def compare(before, manifest)
           more = Permissions.new(manifest).more_than(before.manifest)
-          say "You have #{before.manifest.version}. #{more.any? ? "This one may do more:" : "This one may not do more than that."}"
+          older = (Registries::Release.number(manifest.version) <=> Registries::Release.number(before.manifest.version)).negative?
+          say "You have #{before.manifest.version}#{", so this goes back to an older one" if older}. #{more.any? ? "This one may do more:" : "This one may not do more than that."}"
           more.each { say "  + #{it}" }
           say ""
         end
