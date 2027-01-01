@@ -1,0 +1,76 @@
+/* Belay: "The Catch". Colours, type and spacing, for the page and for the documentation website alike.
+
+   This file only names things; it styles nothing. Use it unchanged, next to the folder "fonts".
+   Light and dark follow the system. <html data-look="light"> or "dark" decides otherwise.
+
+   Blue is the rope and nothing else. Buttons and links are ink. Red appears only where something failed. */
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --ground: light-dark(#e9edf1, #1c2635);
+  --surface: light-dark(#fbfcfd, #263244);
+  --ink: light-dark(#1a2433, #eaf0f7);
+  --quiet: light-dark(#50607a, #a9b7ca);
+  --hairline: light-dark(#c3ccd7, #3d4c63); /* decoration only; too faint to carry meaning */
+  --edge: light-dark(#76859b, #8191a9); /* outlines of things one can press: 3:1 on both grounds */
+
+  --rope: light-dark(#2348c7, #8fa7ff);
+  --tracer: light-dark(#ff9fb2, #5e1230); /* the flecks in the rope */
+  --slack: light-dark(#76859b, #8191a9); /* rope that is not used yet */
+  --now: #ff9fb2; /* where it is right now, always ringed in ink */
+
+  --works: light-dark(#17694a, #7fd6ae);
+  --needs-you: light-dark(#8a5200, #f3be6a);
+  --failed: light-dark(#ad2a26, #ffa39a);
+
+  --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-code: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Few sizes, far apart, so that each one means something. */
+  --size-headline: clamp(2.5rem, 1.35rem + 4.9vw, 4.75rem);
+  --size-title: clamp(1.5rem, 1.35rem + 0.6vw, 1.875rem);
+  --size-name: 1.25rem;
+  --size-text: 1.0625rem;
+  --size-small: 0.9375rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+  --space-8: 6.5rem;
+
+  --page: 70rem; /* the widest the content gets */
+  --text: 38rem; /* the widest a paragraph gets */
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+
+  --quick: 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  --fall: 500ms cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+:root[data-look="light"] { color-scheme: light; }
+:root[data-look="dark"] { color-scheme: dark; }
