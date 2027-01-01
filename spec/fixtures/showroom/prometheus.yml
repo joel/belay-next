@@ -1,0 +1,79 @@
+publisher: { name: "Quiet Harbour", url: "https://git.example.org/quiet-harbour" }
+source: https://git.example.org/quiet-harbour/belay-prometheus
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#d2542f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3 4.5 4.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3 1.5-4.5.8 1 1.5 1.5 1.7 2.5C12 8 11.5 5.5 12 3z"/><path d="M7.5 19h9M9.5 21.5h5"/></svg>
+versions:
+  - version: 0.2.0
+    added: "2026-12-22T09:00:00Z"
+    review: read
+    manifest: |
+      contract: "0.9"
+      name: prometheus
+      version: 0.2.0
+      title: Prometheus query
+      about: Asks your Prometheus a question that has to hold after an update, such as “the last backup is from today”.
+      homepage: https://git.example.org/quiet-harbour/belay-prometheus
+      licence: Apache-2.0
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [check]
+
+      settings:
+        server: { type: url, about: "the address of Prometheus" }
+        query: { per: service, about: "a question in PromQL that gives an answer while all is well" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        login: { optional: true, about: "what Prometheus wants in the header Authorization, if you have put a login before it" }
+  - version: 0.1.1
+    added: "2026-12-11T09:00:00Z"
+    review: read
+    manifest: |
+      contract: "0.9"
+      name: prometheus
+      version: 0.1.1
+      title: Prometheus query
+      about: Asks your Prometheus a question that has to hold after an update, such as “the last backup is from today”.
+      homepage: https://git.example.org/quiet-harbour/belay-prometheus
+      licence: Apache-2.0
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [check]
+
+      settings:
+        server: { type: url, about: "the address of Prometheus" }
+        query: { per: service, about: "a question in PromQL that gives an answer while all is well" }
+
+      hosts: ["{server}"]
+  - version: 0.1.0
+    added: "2026-12-08T09:00:00Z"
+    review: checked
+readme: |
+  # Prometheus query
+
+  A service can answer while its work does not get done. If you have [Prometheus](https://prometheus.io), you can already say what "works" means. This check asks it.
+
+  ## Settings
+
+  ```yaml
+  plugins:
+    prometheus:
+      settings: { server: "http://192.0.2.10:9090" }
+  services:
+    wiki:
+      check: { plugins: { prometheus: { query: "time() - wiki_last_backup_seconds < 86400" } } }
+  ```
+
+  | Answer of Prometheus | What Belay hears |
+  | --- | --- |
+  | At least one line | it works |
+  | Nothing | not yet; it asks again until the time for starting is over |
+  | An error | the question is wrong, with the words of Prometheus |
+
+  ## Good to know
+
+  - Prometheus looks every 15 seconds or so. Give the service time for two looks.
+  - On the copy that Belay tries first, the numbers are those of the real service.

@@ -1,0 +1,61 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/numbers
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2f8f6b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16v-4M11 16V9M16 16V6"/><path d="M4 7l5-3"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-01T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: numbers
+      version: 0.1.0
+      title: Numbers that may not fall
+      about: Reads numbers from a JSON address of a service. When one is lower after an update, the old version comes back.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/numbers
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [check]
+
+      settings:
+        path: { per: service, about: "where the service shows its numbers as JSON, such as /api/stats" }
+        names: { per: service, about: "which numbers, with commas between them and dots on the way in, such as \"pages, users.total\"" }
+readme: |
+  # Numbers that may not fall
+
+  A service can start, answer and look healthy, and still have lost half of its data. This check reads numbers that the service shows at a JSON address, before the update and after it. When one is lower
+  afterwards, or is missing, Belay brings the old version and its data back.
+
+  ## Settings
+
+  A service that answers `{"pages": 412, "users": {"total": 7}, "tags": ["a", "b"]}` at `/api/stats`:
+
+  ```yaml
+  services:
+    wiki:
+      check:
+        url: http://127.0.0.1:3000/health
+        plugins: { numbers: { path: /api/stats, names: "pages, users.total, tags" } }
+  ```
+
+  | Setting | Meaning |
+  | --- | --- |
+  | `path` | Where the service shows its numbers. It must answer without a login |
+  | `names` | Which numbers, with commas between them. A dot leads further in. A list counts as its length |
+
+  It talks to nobody but the service.
+
+  ## Good to know
+
+  - Choose numbers that only grow, such as documents or users. A number of open tasks or of free space goes down on a good day, and would undo a good update.
+  - While the service does not answer, or a number is not there yet, the check says *wait*. When the time for starting is over, the update counts as failed.
+  - Belay compares the numbers; the plugin only reads them.
+
+  ## Try it
+
+  ```sh
+  belay plugin test numbers
+  belay plugin run numbers check --url http://127.0.0.1:3000 --set path=/api/stats --set names=pages
+  ```

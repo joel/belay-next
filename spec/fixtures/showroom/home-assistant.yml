@@ -1,0 +1,122 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/home-assistant
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2b8fc4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M6 9.5V20h12V9.5"/><circle cx="12" cy="14" r="2.5"/></svg>
+versions:
+  - version: 0.2.0
+    added: "2026-12-28T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: home-assistant
+      version: 0.2.0
+      title: Home Assistant
+      about: Shows what Belay did in Home Assistant, and finds its updates for firmware and add-ons.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/home-assistant
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event, running, versions]
+      events:
+        - update.waiting
+        - update.installed
+        - update.refused
+        - update.caught
+        - drill.failed
+        - look.failing
+        - updates.halted
+        - updates.resumed
+
+      settings:
+        server: { type: url, about: "the address of Home Assistant, such as http://192.0.2.5:8123" }
+        send: { type: choice, choices: [notification, event], default: notification, about: "notification: a card in the sidebar; event: belay_event on its event bus" }
+        entity: { per: service, optional: true, about: "an update entity, such as update.hall_light_firmware" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { about: "a long-lived access token, from your profile in Home Assistant under Security" }
+  - version: 0.1.0
+    added: "2026-12-01T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: home-assistant
+      version: 0.1.0
+      title: Home Assistant
+      about: Shows what Belay did as a notification in Home Assistant, or fires an event for your automations.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/home-assistant
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event]
+      events:
+        - update.waiting
+        - update.installed
+        - update.refused
+        - update.caught
+        - drill.failed
+        - look.failing
+        - updates.halted
+        - updates.resumed
+
+      settings:
+        server: { type: url, about: "the address of Home Assistant, such as http://192.0.2.5:8123" }
+        send: { type: choice, choices: [notification, event], default: notification, about: "notification: a card in the sidebar; event: belay_event on its event bus" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { about: "a long-lived access token, from your profile in Home Assistant under Security" }
+readme: |
+  # Home Assistant
+
+  Tells [Home Assistant](https://www.home-assistant.io) what Belay did: as a notification in its sidebar, or as an event for your own automations.
+
+  ## Settings
+
+  ```yaml
+  plugins:
+    home-assistant:
+      settings: { server: "http://192.0.2.5:8123", send: notification }
+      secrets: { token: /etc/belay/secrets/home-assistant-token }
+  ```
+
+  | Setting | Meaning | Default |
+  | --- | --- | --- |
+  | `server` | The address of Home Assistant. `http://` works for an address at home | |
+  | `send` | `notification` or `event` | `notification` |
+  | `token` | A secret: a long-lived access token. In Home Assistant, open your profile, then *Security*, then *Long-lived access tokens* | |
+
+  The token can do everything that its user can, so a user of its own without administrator rights is a good idea.
+
+  ## As an event
+
+  With `send: event`, Home Assistant gets `belay_event` with `id`, `type`, `service` and `text`:
+
+  ```yaml
+  # An automation in Home Assistant
+  triggers:
+    - trigger: event
+      event_type: belay_event
+      event_data: { type: update.caught }
+  actions:
+    - action: notify.notify
+      data: { message: "{{ trigger.event.data.text }}" }
+  ```
+
+  The types are listed in [plugin.yml](plugin.yml). Belay can send an event twice, always with the same `id`.
+
+  ## Good to know
+
+  - There is one notification for each service. News about a service replaces what was there.
+  - While Home Assistant is down, Belay tries again for three days.
+
+  ## Try it
+
+  ```sh
+  belay plugin test home-assistant
+  belay plugin run home-assistant event --set server=http://192.0.2.5:8123 --secret token=./token.txt
+  ```

@@ -1,0 +1,58 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/npm
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#c8553d" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-01T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: npm
+      version: 0.1.0
+      title: npm
+      about: Finds the version that a package on npmjs.com has in one of its channels.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/npm
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [versions]
+
+      settings:
+        package: { per: service, about: "the name of the package, such as some-app or \"@team/some-app\"" }
+        channel: { per: service, default: latest, about: "the channel, which npm calls a dist-tag, such as latest or stable" }
+
+      hosts: [registry.npmjs.org]
+readme: |
+  # npm
+
+  Finds the version that a package on [npmjs.com](https://www.npmjs.com) has in one of its channels. npm calls a channel a *dist-tag*; most packages have `latest`, and some have `stable` or `next`.
+
+  ## Settings
+
+  ```yaml
+  services:
+    some-app:
+      versions: { npm: { package: some-app, channel: stable } }
+  ```
+
+  | Setting | Meaning | Default |
+  | --- | --- | --- |
+  | `package` | The name of the package. One with an `@` needs quotes: `"@team/some-app"` | |
+  | `channel` | The channel | `latest` |
+
+  It talks to `registry.npmjs.org` and needs no account.
+
+  ## Good to know
+
+  - It answers with one version, the newest of the channel. npm has no release notes, and the day of the release is only in a file that can be many megabytes, so both are left out. The waiting time
+    counts from the day on which Belay first saw the version in any case.
+  - A channel that holds something like `3.0.0-beta.1` is reported as an error, because Belay compares plain numbers only.
+
+  ## Try it
+
+  ```sh
+  belay plugin test npm
+  belay plugin run npm versions --set package=left-pad
+  ```
