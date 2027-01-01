@@ -63,7 +63,7 @@ module Belay
       def service(service:)
         mine = find(service)
         facts(mine).merge(
-          notes: mine.notes, back: mine.back, safety: mine.safety, steps: mine.offer ? mine.offer.steps : [],
+          notes: mine.notes, warnings: mine.warnings, back: mine.back, safety: mine.safety, steps: mine.offer ? mine.offer.steps : [],
           history: past.select { it.service == mine.id }.map { it.facts(now) }
         )
       end

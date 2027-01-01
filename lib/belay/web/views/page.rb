@@ -10,7 +10,7 @@ module Belay
         # What a plugin can be asked.
         ANSWERS = {
           "versions" => "Finds versions", "running" => "Tells which version runs", "check" => "Checks that a service works",
-          "event" => "Hears what happens"
+          "event" => "Hears what happens", "warnings" => "Knows security holes and last days"
         }.freeze
 
         def initialize(frame:)

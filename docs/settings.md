@@ -99,6 +99,7 @@ For a service that Belay updates, the image comes from the compose file.
 | `github` | `owner/repository` with the release notes | none |
 | `image` | For a watched service: the image, without a version | |
 | `versions` | Ask a [plugin](#plugins) for versions, such as `{ npm: { package: some-app, channel: stable } }`. Then only the versions that it names count, also when `github` is set | none |
+| `warnings` | For [plugins](#plugins) that know security holes and last days. Each is asked about every service by itself when it finds all it needs, such as `github`. Write its settings when it does not, as in `{ some-list: { product: photos } }`, or `{ some-list: off }` | asked |
 | `wait_days` | Its own waiting time | the one in `schedule` |
 | `majors` | `ask`: major versions always wait for you. `auto`: they go in when the reader has no objection | `auto` |
 | `major` | How many parts of the number make a major version: `2` for `2026.12.1` | the first part, or two when it is 0 |
@@ -165,7 +166,7 @@ notify:
 ## Plugins
 
 Plugins find versions, check services and react to what happens. Under `plugins` is what one needs to know for the whole server; what it needs for one service is there, under
-`versions`, `check.plugins` or `running`. Each plugin explains its own settings.
+`versions`, `check.plugins`, `running` or `warnings`. Each plugin explains its own settings.
 
 ```yaml
 plugins:

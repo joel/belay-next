@@ -87,6 +87,31 @@ module Belay
         end
       end
 
+      # The few words about warnings that the first page has room for, or nil.
+      def concern(service)
+        known = service[:concerns]
+        return Words.capital(closing(known)) if known[:closes].positive?
+        return Words.many(known[:security], "known security hole", "known security holes") if known[:security].positive?
+        "Last repairs: #{Words.date(known[:ends])}" if known[:ends]
+      end
+
+      # "2.9.2 closes two security holes." It says at once that nothing goes faster because of it.
+      def closes(service)
+        return unless service[:concerns][:closes].positive?
+        said = "#{service[:next][:version]} #{closing(service[:concerns])}."
+        (service[:status] == "planned" && service[:can].include?("update")) ? "#{said} It still waits for its day, unless you press the button." : said
+      end
+
+      # One warning in a few facts. closed: the coming version is no longer concerned.
+      def warning(warning, coming)
+        [
+          ("Severity: #{warning[:severity]}" if warning[:severity]), ("about #{warning[:package]}" if warning[:package]), ("last day: #{Words.date(warning[:on])}" if warning[:on]),
+          (if warning[:closed] && coming then (warning[:kind] == "security") ? "#{coming[:version]} closes it" : "not true of #{coming[:version]}"
+           elsif warning[:fixed].any? then "repaired in #{Words.list(warning[:fixed])}"
+           end), "told by the plugin #{warning[:plugin]}"
+        ].compact.join(", ").then { "#{Words.capital(it)}." }
+      end
+
       # What it means for going back that compose.yaml or .env are not the same any more.
       def files_changed(service)
         "compose.yaml or .env has changed since then. Belay puts back the version and the data, but not those files, so the old " \
@@ -156,6 +181,13 @@ module Belay
       def failed?(run) = %w[refused failed halted].include?(run[:status])
 
       private
+
+      def closing(known)
+        some, all = known.values_at(:closes, :security)
+        number = Words.number(some).downcase
+        return "closes #{number} of #{Words.number(all).downcase} known security holes" if some < all
+        "closes #{number} security #{(some == 1) ? "hole" : "holes"}"
+      end
 
       def planned(coming)
         kind = coming[:major] ? "A major version, planned for" : "Planned for"

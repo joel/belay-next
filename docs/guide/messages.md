@@ -22,6 +22,7 @@ One is enough, and several work as well. The token stands in a file of its own, 
 | You went back | Photos runs 1.4.0 again, with the data it had then. 1.5.0 is skipped. |
 | A fire drill failed | Dashboard did not pass its fire drill: … |
 | Belay could not look at a service for a whole day | Belay has not been able to look after Photos for a day: … |
+| The version that runs has a known security hole, or its last day is less than 90 days away. Needs a plugin that knows warnings | Wiki 3.8.1 has a known security hole (high): Everybody could read private pages. |
 | Going back failed | Photos needs you: … All updates are stopped. Its backup is in … |
 | You repaired it | Photos works again. Belay goes on with its updates. |
 | A registry stopped a plugin that you have | The plugin Issue tracker 2.0.0 is withdrawn. It still runs here: its author has given it up |

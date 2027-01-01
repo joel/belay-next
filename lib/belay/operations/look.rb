@@ -14,11 +14,11 @@ module Belay
       # Returns true when it worked.
       def call(service)
         care = storage.cares.fetch(service.id)
-        found, setup = look(service, care)
+        found, setup, image = look(service, care)
         found.remarks.each { @log.call("#{service.id}: #{it}") }
         storage.transaction do
           fresh = storage.releases.keep(service.id, found.releases)
-          remember(service, found, setup)
+          remember(service, found, setup, image)
           announce(service, fresh, found) unless care.version.nil? # not everything that was there on the first day
         end
         true
@@ -39,17 +39,17 @@ module Belay
         version = @tells.call(service) if service.running
         running = live ? live.running : {}
         found = @ports.sources.call(service, now:, care:, known: storage.releases.of(service.id), running:, version:)
-        [found, (live.setup unless service.watch?)]
+        [found, (live.setup unless service.watch?), running.values_at(*service.updates).compact.first&.image&.full_name]
       end
 
       def glance(service) = (@ports.workshop.glance(service) if service.folder && service.running.nil?)
 
-      def remember(service, found, setup)
+      def remember(service, found, setup, image)
         storage.cares.change(service.id) do |care|
           same = care.version == found.version && care.digests == found.digests
           since = (same && care.since) || now
           care = same ? care : care.runs(found.version, found.digests, since)
-          care.with(since:, checked_at: now, error: nil, failing_since: nil, setup: care.setup || (setup if care.adopted?), setup_now: setup)
+          care.with(since:, checked_at: now, error: nil, failing_since: nil, setup: care.setup || (setup if care.adopted?), setup_now: setup, image:)
         end
         storage.facts["failing:#{service.id}"] = nil
         storage.facts["notes_missing:#{service.id}"] = found.notes_missing || nil

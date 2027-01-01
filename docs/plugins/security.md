@@ -35,6 +35,7 @@ A perfect container does not help if the answer is obeyed blindly.
 
 - `versions` cannot name an image, a tag or a command. For a service that Belay updates, the versions themselves come from the registry of its image. A plugin adds notes, links and dates, and its dates never shorten the waiting.
 - `check` can only say no. It cannot turn a failed check of Belay into a good one. After going back to the old version it is only reported, so a broken plugin can never stand between you and a service that works.
+- `warnings` are shown and told, and nothing else. They never shorten the waiting, and never start or stop an update, so a false alarm cannot rush a bad version in.
 - `event` hears of facts. It cannot stop or delay anything.
 - All texts lose control characters and hidden letters, and are cut to size.
 
@@ -62,7 +63,7 @@ Plugins are added on the server only. The web page shows them and cannot add one
 
 ## What this does not do
 
-- **A plugin can pass on what it is told**: the names of your services, your settings for it, the events, and for a check whatever the service shows without a login. It can send that to every host you approved. Look at the line *It may
+- **A plugin can pass on what it is told**: the names of your services, for a plugin with warnings also their repositories and images, your settings for it, the events, and for a check whatever the service shows without a login. It can send that to every host you approved. Look at the line *It may
   talk to* before you say yes.
 - **An approved host sees the secret**, as it must. Give a token only the rights that it needs. Belay finds a secret in an answer when it is written plainly, or as an address, a form or JSON would write it. In any other form, such as Base64, the plugin would see it.
 - **A plugin can use a secret, without seeing it**, for any request to that host. One with a token that may delete things can delete things.

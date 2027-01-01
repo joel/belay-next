@@ -13,13 +13,13 @@ module Belay
 
       # own: the settings of the service that this is about; they count more.
       # Returns a value of the domain, or raises Fail; see Conversation#hold.
-      def ask(question, own: {}, service: nil, event: nil, door: nil, extra: {})
+      def ask(question, own: {}, service: nil, event: nil, door: nil, moment: "after", extra: {})
         raise Refuse, "the plugin #{@manifest.name} does not answer '#{question}'. It answers: #{@manifest.answers.join(", ")}" unless @manifest.answers?(question)
         given = @settings.merge(own).compact
-        values = @manifest.values(given)
-        stand_ins = stand_ins(values, own)
+        values = @manifest.values(given, question)
+        stand_ins = stand_ins(question, values, own)
         gate = Gate.new(name: @manifest.name, origins: Gate.origins(@manifest.hosts, values, given.keys), wire: @wire, stand_ins:, door: (door if question == "check"))
-        line = Contract.question(question, settings: values, secrets: stand_ins.words, service:, event:)
+        line = Contract.question(question, settings: values, secrets: stand_ins.words, service:, event:, moment:)
         @sandbox.start(@manifest, @folder, seconds: Contract::SECONDS.fetch(question)) do |program|
           Conversation.new(program, gate:, watcher: @watcher).hold(question, {**line, **extra})
         ensure
@@ -29,10 +29,10 @@ module Belay
 
       private
 
-      def stand_ins(values, own)
+      def stand_ins(question, values, own)
         unknown = @secrets.keys - @manifest.secrets.keys
         raise Refuse, "the plugin #{@manifest.name} has no secret called #{unknown.first}#{Mistakes.hint(unknown.first, @manifest.secrets.keys)}" if unknown.any?
-        StandIns.new(@manifest.secrets.values.filter_map { stand_in(it, values, own) })
+        StandIns.new(@manifest.secrets.values.select { it.for?(question) }.filter_map { stand_in(it, values, own) })
       end
 
       # A secret belongs to the address that stands beside it. When a service names another server, the secret stays here.

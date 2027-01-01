@@ -8,9 +8,9 @@ module Belay
     module Kit
       # Reads the YAML of one example. Like the manifest, it is read to the end, and all mistakes are shown together.
       class ExampleReader
-        KEYS = %w[name ask settings secrets service event web expect].freeze
+        KEYS = %w[name ask settings secrets service event moment web expect].freeze
         ANSWER = %w[status headers body json file error].freeze
-        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => []}.freeze
+        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => [], "warnings" => %w[warnings]}.freeze
         REQUEST = %w[method url headers body json].freeze
 
         def initialize(path)
@@ -23,7 +23,7 @@ module Belay
           ask = @values["ask"]
           wrong("ask must be one of #{Contract::QUESTIONS.join(", ")}") unless Contract::QUESTIONS.include?(ask)
           example = Example.new(path: @path, name: @values["name"] || File.basename(@path, ".yml").tr("-_", " "), ask:, settings: block("settings"),
-            secrets: block("secrets").transform_values(&:to_s), service: service(ask), event: event(ask), web: web, expect: expect(ask))
+            secrets: block("secrets").transform_values(&:to_s), service: service(ask), event: event(ask), moment: moment(ask), web: web, expect: expect(ask))
           raise Mistakes.new(short, @wrong) if @wrong.any?
           example
         end
@@ -72,7 +72,13 @@ module Belay
           known = Domain::Event::TYPES.keys
           return wrong("event.type: #{facts["type"]} is not one of #{known.join(", ")}") unless known.include?(facts["type"])
           Domain::Event.new(id: "01890a5d-ac96-774b-bcce-b302099a8057", type: facts["type"], subject: facts["subject"], at: Time.utc(2027, 1, 10, 11, 0),
-            data: {**facts["data"], "text" => facts["text"]})
+            data: {**({"title" => facts["subject"].to_s.capitalize} if facts["subject"]), **facts["data"], "text" => facts["text"]})
+        end
+
+        def moment(ask)
+          value = @values.fetch("moment", "after")
+          return wrong("moment is only for ask: check") if @values.key?("moment") && ask != "check"
+          Contract::MOMENTS.include?(value) ? value : wrong("moment must be #{Contract::MOMENTS.join(" or ")}")
         end
 
         # {"GET https://…" => {status:, headers:, body:} or {error:}}

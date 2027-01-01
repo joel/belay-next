@@ -16,6 +16,7 @@ module APIShape
   COUNT = ->(value) { value.is_a?(Integer) && value >= 0 }
   FLAG = ->(value) { value == true || value == false }
   TIME = ->(value) { value.is_a?(String) && value.match?(/(?:[+-]\d\d:\d\d|Z)\z/) && Time.iso8601(value) }
+  DAY = ->(value) { value.is_a?(String) && value.match?(/\A\d{4}-\d\d-\d\d\z/) }
   CLOCK = ->(value) { value.is_a?(String) && value.match?(/\A\d\d?:\d\d\z/) }
   ANYTHING = ->(value) { value.is_a?(Hash) }
 
@@ -55,7 +56,7 @@ module APIShape
     status: one("halted", "running", "unknown", "new", "current", "watched", "held", "waiting", "paused", "planned"),
     paused: FLAG, adopted_at: maybe(TIME), setup_changed: FLAG, skips: ANYTHING,
     busy: maybe({run: COUNT, kind: KIND, status: RUN_STATUS, stage: maybe(STAGE)}),
-    next: maybe(NEXT), last: maybe(RUN),
+    next: maybe(NEXT), concerns: {security: COUNT, ends: maybe(DAY), closes: COUNT}, last: maybe(RUN),
     can: list(one("adopt", "drill", "update", "skip", "unskip", "pause", "resume", "go_back"))
   }.freeze
 
@@ -66,6 +67,10 @@ module APIShape
       data: list(TEXT), check: maybe(TEXT), counts: list(TEXT), with: list(TEXT), updates: list(TEXT), plugins: list(TEXT),
       wait_days: NUMBER, backups: COUNT, keep: COUNT, drilled_at: maybe(TIME)
     },
+    warnings: list({
+      id: TEXT, kind: one("security", "end_of_life"), severity: maybe(one("low", "medium", "high", "critical")), title: TEXT, url: maybe(TEXT), published_at: maybe(TIME),
+      package: maybe(TEXT), fixed: list(TEXT), on: maybe(DAY), plugin: TEXT, sure: FLAG, closed: FLAG
+    }),
     steps: list(TEXT), history: list(RUN)
   ).freeze
 
@@ -76,7 +81,7 @@ module APIShape
     running: maybe(RUN), queue: list(RUN), services: list(SERVICE), history: list(RUN)
   }.freeze
 
-  ANSWER = one("versions", "running", "check", "event")
+  ANSWER = one("versions", "running", "check", "event", "warnings")
   STOPPED = {level: one("withdrawn", "harmful"), why: TEXT, link: maybe(TEXT)}.freeze
   INSTALLED = {
     name: TEXT, title: TEXT, about: maybe(TEXT), version: TEXT, homepage: maybe(TEXT),
@@ -210,6 +215,13 @@ RSpec.shared_examples "the API" do
       expect(detail[:can]).not_to include("update"), "#{detail[:id]} is not adopted" if detail[:adopted_at].nil?
       expect(detail[:next]).not_to be_nil, "#{detail[:id]}: no release to offer" if (detail[:can] & %w[update skip]).any?
       expect(detail[:back]).not_to be_nil, "#{detail[:id]}: nothing to go back to" if detail[:can].include?("go_back")
+    end
+  end
+
+  it "counts the same warnings as it lists" do
+    services.each do |service|
+      known = api.call(:service, service: service[:id])[:warnings].select { it[:sure] && it[:kind] == "security" }
+      expect(service[:concerns]).to include(security: known.size, closes: known.count { it[:closed] }), service[:id]
     end
   end
 

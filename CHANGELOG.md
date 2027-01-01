@@ -2,6 +2,14 @@
 
 For the people who run Belay. The newest version is at the top.
 
+## Not released yet
+
+- **Belay shows known security holes and the last days of versions**, and says what an update closes. It needs a plugin that knows them, and for most services no line in `belay.yml`. You get a message for each new one.
+  A warning never makes an update go in earlier or later; the button is yours.
+- **The plugin contract is 0.10.** Plugins for 0.9 work as before. New: the question `warnings`, settings that fill themselves (`from`) or belong to one question (`for`), and a check knows whether it is asked before or after the
+  update. `belay config` now looks at the settings of a plugin for each question by itself.
+- After this version has started once, 1.0.2 cannot open its database any more. To be able to go back, keep a copy of the state folder.
+
 ## 1.0.2
 
 - **Belay notices when something else has replaced a service**, such as another updater, or a script that starts it without `docker-compose.override.yml`. It says so at the next look and in

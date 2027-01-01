@@ -54,10 +54,11 @@ module Belay
           end
         end
 
-        # Something came that is no list of versions at all. "There are no versions" would hide that from the owner.
+        # Something came that is no list at all. "There are no versions" or "no warnings" would hide that from the owner.
         def noticed(good, outcome)
-          return proper(outcome) unless outcome.answer? && outcome.said["versions"] == [] && good.said["versions"].any?
-          ["It said that there are no versions, although what came made no sense. Answer with an error, so that the owner hears of it"]
+          list = @example.ask
+          return proper(outcome) unless outcome.answer? && outcome.said[list] == [] && good.said[list].any?
+          ["It said that there are no #{list}, although what came made no sense. Answer with an error, so that the owner hears of it"]
         end
 
         # A field that nobody knows yet must change nothing.

@@ -27,7 +27,7 @@ RSpec.describe "plugins from registries on the command line" do
     belay("add", "gotify", "--yes")
     home.publish(gotify("1.1.0", hosts: ["push.example.org", "b.example.org"]))
     said = belay("show", "gotify").last
-    expect(said).to include("Gotify 1.1.0", "Passes messages on.", "from: home", "Registry")
+    expect(said).to include("Gotify 1.1.0", "Passes messages on.", "Registry")
     expect(said).to match(/You have 1\.0\.0\. This one may do more:\n  \+ It may talk to: b\.example\.org/)
     expect(said).to match(/1\.1\.0 .*read\n +1\.0\.0/)
     expect(belay("show", "gotfy")).to match [1, /Did you mean gotify/]

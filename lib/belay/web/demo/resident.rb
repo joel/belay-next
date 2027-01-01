@@ -9,13 +9,21 @@ module Belay
         attr_writer :paused
 
         def initialize(id:, title:, about:, version:, since:, checked_at:, group: nil, mode: "auto", why: nil, adopted_at: nil, offer: nil, back: nil,
-          error: nil, paused: false, setup_changed: false, skips: {}, data: ["./data", "volume:db"], counts: ["the number of entries"], notes: [])
+          error: nil, paused: false, setup_changed: false, skips: {}, data: ["./data", "volume:db"], counts: ["the number of entries"], notes: [], warnings: [])
           @id, @title, @about, @version, @since, @checked_at, @group, @mode, @why = id, title, about, version, since, checked_at, group, mode, why
           @adopted_at, @drilled_at, @offer, @back, @error, @paused, @setup_changed = adopted_at, adopted_at, offer, back, error, paused, setup_changed
-          @skips, @data, @counts, @notes = skips, data, counts, notes
+          @skips, @data, @counts, @notes, @warnings = skips, data, counts, notes, warnings
         end
 
         def notes = offer ? @notes : []
+
+        # Each knows the version that closes it, so an update makes it disappear, and a way back brings it again.
+        def warnings
+          @warnings.reject { it[:until] == version }.map do |known|
+            {severity: nil, url: "https://example.org/#{id}/#{known[:id]}", published_at: nil, package: nil, fixed: [], on: nil, plugin: "advisories", sure: true}
+              .merge(known.except(:until), closed: !offer.nil? && known[:until] == offer.version)
+          end
+        end
 
         def skip
           @skips = @skips.merge(offer.release => "you skipped it")
@@ -49,8 +57,13 @@ module Belay
             version:, since: @since&.iso8601, checked_at: @checked_at.iso8601, error: @error, status:, paused: @paused,
             adopted_at: adopted_at&.iso8601, setup_changed: @setup_changed, skips: @skips,
             busy: busy && {run: busy.id, kind: busy.kind, status: busy.status(now), stage: busy.facts(now)[:stage]},
-            next: offer && coming(now, paused:, status:), last: last&.facts(now), can: (stopped || busy) ? [] : can
+            next: offer && coming(now, paused:, status:), concerns:, last: last&.facts(now), can: (stopped || busy) ? [] : can
           }
+        end
+
+        def concerns
+          holes = warnings.select { it[:sure] && it[:kind] == "security" }
+          {security: holes.size, ends: warnings.find { it[:sure] && it[:on] }&.fetch(:on), closes: holes.count { it[:closed] }}
         end
 
         def safety

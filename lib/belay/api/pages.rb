@@ -26,7 +26,7 @@ module Belay
         plan, back = @agenda.plan(service), @history.way_back(service)
         service(service, plan:, back:).merge(
           notes: notes(service), back: back && way_back(service, back), safety: safety(service),
-          steps: plan ? plan.steps.map(&:in_words) : [], history: @storage.runs.recent(limit: 15, service_id: service.id).map { run(it) }
+          warnings: warnings(service, plan), steps: plan ? plan.steps.map(&:in_words) : [], history: @storage.runs.recent(limit: 15, service_id: service.id).map { run(it) }
         )
       end
 
@@ -65,7 +65,7 @@ module Belay
           version: care.version&.text, since: time(care.since), checked_at: time(care.checked_at), error: care.error,
           status:, paused: care.paused, adopted_at: time(care.adopted_at), setup_changed: care.setup_changed?, skips: care.skips.transform_keys(&:to_sym),
           busy: open && {run: open.id, kind: open.kind.to_s, status: open.status.to_s, stage: open.stage&.to_s},
-          next: plan && upcoming(plan), last: @storage.runs.recent(limit: 1, service_id: service.id).first&.then { run(it) },
+          next: plan && upcoming(plan), concerns: concerns(care, plan), last: @storage.runs.recent(limit: 1, service_id: service.id).first&.then { run(it) },
           can: buttons(service, care, plan, open, (back == :unknown) ? @history.way_back(service) : back)
         }
       end
@@ -98,6 +98,28 @@ module Belay
           ready_at: time(plan.ready_at), slot: time(plan.slot), blocked: plan.blocked&.to_s, because: plan.because, newest: plan.newest.version.text,
           later: plan.later.map(&:text), approval: plan.approval, opinion: opinion(plan.opinion)
         }
+      end
+
+      # What plugins say about the running version, compared with the coming one at this moment. It changes nothing above.
+      def known(care) = Domain::Concerns.new(@storage.warnings.of(care.service_id).values.flatten, care.version)
+
+      def concerns(care, plan)
+        known, today = known(care), @clock.now.to_date
+        {security: known.sure.count(&:security?), ends: known.ends(today)&.on&.iso8601, closes: known.closed_by(plan&.release&.version).count(&:security?)}
+      end
+
+      # The worst first, and at the end those where Belay cannot tell.
+      def warnings(service, plan)
+        care = @storage.cares.fetch(service.id)
+        known, answers = known(care), @storage.warnings.of(service.id)
+        closed = known.closed_by(plan&.release&.version)
+        sure = known.sure.sort_by { -(Domain::Warning::SEVERITIES.index(it.severity) || -1) }
+        [*sure.map { [it, true] }, *known.unclear.map { [it, false] }].map do |warning, certain|
+          {
+            id: warning.id, kind: warning.kind.to_s, severity: warning.severity&.to_s, title: warning.title, url: warning.url, published_at: time(warning.published_at),
+            package: warning.package, fixed: warning.fixed.reject(&:empty?), on: warning.on&.iso8601, plugin: answers.find { |_, list| list.include?(warning) }.first, sure: certain, closed: closed.include?(warning)
+          }
+        end
       end
 
       def opinion(opinion)
@@ -144,7 +166,8 @@ module Belay
 
       def installed(plugin)
         name = plugin.manifest.name
-        users = services.select { it.plugins.key?(name) }
+        heard = @storage.warnings.services_of(name) # nobody has to name a plugin for warnings
+        users = services.select { it.plugins.key?(name) || heard.include?(it.id) }
         @stall.manifest(plugin.manifest).merge(@stall.news(plugin.entry)).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 

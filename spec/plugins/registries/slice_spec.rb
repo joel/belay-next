@@ -45,8 +45,8 @@ RSpec.describe "a plugin from a registry" do
   before { home.publish(gotify) }
 
   it "is added by command: what it may do is shown from the signed list, and then the files that fit it come" do
-    expect(belay("add", "home/gotify", answer: "n\n")).to match [1, /Gotify 1\.0\.0.*It may talk to  push\.example\.org.*Nothing was added/m]
-    expect(belay("add", "gotify", answer: "y\n")).to match [0, /Gotify is here.*gotify:\n +from: home/m]
+    expect(belay("add", "home/gotify", answer: "n\n")).to match [1, /Gotify 1\.0\.0.*It may talk to +push\.example\.org.*Nothing was added/m]
+    expect(belay("add", "gotify", answer: "y\n")).to match [0, /Gotify is here.*It needs no line/m]
     expect(shelf.find("gotify")).to have_attributes(registry: "home", source: "home/gotify", untouched?: true)
     expect(host.subscribers.map(&:name)).to eq ["gotify"]
     expect { host.tell("gotify", event) }.not_to raise_error

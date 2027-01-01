@@ -11,7 +11,7 @@ module Belay
     # thread can change is easy to trust.
     class Database
       # Never change a line that was released. Add one below.
-      MIGRATIONS = [<<~SQL].freeze
+      MIGRATIONS = [<<~SQL, <<~MORE].freeze
         CREATE TABLE cares      (service_id TEXT PRIMARY KEY, body TEXT NOT NULL);
         CREATE TABLE releases   (service_id TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (service_id, id));
         CREATE TABLE opinions   (service_id TEXT NOT NULL, release_id TEXT NOT NULL, tried_at TEXT NOT NULL, body TEXT, PRIMARY KEY (service_id, release_id));
@@ -25,8 +25,11 @@ module Belay
                                  due_at REAL, error TEXT, UNIQUE (seq, subscriber));
         CREATE INDEX deliveries_due ON deliveries (due_at) WHERE due_at IS NOT NULL;
       SQL
+        CREATE TABLE warnings      (service_id TEXT NOT NULL, plugin TEXT NOT NULL, due_at TEXT NOT NULL, about TEXT NOT NULL, version TEXT, body TEXT, PRIMARY KEY (service_id, plugin));
+        CREATE TABLE told_warnings (service_id TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (service_id, id)) WITHOUT ROWID;
+      MORE
 
-      attr_reader :cares, :releases, :opinions, :runs, :facts, :events, :deliveries
+      attr_reader :cares, :releases, :opinions, :runs, :facts, :events, :deliveries, :warnings
 
       def initialize(path, clock: Time)
         @lock = Monitor.new
@@ -34,7 +37,7 @@ module Belay
         @db = connect(path)
         @cares, @releases, @opinions = Cares.new(self), Releases.new(self), Opinions.new(self, clock)
         @runs, @facts = Runs.new(self, clock), Facts.new(self)
-        @events, @deliveries = Events.new(self), Deliveries.new(self)
+        @events, @deliveries, @warnings = Events.new(self), Deliveries.new(self), Warnings.new(self)
       end
 
       # Everything inside is stored together, or not at all. Transactions inside each other become one.

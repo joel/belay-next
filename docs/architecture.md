@@ -99,10 +99,10 @@ version without an opinion.
 ## Plugins
 
 A plugin is a folder with a manifest and a program in any language. Belay starts it in a locked container for one question, and talks with it in lines of JSON.
-It can do four things: find `versions`, tell what is `running`, `check` a service, and react to an `event`. See [the plugin guide](plugins/README.md).
+It can do five things: find `versions`, tell what is `running`, `check` a service, react to an `event`, and know `warnings` about versions. See [the plugin guide](plugins/README.md).
 
 Two locks hold, not one. The container limits what the code can do. The engine limits what its *answer* can do: a source of versions cannot name an image or
-shorten the waiting, and a check can only say no.
+shorten the waiting, a check can only say no, and a warning is only shown and told.
 
 ## Live pages
 

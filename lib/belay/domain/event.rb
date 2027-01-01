@@ -32,6 +32,7 @@ module Belay
       "service.went_back" => "the owner went back to the version before",
       "drill.passed" => "a fire drill on a copy brought everything back",
       "drill.failed" => "a fire drill did not bring everything back; the service will not be updated",
+      "warning.found" => "a warning is about the version that runs: a security hole, or a last day that is close or over",
       "look.failing" => "Belay could not find out the versions of a service for a whole day",
       "updates.halted" => "going back failed, so all updates are stopped until the owner looks at it",
       "updates.resumed" => "the owner repaired the service, and its check agrees",

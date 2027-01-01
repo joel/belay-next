@@ -45,8 +45,7 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
     end
 
     it "keeps a private plugin out of a public registry" do
-      pending "the manifest does not know private yet" unless manifest.to_h.key?(:private)
-      secret = gotify(private: true)
+      secret = gotify(contract: "0.10", private: true)
       home.take(secret)
       home.build
       FileUtils.rm_rf([File.join(home.folder, "plugins"), home.published])
@@ -140,7 +139,7 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       File.write(index, File.read(index).sub("gotify", "gotifi"))
       expect(home.run("check", home.published)).to match [1, /Nobody has signed its list properly/]
       expect(home.run("check", "git@git.example.org:me/plugins.git")).to match [1, /needs --login with a deploy key, and --host-key/]
-      expect(home.run("check", "nowhere")).to match [1, /there is no folder nowhere/]
+      expect(home.run("check", "nowhere")).to match [1, /There is no folder nowhere/]
     end
 
     it "writes lines for git that belay.yml accepts once the host key is filled in" do

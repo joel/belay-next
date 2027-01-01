@@ -75,6 +75,11 @@ module Belay
           judge = Judge.new(example)
           attempt = ->(name, judgement, with: example, **options) { Attempt.new(name:, example: with, options:, judgement:) }
           list = [attempt.call("the question holds something new", judge.method(:unmoved), extra: {"something_new" => {"a" => [1]}})]
+          if example.ask == "check"
+            other = example.other_moment
+            # Its answer may be another one then, so only a crash is wrong.
+            list << attempt.call("asked #{(other.moment == "before") ? "before the update" : "after the update"}", judge.method(:proper), with: other)
+          end
           if example.event
             list << attempt.call("the text holds quotes, a line break and $(…)", ->(outcome) { judge.faithful(good, outcome) }, with: example.saying(Judge::ODD_TEXT))
           end

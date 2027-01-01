@@ -8,10 +8,11 @@ module Belay
       # given: {plugin name => an object with #from, the registry that the block in belay.yml is meant for, or nil}
       def initialize(given:, registries:) = (@given, @registries = given, registries)
 
-      # A sentence, or nil when it may run. A service that asks a plugin names it in belay.yml, so that counts as meant too. An
-      # event is asked for by nobody.
+      UNASKED = %w[event warnings].freeze # no line in belay.yml has to name the plugin for these
+
+      # A sentence, or nil when it may run. A service that asks a plugin names it in belay.yml, so that counts as meant too.
       def objection(entry, question = nil)
-        harm(entry) || (mistaken(entry) if question != "event" || @given.key?(entry.name))
+        harm(entry) || (mistaken(entry) if !UNASKED.include?(question) || @given.key?(entry.name))
       end
 
       def harm(entry)

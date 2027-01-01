@@ -27,6 +27,13 @@ RSpec.describe Belay::Settings::ServiceEntry do
     expect(found.counts.map(&:what)).to eq ["the number of pictures", "the count in db"]
   end
 
+  it "tells a plugin for warnings what it cannot find out, or to be quiet" do
+    found = service("warnings" => {"some-list" => {"product" => "photos"}, "another" => "off", "third" => false})
+    expect(found.warnings).to eq("some-list" => {"product" => "photos"}, "another" => nil, "third" => nil)
+    expect(found.plugins).to eq("some-list" => {"product" => "photos"}) # nobody has to install one that is off
+    expect(refused("warnings" => {"some-list" => "maybe"})).to contain_exactly(/warnings\.some-list must hold settings by name/)
+  end
+
   it "says what to write instead" do
     {
       {"dir" => "photos"} => /dir must be a full path/, {"dir" => nil} => /dir is missing/, {"update" => "web"} => /write update: \[web\]\z/,

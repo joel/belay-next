@@ -98,11 +98,11 @@ module Belay
         end
 
         def done(manifest, registry)
-          lines = LinesToCopy.new(manifest, from: registry).to_s
-          say "", "#{manifest.title} is here."
-          say "These lines belong in belay.yml:", "", lines.gsub(/^/, "  "), "" unless lines.empty?
+          lines = LinesToCopy.new(manifest, from: registry)
+          say "", "#{manifest.title} is here. #{lines.none? ? "It needs no line in belay.yml." : "These lines belong in belay.yml:"}", ""
+          say lines.to_s.gsub(/^/, "  "), "" unless lines.none?
           say "A secret is a file that holds nothing else, and that only root can read." if manifest.secrets.any?
-          say "Then restart the engine." unless lines.empty?
+          say "Then restart the engine." unless lines.none?
           0
         end
       end
