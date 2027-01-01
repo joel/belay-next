@@ -36,7 +36,8 @@ module Belay
 
       def hop(stack, journal, stage: method(:enter)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
 
-      # Nothing starts from a service that is already ill: nobody could tell afterwards who broke it.
+      # Nothing starts from a service that is already ill: nobody could tell afterwards who broke it. Asked again right before
+      # the service stops, because people go on using it during the rehearsal, and what they delete is not lost data.
       def healthy_now(live)
         watch(live).healthy(since: clock.now, ready: 60, stable: 3)
       rescue Fail => e
@@ -53,13 +54,14 @@ module Belay
         end
       end
 
-      # A copy with the version that runs, healthy. When this does not work, the new version is not to blame.
+      # Yields a hop of a copy, and the Tally of that copy. First the version that runs has to be healthy on it: when that
+      # does not work, the new version is not to blame.
       def rehearse(live)
         workshop.rehearse(live, log:) do |copy|
           since = clock.now
           copy.up
-          watch(copy).healthy(since:, stable: 3)
-          yield copy, hop(copy, journals.beside(copy), stage: ->(name) { say("copy: #{name}") })
+          tally = watch(copy).healthy(since:, stable: 3)
+          yield hop(copy, journals.beside(copy), stage: ->(name) { say("copy: #{name}") }), tally
         end
       end
 
