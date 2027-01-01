@@ -34,8 +34,20 @@ module Fakes
   # A server without plugins.
   class NoPlugins
     def subscribers = []
+    def warners = []
     def installed = []
     def available = []
+  end
+
+  # A plugin that knows warnings. list: {service id => warnings}; a Fail in the place of warnings is raised
+  Warner = Struct.new(:name, :list, :asked) do
+    def settings(service) = ({} unless service.warnings.fetch(name, {}).nil?)
+
+    def call(service)
+      (self.asked ||= []) << service.id
+      found = list.fetch(service.id, [])
+      found.is_a?(Exception) ? raise(found) : found
+    end
   end
 end
 

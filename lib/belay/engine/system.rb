@@ -51,7 +51,8 @@ module Belay
       def look = @look ||= Operations::Look.new(ports, tells: Tells.new(daemon:, http:, plugins:), log:)
       def rescue_services = Operations::Rescue.new(workshop:, journals:, clock:, say: log).call
       def recover(lost) = Operations::Recover.new(ports, services: settings.services).call(lost)
-      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:)
+      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:, warnings:)
+      def warnings = @warnings ||= Operations::Warnings.new(ports, services: settings.services, log:)
 
       # The way in.
       def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint: workshop.method(:fingerprint))

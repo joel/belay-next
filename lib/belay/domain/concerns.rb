@@ -21,8 +21,11 @@ module Belay
         @groups.filter_map { |group| concerning(group) if answer(group, @version) && answer(group, version) == false }
       end
 
+      # Those that the owner should hear of.
+      def pressing(today) = sure.select { it.pressing?(today) }
+
       # The nearest last day that is close or over.
-      def ends(today) = sure.select { it.end_of_life? && it.pressing?(today) }.min_by(&:on)
+      def ends(today) = pressing(today).select(&:end_of_life?).min_by(&:on)
 
       private
 
