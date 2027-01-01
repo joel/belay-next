@@ -244,6 +244,10 @@ summary .quiet { margin-left: var(--space-3); }
 .notes h4, .notes h5 { font: 600 var(--size-text)/1.4 var(--font-text); }
 .notes > * + :is(h4, h5) { margin-top: var(--space-5); }
 .notes li + li { margin-top: var(--space-1); }
+.notes-table { overflow-x: auto; }
+.notes table { border-collapse: collapse; }
+.notes :is(th, td) { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-5) var(--space-2) 0; border-bottom: 1px solid var(--hairline); }
+.notes th { color: var(--quiet); font-weight: 400; }
 
 .stages { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: var(--space-4); }
 .stage { grid-row: 1; padding-right: var(--space-4); }
