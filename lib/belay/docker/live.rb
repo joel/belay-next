@@ -126,8 +126,10 @@ module Belay
       def running_in(container)
         image = @daemon.image(container["Image"])
         named = Domain::ImageRef.parse(container.dig("Config", "Image"))
-        digests = (image&.fetch("RepoDigests", nil) || []).map { Domain::ImageRef.parse(it) }
-        digest = digests.find { it.same_repository?(named) }&.digest || named.digest
+        names = (image&.fetch("RepoDigests", nil) || []).map { Domain::ImageRef.parse(it) }
+        digest = names.find { it.same_repository?(named) }&.digest || named.digest
+        # An image loses its name when the next one is downloaded under the same tag. Docker's newer store knows its digest still.
+        digest ||= image&.dig("Descriptor", "digest") if names.empty?
         variables = (container.dig("Config", "Env") || []).to_h { |line| line.split("=", 2).then { |name, value| [name, value.to_s] } }
         Domain::Running.new(image: named.with(digest:), created_at: image && Time.iso8601(image["Created"]),
           labels: image&.dig("Config", "Labels") || {}, environment: variables)

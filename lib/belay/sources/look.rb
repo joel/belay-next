@@ -40,6 +40,7 @@ module Belay
           carriers = running.slice(*@service.updates)
           raise Refuse, "#{(@service.updates - carriers.keys).join(" and ")} does not run, so its version is unknown" if version.nil? && carriers.size < @service.updates.size
           @digests = carriers.transform_values { digest_of(it) }
+          @remarks.concat(mixed(carriers))
           @shelf = shelf(carriers)
           @version = version ? Domain::Version[version] : identify(carriers.values.first)
           @notes = notes(@shelf&.tags&.keys&.max)
@@ -58,6 +59,13 @@ module Belay
 
         def digest_of(running)
           running.image.digest or raise Refuse, "its image #{running.image} was not downloaded from a registry, so there are no versions to compare"
+        end
+
+        # The same image under two names of the service, but not the same build: somebody updated only one of them.
+        def mixed(carriers)
+          carriers.group_by { |_, running| running.image.repository }.values.map(&:to_h).filter_map do |same|
+            "#{same.keys.join(" and ")} run different builds of #{same.values.first.image.repository}" if @digests.values_at(*same.keys).uniq.size > 1
+          end
         end
 
         def shelf(carriers)
@@ -95,8 +103,10 @@ module Belay
 
         # {Domain::Version => tag}
         def offered
-          return @notes.keys.to_h { [it, it.text] }.select { |version, _| wanted?(version) } unless @shelf
-          @service.versions.empty? ? @shelf.tags : @shelf.tags.slice(*@described.keys)
+          return @service.versions.empty? ? @shelf.tags : @shelf.tags.slice(*@described.keys) if @shelf
+          # Whoever asks a plugin for the versions of one channel does not want those of the other channels from GitHub.
+          told = @service.versions.empty? ? @notes : @described
+          told.keys.to_h { [it, it.text] }.select { |version, _| wanted?(version) }
         end
 
         # GitHub's versions went through the owner's pattern already, by their tags. Those of a plugin have no tags.
