@@ -35,3 +35,8 @@ the result was stored, so a power cut or a short outage lost it.
 * Bad, because a subscriber can see an event twice. The documentation says so, and every event has an id.
 * A subscriber cannot veto. What may say no is a check, and that is called by the transaction itself.
 * Pruning old backups looks like a reaction, but deletes data. It belongs to the end of the run, under the lock.
+
+## Made smaller by the review, 2027-01-01
+
+Two subscribers inside the engine were planned and dropped. Having notes read is state ("a major version without an opinion"), not a reaction, and would have given up after some days. A log file of
+events only repeats the table. Live pages ask for a counter every two seconds instead of holding a stream open. What is left are the messages that leave the server, and there the outbox repairs a real fault.

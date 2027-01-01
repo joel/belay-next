@@ -1,7 +1,7 @@
 # Ports: what the operations expect from the outside world
 
 The operations know these names and nothing behind them. Each port has one real adapter and one fake for tests in `spec/support/fakes/`. All of them raise
-`Belay::Fail` with a sentence for the owner, `Refuse` when trying again cannot help, and `Final` when waiting cannot help.
+`Belay::Fail` with a sentence for the owner, `Refuse` when trying again cannot help, and `Final` when waiting cannot help. Values that cross a port belong to the domain.
 
 ## storage, `Storage::Database`
 
@@ -10,47 +10,70 @@ storage.transaction { ... }                       # re-entrant; an event publish
 storage.cares.fetch(service_id)                   # => Domain::Care, empty when never seen
 storage.cares.change(service_id) { |care| care.with(paused: true) }
 storage.releases.of(service_id)                   # => [Domain::Release]
-storage.releases.keep(service_id, releases)       # forgets the others; Release#remembered decides about first_seen_at
+storage.releases.keep(service_id, releases)       # forgets the others, returns the new ones; Release#remembered decides about first_seen_at
 storage.opinions.of(service_id)                   # => {release id => Domain::Opinion}
 storage.opinions.save(service_id, release_id, opinion)
-storage.runs.queue(service_id:, kind:, asked_by:, from: nil, release: nil)   # => Domain::Run; Fail when one is waiting or running
-storage.runs.find(id) / .change(id, **facts) / .next_queued / .unfinished / .recent(limit:, service_id: nil)
+storage.opinions.tried(service_id, release_id)    # => Time of the last attempt to have it read, or nil
+storage.runs.queue(service_id:, kind:, **facts)   # => Domain::Run; Fail when one is waiting or running
+storage.runs.find(id) / .change(id, **facts) { |run| run } / .next_queued / .queued / .unfinished / .recent(limit:, service_id: nil)
 storage.runs.say(id, text) / .lines(id, after: 0) # => [[number, time, text]]
 storage.facts[key] / storage.facts[key] = value   # small things: paused, halted, last look; nil deletes
 storage.events.publish(event, subscribers:)       # => the event with seq and id
 storage.events.after(seq, limit: 100)
-storage.deliveries.due(now) / .delivered(delivery) / .failed(delivery, error, retry_at:)
-storage.opinions.tried(service_id, release_id)    # => Time of the last attempt to have it read, or nil
-storage.pulse                                     # => Integer that grows with every stored change
-storage.wait_for_change(after:, seconds:)         # => the new pulse, or the old one when nothing happened
+storage.deliveries.due(now) / .delivered(delivery) / .failed(delivery, error, retry_at:) / .troubles
+storage.pulse                                     # => a number that is another one after every stored change
 ```
 
-## docker, `Docker::Workshop`
+## journals, `Storage::Journals`
+
+The story of each run that touches a live service, in files beside its backup.
 
 ```ruby
-workshop.project(folder, file: nil)               # => Docker::Project: pins, model, lock
-workshop.live(service)                            # => Docker::Live; raises Refuse when Belay cannot look after it safely
-workshop.copy(live, pins:)                        # => Docker::Copy of what will go live with these pins; always destroy it
-workshop.rescue(backup)                           # => a Live built from a backup folder alone, without the refusals of a normal one
-workshop.sweep                                    # removes copies, helpers and plugins that a crash left behind; thaws what was frozen
+journal = journals.open(service_id, label)        # a new folder; nothing in it yet
+journal.folder
+journal.begin(facts)                              # before the stop. Fail here means: nothing was touched
+journal.backed_up(facts) / .returned / .done / .close
+journal.begun? / .backed_up? / .returned? / .done? / .closed?
+journal.facts                                     # {service:, project:, blocks:, members:, saved:, counts:, from:, to:, run:, kind:}
+journals.unfinished                               # => [journal] with begun and without closed
+journals.at(folder)
+journals.prune(service_id, keep:, except:)
 ```
 
-`Live` and `Copy` are both a `Stack`, and take the same orders:
+## workshop, `Docker::Workshop`
 
 ```ruby
-stack.running(compose_service)                    # => Docker::Running(image: ImageRef with digest, created_at:, labels:, env:)
-stack.pins / stack.pin(pins)                      # {compose service => Domain::Pin}; only the block of this service
-stack.stop / stack.up / stack.run_once(compose_service, command)
-stack.save_data(folder) / stack.restore_data(folder, saved)
-stack.healthy(base: nil, ready:, stable:)         # => [Integer], the counts; raises Fail or Final
-stack.logs / stack.size
+workshop.live(service)                            # => a stack; raises Refuse when Belay cannot look after it safely
+workshop.rehearse(live, pins) { |copy| ... }      # a copy of exactly what will go live with these pins; gone after the block
+workshop.rescue(facts)                            # => a live stack built from journal.facts alone, without the refusals of a normal one
+workshop.sweep                                    # removes copies and helpers that a crash left behind; thaws what was frozen
+workshop.images.here?(image) / .fetch(image) / .keep(image, as:) / .forget(service_id, except:)
+workshop.room(paths)                              # => {path => free bytes}, one entry per disk
 ```
+
+A live stack and a copy take the same orders:
+
+```ruby
+stack.service                                     # => Domain::Service
+stack.running                                     # => {compose service => Domain::Running}
+stack.pins / stack.pin(pins)                      # {compose service => Domain::Pin}; changes only the lines of this service
+stack.blocks / stack.put(blocks)                  # those lines as they are, and back to the last character
+stack.verify(pins)                                # live only, before a stop: what runs is what the files say, and these pins do what they promise
+stack.stop / stack.up / stack.run_once(compose_service, words)
+stack.save_data(folder) => saved / stack.restore_data(folder, saved)
+stack.look(since:) => Sight / stack.counts        # one look; raises Fail (not yet) or Final (never)
+stack.fetch(path_or_url)                          # for plugin checks: an answer of this service, from live or copy
+stack.logs / stack.size / stack.setup             # setup: a fingerprint of what the fire drill proved
+```
+
+`Operations::Watch` turns looks into "healthy": it waits, leaves the service alone for a while, looks again, compares the counts, and asks the plugin checks.
+On the way back, and when the owner says that it works again, plugin checks are only reported. A plugin may never stand between the owner and a running service.
 
 ## sources, `Sources::Registry`, `Sources::GitHub`
 
 ```ruby
 registry.tags(repository) / registry.digest(repository, tag) / registry.created_at(repository, tag)
-notes.of(service)                                 # => {version text => Sources::Note(url:, text:, published_at:)}
+notes.of(service)                                 # => {version text => Domain::Note}
 ```
 
 ## reader, `Reader::ClaudeCode` or `Reader::Nobody`
@@ -63,9 +86,9 @@ reader.read(case_file)                            # => Domain::Opinion, or nil w
 ## plugins, `Plugins::Host`
 
 ```ruby
-plugins.versions(name, service, settings)         # => {version text => Sources::Note}
+plugins.versions(name, service, settings)         # => {version text => Domain::Note}
 plugins.running(name, service, settings)          # => version text
-plugins.check(name, service, settings, door:)     # => Plugins::Verdict(state: :ok | :wait | :broken, why:, numbers:); door fetches from live or copy
+plugins.check(name, service, settings, door:)     # => Domain::Verdict; door.call(path_or_url) fetches from the stack that is being checked
 plugins.subscribers                               # => [#name, #wants?(event), #call(event)]
 plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, resting:, last_error:)]
 ```

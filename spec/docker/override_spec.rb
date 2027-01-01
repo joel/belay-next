@@ -75,6 +75,13 @@ RSpec.describe Belay::Docker::Override do
     expect(pinned.put("app", own.block_of("app")).text).to eq "services:\n  app:\n    ports: [\"80:80\"]"
   end
 
+  it "keeps the variables of the owner in a block that was theirs" do
+    own = described_class.new("services:\n  app:\n    environment:\n      TZ: Europe/Paris # mine\n")
+    pinned = own.pin("app", pin("nginx:1.1@sha256:b", {"NEW" => "1"}))
+    expect(pinned.text).to include("TZ: Europe/Paris # mine")
+    expect(pinned.pin_of("app").environment).to eq("TZ" => "Europe/Paris", "NEW" => "1")
+  end
+
   it "understands variables and labels written as lists" do
     listed = described_class.new("services:\n  app:\n    image: a:1\n    labels: [belay.managed=true, mine=1]\n    environment:\n      - A=1\n")
     expect(listed.pin_of("app")).to eq pin("a:1", {"A" => "1"})
@@ -86,5 +93,7 @@ RSpec.describe Belay::Docker::Override do
     expect { described_class.new("services: {app: {image: a}}") }.to raise_error Belay::Refuse, /as a block/
     tagged = described_class.new("services:\n  app:\n    image: a:1\n    environment: !override\n      A: 1\n")
     expect { tagged.pin("app", pin) }.to raise_error Belay::Refuse, /!override/
+    anchored = described_class.new("x: &e {A: 1}\nservices:\n  app:\n    image: a:1\n    environment: *e\n")
+    expect { anchored.pin("app", pin) }.to raise_error Belay::Refuse, /anchor/
   end
 end

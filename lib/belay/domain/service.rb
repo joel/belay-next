@@ -24,10 +24,15 @@ module Belay
       # Every Compose service that stops and starts during an update.
       def members = with + updates
 
-      # Steps the owner agreed to beforehand: the commands and the variables that belay.yml names.
+      # Steps the owner agreed to beforehand: the commands and the variables that belay.yml names. A new value is never among
+      # them, because belay.yml can allow a name but cannot know which value a stranger will propose.
       def allows?(step)
-        return commands.key?(step.command) if step.kind == :run
-        updates.include?(step.service) && step.variables.all? { may_change.include?(it) }
+        return false unless updates.include?(step.service)
+        case step.kind
+        in :run then commands.key?(step.command)
+        in :rename_env | :remove_env then step.variables.all? { may_change.include?(it) }
+        in :set_env then false
+        end
       end
     end
   end
