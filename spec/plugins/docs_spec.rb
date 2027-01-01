@@ -44,6 +44,13 @@ RSpec.describe "docs/plugins" do
     end
   end
 
+  it "has a plugin for events that passes its tests" do
+    files = pages["events"].scan(/<!-- file: (\S+) -->\n^```\w*\n(.*?)^```$/m).to_h
+    template = Dir[File.join(Belay::ROOT, "plugins/_template/common/*")].to_h { [File.basename(it), File.read(it)] }
+    checks = Belay::Plugins::Kit::Conformance.new(plugin(files: template.merge(files)), sandbox: PluginHelpers::LocalSandbox.new).call
+    expect(checks.reject { it.state == :ok }.map { [it.name, it.advice] }).to be_empty
+  end
+
   describe "the contract" do
     it "shows only what Belay says and understands" do
       ask = nil
