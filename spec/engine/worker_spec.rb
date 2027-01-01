@@ -39,6 +39,18 @@ RSpec.describe Belay::Engine::Worker do
     end
   end
 
+  {
+    "update.installed" => -> { ports.ledger.installed(run, service, digests: {}) },
+    "update.refused" => -> { raise Belay::Fail, "not enough space" },
+    "update.caught" => -> { raise Belay::Operations::Fell.new("it lost the rows", :caught) },
+    "updates.halted" => -> { raise Belay::Operations::Fell.new("it lost the rows", :down) }
+  }.each do |last, ending|
+    it "gives a start and its end, #{last}, the number of the run" do
+      work(run, &ending)
+      expect(storage.events.after(0).map { [it.type, it.data["run"]] }).to eq [["update.started", run.id], [last, run.id]]
+    end
+  end
+
   it "stops everything when the service did not come back" do
     work(run, &fall(:down))
     expect(after.status).to eq :halted

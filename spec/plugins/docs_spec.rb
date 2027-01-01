@@ -72,7 +72,7 @@ RSpec.describe "docs/plugins" do
 
     it "names every event, and no other" do
       listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
-      listed = listed.except("data.text", "data.title")
+      listed = listed.except("data.text", "data.title", "data.run")
       expect(listed).to eq Belay::Domain::Event::TYPES
     end
 
