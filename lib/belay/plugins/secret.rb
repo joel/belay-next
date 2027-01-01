@@ -3,8 +3,11 @@
 module Belay
   module Plugins
     # A secret that a plugin uses without ever seeing it: to which hosts it may go, and in which place of a request.
-    Secret = Data.define(:name, :hosts, :place, :optional, :about) do
-      def initialize(name:, hosts:, place: "header Authorization", optional: false, about: "") = super
+    Secret = Data.define(:name, :hosts, :place, :optional, :about, :questions) do
+      def initialize(name:, hosts:, place: "header Authorization", optional: false, about: "", questions: []) = super
+
+      # questions: as in Setting
+      def for?(question) = questions.empty? || questions.include?(question)
 
       # The name of the header in small letters, or nil when the place is the address or the body.
       def header = place[/\Aheader (.+)\z/, 1]&.downcase

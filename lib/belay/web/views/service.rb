@@ -48,6 +48,7 @@ module Belay
             end
             aside(id: "safety") { safety }
           end
+          warnings if @service[:warnings].any?
           history if @service[:history].any?
           way_back if @can.include?("go_back") && @service[:back]
         end
@@ -57,6 +58,7 @@ module Belay
             rope = @run ? Rope.of_run(@run) : Rope.of_service(@service)
             render Line.new(rope, size: :large, name: "service-line")
             p(class: "caption") { @run ? @story.caption(@run) : @story.state(@service, stopped: !@frame.halted.nil?) }
+            p(class: "closes") { @story.closes(@service) } if !@run && @story.closes(@service)
             p { go("/runs/#{@run[:id]}", "Follow it live", kind: "button-main") } if @run
             p(class: "quiet") { "After that: #{Words.list(@next[:later])}. Belay goes one major version at a time." } if @next && @next[:later].any?
           end
@@ -152,6 +154,29 @@ module Belay
             facts[:check] || "its containers keep running",
             *facts[:counts].map { "#{it} did not fall" }, *facts[:plugins].map { "the plugin #{it} agrees" }
           ]
+        end
+
+        # What plugins know about the running version. Belay compares, and says when it cannot.
+        def warnings
+          sure, unclear = @service[:warnings].partition { it[:sure] }
+          section(id: "warnings") do
+            h2 { "Known about #{@service[:version]}" }
+            ul(class: "warnings") { sure.each { warning(it) } } if sure.any?
+            next if unclear.empty?
+            details(class: "release", id: "warnings-unclear") do
+              summary { "#{Words.many(unclear.size, "warning", "warnings")} where Belay cannot tell" }
+              p(class: "quiet text") { "It could not read for certain which versions are meant. Look yourself whether they are about #{@service[:version]}." }
+              ul(class: "warnings") { unclear.each { warning(it) } }
+            end
+          end
+        end
+
+        def warning(warning)
+          url = Markdown.link(warning[:url])
+          li do
+            strong { url ? a(href: url, rel: "noopener noreferrer nofollow", target: "_blank") { warning[:title] } : plain(warning[:title]) }
+            p(class: "quiet") { @story.warning(warning, @next) }
+          end
         end
 
         def history

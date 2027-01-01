@@ -156,6 +156,10 @@ another site and brings no cookie, the page answers once with a small page that 
 At most 300 in an answer. Belay keeps the newest answer for each service and plugin, and asks once a day. `belay.yml`: nothing is needed when all settings of a service can be filled; otherwise `warnings: { NAME: { product: wiki } }` at the
 service, or `warnings: { NAME: off }`.
 
+`check` gets one more field in 0.10, `"moment"`: `before` anything is stopped, or `after` a version was started, on the copy as on the real service.
+
+A setting or a secret can say `for: running`, or a list of questions. For the others it is neither required nor sent.
+
 A setting with `from: github` gets the service's `github` (`team/wiki`), one with `from: image` the name of its image without tag and digest (`docker.io/library/postgres`). It is a setting `per: service`, and what the owner writes wins.
 
 `private: true` in `plugin.yml`: `publish` refuses, and so does a registry whose `registry.yml` says `public: true`.

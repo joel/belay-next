@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "time"
 
 module Belay
@@ -28,6 +29,9 @@ module Belay
 
       # "today", "on Sunday", "on 22 December"
       def on(time) = day(time).then { %w[today tomorrow yesterday].include?(it) ? it : "on #{it}" }
+
+      # "1 February 2027", for a day without a time
+      def self.date(text) = Date.iso8601(text).strftime("%-d %B %Y")
 
       def clock(time) = at(time).strftime("%H:%M")
 

@@ -13,11 +13,12 @@ module Belay
 
         def options(parser)
           @settings, @secrets, @service = {}, {}, {"id" => "example", "title" => "Example"}
-          @type, @text = "update.installed", "This is a test of Belay"
+          @type, @text, @moment = "update.installed", "This is a test of Belay", "after"
           parser.on("--set NAME=VALUE", "a setting; once for each") { @settings.store(*pair(it)) }
           parser.on("--secret NAME=FILE", "a file that holds a secret; once for each") { @secrets.store(*pair(it)) }
           parser.on("--service ID", "what the service is called") { @service = {"id" => it, "title" => it.capitalize} }
           parser.on("--url ADDRESS", "for a check: where the service answers, such as http://127.0.0.1:3000") { @url = it }
+          parser.on("--moment MOMENT", Contract::MOMENTS, "for a check: before or after the update; after if you do not say") { @moment = it }
           parser.on("--event TYPE", Domain::Event::TYPES.keys, "for an event: what happened; update.installed if you do not say") { @type = it }
           parser.on("--text SENTENCE", "for an event: the sentence") { @text = it }
         end
@@ -31,7 +32,7 @@ module Belay
           about = (question == "event") ? {event:} : {service: Domain::Service.new(**@service.transform_keys(&:to_sym))}
           show(manifest) do |watcher|
             Talk.new(manifest, folder, sandbox: @desk.sandbox, wire: @desk.wire, settings: (given&.settings || {}).merge(@settings), secrets:, watcher:)
-              .ask(question, door:, **about)
+              .ask(question, door:, moment: @moment, **about)
           end
         end
 
@@ -44,7 +45,7 @@ module Belay
           wire, settings = Kit::RecordedWire.new(example.web), example.settings_for(manifest)
           show(manifest) do |watcher|
             Talk.new(manifest, folder, sandbox: @desk.sandbox, wire:, settings: settings[:common], secrets: example.secrets, watcher:)
-              .ask(example.ask, own: settings[:own], service: example.service, event: example.event, door: wire.door)
+              .ask(example.ask, own: settings[:own], service: example.service, event: example.event, door: wire.door, moment: example.moment)
           end
         end
 
@@ -75,7 +76,7 @@ module Belay
           raise Refuse, "cannot read the secret in #{path}: #{e.message[/\A[^@]+/].strip}"
         end
 
-        def event = Domain::Event.new(id: SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: Time.now, data: {"text" => @text})
+        def event = Domain::Event.new(id: SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: Time.now, data: {"title" => @service["title"], "text" => @text})
 
         # The service that is checked, at an address that the developer wrote.
         def door

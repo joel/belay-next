@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require "date"
+
+module Belay
+  module Domain
+    # What somebody says about some versions of a service: a security hole, or the last day on which a version line is looked
+    # after. Which versions are meant is compared here and nowhere else. A warning never changes a plan (ADR-0017).
+    Warning = Data.define(:id, :kind, :title, :affected, :severity, :url, :published_at, :package, :fixed, :on) do
+      # affected, fixed: texts as the project wrote them; on: the last day, only for :end_of_life
+      def initialize(id:, kind:, title:, affected:, severity: nil, url: nil, published_at: nil, package: nil, fixed: [], on: nil)
+        super(id:, kind: kind.to_sym, title:, affected:, severity: severity&.to_sym, url:, published_at:, package:, fixed:, on: on.is_a?(String) ? Date.iso8601(on) : on)
+      end
+
+      def security? = kind == :security
+
+      def end_of_life? = kind == :end_of_life
+
+      # Whether it is about this version: true, false, or nil for "cannot tell". One range that fits is enough.
+      def about?(version)
+        answers = affected.map { VersionRange.new(it).cover?(version) }
+        return true if answers.include?(true)
+        false unless answers.empty? || answers.include?(nil)
+      end
+
+      # A last day that is far away is no news.
+      def pressing?(today) = security? || on - today < Warning::SOON
+    end
+
+    Warning::SEVERITIES = %i[low medium high critical].freeze
+    Warning::SOON = 90 # days
+  end
+end

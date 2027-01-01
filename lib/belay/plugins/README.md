@@ -33,6 +33,8 @@ Plugins::Host.new(
 
 - **One way for everybody.** The engine, `run` and `test` all go through `Talk`. The kit only swaps `Wire` for recorded answers, so hosts, secrets and limits are the real ones in a test as well.
 - **Permissions come from the lock**, which holds the manifest that the owner approved, and never from the folder. A changed file means that nothing starts.
+- **Warnings never make a plugin rest.** The same plugin may have to tell the versions, and without those no update goes in.
+- **`Warner` decides who is asked about what**: a service that fills all settings, or one that names the plugin, and never one that says `off`.
 - **No answer is an error.** Nothing in here turns a failure into an empty list or an `ok`.
 - **An origin is approved, not a host**: scheme, name and port. Otherwise the address of one service at home would open every port of that machine.
 - **A name is looked up once**, checked, and that address is used. `Wire` never passes the name on to something that looks it up again, such as a proxy.

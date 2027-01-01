@@ -56,7 +56,9 @@ module Belay
         end
 
         def done(manifest)
-          say "", "#{manifest.title} is here. These lines belong in belay.yml:", "", LinesToCopy.new(manifest).to_s.gsub(/^/, "  "), ""
+          lines = LinesToCopy.new(manifest)
+          say "", "#{manifest.title} is here. #{lines.none? ? "It needs no line in belay.yml." : "These lines belong in belay.yml:"}", ""
+          say lines.to_s.gsub(/^/, "  "), "" unless lines.none?
           say "A secret is a file that holds nothing else, and that only root can read." if manifest.secrets.any?
           say "Then restart the engine."
           0

@@ -17,6 +17,7 @@ module Fakes
 
     Disk = Data.define(:name, :free)
     def images = self
+    def keep(_image, as:) = nil
     def forget(service, needed:) = @forgotten = [service, needed.sort]
   end
 end

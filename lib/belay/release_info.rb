@@ -4,7 +4,7 @@ module Belay
   # The version of Belay itself. The running version of a service is a Domain::Version.
   module ReleaseInfo
     VERSION = "1.0.2"
-    CONTRACT = "0.9" # of the plugins; see docs/plugins/contract.md
+    CONTRACT = "0.10" # of the plugins; see docs/plugins/contract.md
     IMAGE = "ghcr.io/joel/belay-next"
   end
 end

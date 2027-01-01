@@ -42,6 +42,7 @@ module Belay
           @digests = carriers.transform_values { digest_of(it) }
           @remarks.concat(mixed(carriers))
           @shelf = shelf(carriers)
+          @seen = @care.with(image: carriers.values.first&.image&.repository).seen(@service)
           @version = version ? Domain::Version[version] : identify(carriers.values.first)
           @notes = notes(@shelf&.tags&.keys&.max)
           releases = [*rebuild, *newer]
@@ -94,7 +95,7 @@ module Belay
 
         # A plugin may leave versions out. So without its answer nobody knows what it would have left out, and the look fails.
         def described
-          @service.versions.map { |name, settings| @plugin.call(name, @service, settings) }.reduce({}, :merge)
+          @service.versions.map { |name, settings| @plugin.call(name, @seen, settings) }.reduce({}, :merge)
         end
 
         def by_version(notes)

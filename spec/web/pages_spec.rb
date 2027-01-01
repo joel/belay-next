@@ -213,13 +213,26 @@ RSpec.describe "the pages" do
     expect(browser.get("/services/router/update").status).to eq 409
   end
 
+  it "says what is known about the running version, what the update closes, and that nothing goes faster" do
+    browser.get("/")
+    expect(browser.text).to include("Closes two security holes", "One known security hole", "Last repairs: 19 February 2027")
+    browser.get("/services/tasks")
+    expect(browser.text).to include("Planned for tomorrow at 10:30. 2.9.2 closes two security holes. It still waits for its day, unless you press the button.",
+      "Known about 2.9.1 Everybody could read a shared list Severity: high, 2.9.2 closes it, told by the plugin advisories.")
+    browser.get("/services/wiki")
+    expect(browser.text).to include("One warning where Belay cannot tell", "Look yourself whether they are about 1.25.4")
+    browser.get("/services/recipes")
+    expect(browser.text).to not_include("Known about").and not_include("security hole")
+  end
+
   it "shows what strangers wrote as text" do
     evil = "<script>alert(1)</script>"
     allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
       answer = original.call(action, **more)
       next answer unless action == :service
       answer.merge(title: evil, about: evil, error: evil, link: "javascript:alert(1)", steps: [evil], next: answer[:next].merge(version: evil, later: [evil], url: "javascript:alert(1)", opinion: {decision: "go", summary: evil, changes: [evil], steps: [evil], read_at: "2027-01-10T12:00:00+01:00"}),
-        notes: [{version: evil, published_at: nil, url: "javascript:alert(1)", text: evil, breaking: evil, major: true}])
+        notes: [{version: evil, published_at: nil, url: "javascript:alert(1)", text: evil, breaking: evil, major: true}],
+        warnings: [true, false].map { {id: evil, kind: "security", severity: nil, title: evil, url: "javascript:alert(1)", published_at: nil, package: evil, fixed: [evil], on: nil, plugin: evil, sure: it, closed: it} })
     end
     ["/services/paperwork", "/services/paperwork/update"].each do |path|
       expect(browser.get(path).status).to eq 200

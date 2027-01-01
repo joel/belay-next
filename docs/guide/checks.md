@@ -77,7 +77,8 @@ Services that use the network of the server (`network_mode: host`) are fine as t
 
 ## More than an address
 
-A plugin can look deeper, for example open an album and count what is in it. It can only say no: a plugin never makes a bad check pass, and on the way back it is only heard, never obeyed. See [the plugins](../plugins/README.md).
+A plugin can look deeper, for example open an album and count what is in it. It can only say no: a plugin never makes a bad check pass, and on the way back it is only heard, never obeyed. It knows whether it is asked before or after
+the update, so "the last backup is fresh" can be a condition for the start alone. See [the plugins](../plugins/README.md).
 
 ## Is my check any good?
 

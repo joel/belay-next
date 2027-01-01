@@ -1,6 +1,6 @@
 # The contract
 
-What Belay and a plugin say to each other, completely. This is version **0.9**. It can still change; from 1.0 on, smaller versions only add. A spec in the repository compares this page with the code.
+What Belay and a plugin say to each other, completely. This is version **0.10**. It can still change; from 1.0 on, smaller versions only add. A spec in the repository compares this page with the code.
 
 ## The talk
 
@@ -16,18 +16,19 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 ## The question
 
 ```json
-{"belay": "0.9", "ask": "versions", "seconds": 60, "settings": {"server": "https://git.example.org", "repo": "team/wiki"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "service": {"id": "wiki", "title": "Wiki"}}
+{"belay": "0.10", "ask": "versions", "seconds": 60, "settings": {"server": "https://git.example.org", "repo": "team/wiki"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "service": {"id": "wiki", "title": "Wiki"}}
 ```
 
 | Field | |
 | --- | --- |
 | `belay` | the version of the contract that this Belay speaks |
-| `ask` | `versions`, `running`, `check` or `event`; only what your `plugin.yml` lists under `answers` |
+| `ask` | `versions`, `running`, `check`, `event` or `warnings`; only what your `plugin.yml` lists under `answers` |
 | `seconds` | how long the whole talk may take, the start of the container included |
-| `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and an address has no `/` at its end. An optional setting that is not there is missing here |
+| `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and the address of a server has no `/` at its end. An optional setting that is not there is missing here |
 | `secrets` | a **stand-in** for each secret that the owner gave; see [below](#secrets) |
 | `service` | `id` and `title` of the service that this is about. Not there for an event |
 | `event` | only for `event` |
+| `moment` | only for `check`: `before` or `after`; see [there](#check) |
 
 ## fetch
 
@@ -103,7 +104,7 @@ When you cannot find out, answer with an `error`. An empty list means that there
 Which version runs? Only asked for services that Belay watches and does not update.
 
 ```json
-{"belay": "0.9", "ask": "running", "seconds": 30, "settings": {"server": "http://192.0.2.7"}, "secrets": {}, "service": {"id": "router", "title": "Router"}}
+{"belay": "0.10", "ask": "running", "seconds": 30, "settings": {"server": "http://192.0.2.7"}, "secrets": {}, "service": {"id": "router", "title": "Router"}}
 ```
 ```json
 {"answer": {"version": "7.16.2"}}
@@ -114,8 +115,11 @@ Which version runs? Only asked for services that Belay watches and does not upda
 Does the service really work? Belay asks after its own checks have passed: before an update, then on the copy, then after the update, and again about every 15 seconds while you say `wait`.
 
 ```json
-{"belay": "0.9", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}}
+{"belay": "0.10", "ask": "check", "seconds": 20, "settings": {"path": "/api/stats"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}, "moment": "after"}
 ```
+
+`moment` is `before` while the old version still runs and nothing was stopped, and `after` once a version was started, on the copy as on the real service. Ask for a condition that has nothing to do with the new version, such as a
+fresh backup or a working internet, only `before`: then it holds an update back, and never takes a good version back. Send the same `numbers` at both moments, because a missing one counts as lost data.
 
 Read from the service itself with `service:` and a path. Belay knows whether that is the copy or the real one, and does not tell you. Only `GET` is possible, and the reply looks like every other.
 
@@ -151,7 +155,7 @@ A check can only say no. An `error`, a crash or silence never counts as `ok`.
 Something happened. It is a fact: your answer changes nothing about it.
 
 ```json
-{"belay": "0.9", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
 ```
 ```json
 {"answer": {}}
@@ -163,9 +167,12 @@ Something happened. It is a fact: your answer changes nothing about it.
 | `type` | one of the list below |
 | `time` | when it happened |
 | `subject` | the id of the service, or `null` when it is about all of Belay |
+| `data.title` | the title of the service, for people; there whenever `subject` is |
 | `data.text` | the finished sentence; always there. Other fields in `data` differ from type to type and are not promised |
 
 `{"answer": {}}` means "done". After an `error` Belay tries again after 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days. Events can arrive in another order than they happened.
+
+When you have several receivers and only some got it, send `{"answer": {}}` and name the problem in the text to those who did: after an `error`, the others would get it twice.
 
 | `type` | |
 | --- | --- |
@@ -180,8 +187,42 @@ Something happened. It is a fact: your answer changes nothing about it.
 | `drill.passed` | a fire drill on a copy brought everything back |
 | `drill.failed` | a fire drill did not bring everything back; the service will not be updated |
 | `look.failing` | Belay could not find out the versions of a service for a whole day |
+| `warning.found` | a warning is about the version that runs: a security hole, or a last day that is close or over |
 | `updates.halted` | going back failed, so all updates are stopped until the owner looks at it |
 | `updates.resumed` | the owner repaired the service, and its check agrees |
+
+## warnings
+
+What is known about the versions of a service: security holes, and the last day of a version line. Belay asks once a day, and about every service for which it can fill your settings, so
+[`from`](manifest.md#what-it-wants-to-know) saves the owner a line for each.
+
+```json
+{"belay": "0.10", "ask": "warnings", "seconds": 60, "settings": {"repo": "team/wiki"}, "secrets": {}, "service": {"id": "wiki", "title": "Wiki"}}
+```
+```json
+{"answer": {"warnings": [{"id": "GHSA-7q3x-52vw-9f4m", "kind": "security", "severity": "high", "title": "Everybody could read private pages", "url": "https://git.example.org/team/wiki/advisories/7", "published": "2026-12-20T10:00:00Z", "package": "wiki", "affected": [">= 3.0, < 3.8.2"], "fixed": ["3.8.2"]}, {"id": "wiki-3-ends", "kind": "end_of_life", "title": "Wiki 3 gets no more repairs", "affected": [">= 3, < 4"], "on": "2029-11-08"}]}}
+```
+
+| Field | |
+| --- | --- |
+| `id` | **needed.** The same warning keeps its id. The owner hears of an id once, and two entries with the same id count as one |
+| `kind` | **needed.** `security` or `end_of_life` |
+| `title` | **needed.** One sentence for the owner |
+| `affected` | **needed.** A list of ranges, as below. One that fits is enough |
+| `on` | **needed for `end_of_life`**: the last day, such as `"2029-11-08"`. Belay tells the owner when less than 90 days are left |
+| `severity` | `low`, `medium`, `high` or `critical` |
+| `package` | what it is about, when one project has several. It is only shown, so leave out the packages that cannot run on a server |
+| `fixed` | a list of the versions that repair it; only shown |
+| `published`, `url` | as in `versions` |
+
+**Send all that you know, and do not compare yourself.** Belay does that, with the version that runs and with the one that comes next. So it can also say that an update closes two holes.
+
+A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, `"*"` and `"all versions"` work too. For "or", send two ranges.
+Pass on what the project wrote, also when it is odd or empty: for a range that Belay cannot read it says that it cannot tell, and never that all is well.
+
+A warning never shortens a waiting time, and never starts or stops an update. The owner sees it, and decides.
+
+When you cannot find out, answer with an `error`. An empty list means that nothing is known.
 
 ## error
 
@@ -191,7 +232,8 @@ Say it when you cannot answer.
 {"error": {"message": "the server does not accept the token", "retry": false}}
 ```
 
-`message` is a sentence for the owner, without jargon. `retry` is `true` if you leave it out. `false` means that only a person can help, for example when a token is wrong; for an event, Belay then gives up at once.
+`message` is a sentence for the owner, without jargon. `retry` is `true` if you leave it out. `false` means that only a person can help, for example when a token is wrong; for an event, Belay then gives up at once. For `versions` and `running`, Belay
+shows the sentence and asks again at the next look all the same, but such an error does not count towards the rest below.
 
 What Belay makes of a failure, whether you said `error`, crashed or were too slow:
 
@@ -200,6 +242,7 @@ What Belay makes of a failure, whether you said `error`, crashed or were too slo
 | `versions`, `running` | the service shows the error, and keeps what was known |
 | `check` | like `wait`: unknown, and unknown is never good |
 | `event` | tried again later |
+| `warnings` | the newest answer stays, and Belay asks again an hour later, or after `"retry": false` a day later or when Belay starts again. Never counts towards a rest |
 
 After five failures in a row a plugin **rests** for an hour, then for two, up to a day. Checks are an exception: they are always asked.
 
@@ -207,7 +250,7 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 
 | What | Limit |
 | --- | --- |
-| the whole talk | 60 seconds for `versions`, 30 for `running`, 20 for `check`, 30 for `event` |
+| the whole talk | 60 seconds for `versions`, 30 for `running`, 20 for `check`, 30 for `event`, 60 for `warnings` |
 | one request | 30 seconds |
 | requests for one question | 20, redirects included |
 | body of a reply | 10 MB |
@@ -217,6 +260,8 @@ After five failures in a row a plugin **rests** for an hour, then for two, up to
 | `notes` | 65536 characters |
 | `why` and `message` | 500 characters |
 | `numbers` | 50 |
+| warnings in one answer | 300, with 100 ranges each |
+| `title` | 200 characters |
 
 Above a limit the talk ends with a sentence that says which one. Texts that are too long are cut.
 
