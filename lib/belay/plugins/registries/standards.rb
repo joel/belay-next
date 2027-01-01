@@ -16,6 +16,14 @@ module Belay
           ].compact
         end
 
+        # What a stranger's version needs besides, before keepers spend time on it.
+        def missing(folder, manifest)
+          [
+            ("plugin.yml has no homepage" if manifest.homepage.to_s.empty?), ("plugin.yml has no licence" if manifest.licence.to_s.empty?),
+            ("it has no README.md, or an empty one" if text(folder, "README.md").to_s.strip.empty?)
+          ].compact
+        end
+
         def icon?(folder) = text(folder, "icon.svg").then { it.nil? || Icon.new(it).harmless? }
 
         # Nil when there is no such file.

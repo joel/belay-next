@@ -56,18 +56,11 @@ module Belay
           @manifest = manifest
           @more = Permissions.new(manifest).more_than(@before.manifest) if @before&.manifest
           @troubles.concat(Standards.objections(files.path, manifest, public: @place.public?))
-          @troubles.concat(missing(files.path, manifest))
+          @troubles.concat(Standards.missing(files.path, manifest))
           Archive.pack(files)
           @checks = Kit::Conformance.new(files.path, sandbox: @sandbox).call
           wrong = @checks.select(&:wrong?)
           @troubles.concat(wrong.map { "the test “#{it.name}” did not pass: #{it.advice.join("; ")}" })
-        end
-
-        def missing(folder, manifest)
-          [
-            ("plugin.yml has no homepage" if manifest.homepage.to_s.empty?), ("plugin.yml has no licence" if manifest.licence.to_s.empty?),
-            ("it has no README.md, or an empty one" if Standards.text(folder, "README.md").to_s.strip.empty?)
-          ].compact
         end
       end
     end

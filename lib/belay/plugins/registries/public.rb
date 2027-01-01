@@ -6,6 +6,7 @@ module Belay
       # The public registry, which everybody has without a word in belay.yml. This file is the only place that knows it.
       module Public
         NAME = "belay"
+        REPOSITORY = "https://github.com/joel/belay-plugins" # where somebody proposes a plugin
         URL = "https://joel.github.io/belay-plugins/"
 
         # PLACEHOLDER. The two real keys take the place of these lines before the first release with registries.
