@@ -32,7 +32,10 @@ module Belay
           return rehearse(folder, here) if @dry
           return say("Nothing was proposed.") || 1 unless nothing_private?(folder)
           say "", PUBLIC_REPOSITORY
-          fetch_and_propose(folder, here, Source.new(address(folder)))
+          source = Source.new(address(folder))
+          name = taken_by_others(here, source)
+          return say(name) || 1 if name
+          fetch_and_propose(folder, source)
         end
 
         # All that can be said about a folder, shown at once. True when nothing stands in the way.
@@ -48,26 +51,31 @@ module Belay
         end
 
         def rehearse(folder, manifest)
+          say "", PUBLIC_REPOSITORY
           source = begin
             Source.new(address(folder))
           rescue Refuse => e
-            say "", PUBLIC_REPOSITORY, "Not there yet: #{e.message}"
-            SOMEWHERE.new(url: "https://example.invalid/YOUR-NAME/YOUR-REPOSITORY", commit: "THE-40-CHARACTERS-OF-YOUR-COMMIT", inside: nil)
+            say "Not there yet: #{e.message}"
+            nil
           end
+          name = source ? taken_by_others(manifest, source) : name_in_use(manifest)
+          say "", name if name
+          source ||= SOMEWHERE.new(url: "https://example.invalid/YOUR-NAME/YOUR-REPOSITORY", commit: "THE-40-CHARACTERS-OF-YOUR-COMMIT", inside: nil)
           say "", "Nothing was fetched or sent. This would be the file plugins/#{manifest.name}/#{manifest.version}.yml in #{@to}:", "", entry(folder, source)
-          0
+          (name && source.url !~ %r{\Ahttps://example\.invalid/}) ? 1 : 0
         end
 
         # Everything is looked at as it was fetched, because that is what the others get.
-        def fetch_and_propose(folder, here, source)
+        def fetch_and_propose(folder, source)
           say source.announcement
           reached = false
           source.open do |files|
             reached = true
             next 1 unless as_here?(folder, files)
-            name = taken_by_others(here, source)
+            manifest = Manifest.read(files)
+            name = taken_by_others(manifest, source)
             next say(name) || 1 if name
-            link(here, entry(files, source))
+            link(manifest, entry(files, source))
             0
           end
         rescue Fail => e
@@ -137,6 +145,12 @@ module Belay
           there = listing(manifest)
           return if there.nil? || there.source == source.url
           "the name #{manifest.name} belongs to a plugin from #{there.source || "the registry itself"} there. Choose another name. If the project has moved, write to the keepers"
+        end
+
+        # Without a repository nobody can tell whether the plugin of that name is this one.
+        def name_in_use(manifest)
+          there = listing(manifest) or return
+          "The name #{manifest.name} is in the public registry already, for a plugin from #{there.source || "the registry itself"}. If that is not yours, choose another."
         end
 
         def show_private(found)

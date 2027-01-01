@@ -139,6 +139,15 @@ RSpec.describe Belay::Plugins::Commands::Publish do
     expect(belay(author(version: "0.2.0"), registries: registries(public: home.address))).to match [1, /the name gotify belongs to a plugin from the registry itself/]
   end
 
+  it "says in a dry run that the name is in use" do
+    home = keeper("home")
+    home.publish(plugin("echo", **good))
+    taken = registries(public: home.address)
+    folder = plugin("read ask; echo '{\"answer\": {\"versions\": []}}'", files:, **good, version: "0.2.0")
+    expect(belay(folder, "--dry-run", registries: taken)).to match [0, /name gotify is in the public registry already.*choose another/m]
+    expect(belay(author(version: "0.2.0"), "--dry-run", registries: taken)).to match [1, /public https repository.*the name gotify belongs to a plugin from/m]
+  end
+
   it "says so when there is no list to compare the version with" do
     expect(belay(author)).to match [0, /Whether version 0\.1\.0 is new could not be checked/]
   end
