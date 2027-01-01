@@ -88,7 +88,7 @@ module Site
               "And when a check fails, the old version and its data come back."
           end
           p(class: "actions") do
-            a(href: @frame.to("docs/guide/start.md"), class: "button button-main") { "Start" }
+            a(href: @frame.to("docs/guide/start.md"), class: "button button-main") { "Set up Belay" }
             a(href: @frame.to("docs/guide/how-an-update-goes.md"), class: "button") { "How an update goes" }
           end
           div(class: "fall") do
@@ -133,7 +133,7 @@ module Site
       def window
         section(class: "window") do
           h2 { "You see what comes next, and when" }
-          p(class: "lead") { "Every new version waits for three days, so that others find the bad ones. What needs you says so, and why." }
+          p(class: "lead") { "Every new version waits for three days, or as long as you say, so that others find the bad ones. What needs you says so, and why." }
           div(class: "screens") do
             div(class: "screen-wide") { raw(safe(@pictures.image("docs/images/home.light.webp", "The first page of Belay. Three updates are on their way, and four wait for a decision."))) }
             div(class: "screen-phone") { raw(safe(@pictures.image("docs/images/phone.light.webp", "The same page on a phone."))) }
@@ -171,13 +171,16 @@ module Site
             p { "It runs in a locked container without a network, so you can try one without trusting its author with your server." }
             p { a(href: @frame.to("docs/plugins/README.md")) { "Write a plugin" } }
           end
-          ol(class: "talk", aria_label: "A talk between Belay and a plugin") do
-            TALK.each do |who, line|
-              li(class: ("talk-plugin" unless who == "Belay")) do
-                span(class: "quiet") { who }
-                code { line }
+          div do
+            ol(class: "talk", aria_label: "A talk between Belay and a plugin") do
+              TALK.each do |who, line|
+                li(class: ("talk-plugin" unless who == "Belay")) do
+                  span(class: "quiet") { who }
+                  code { line }
+                end
               end
             end
+            p(class: "quiet shortened") { "Shortened. The contract has every field." }
           end
         end
       end
@@ -196,7 +199,7 @@ module Site
         section(class: "start") do
           h2 { "Begin with one service that you could live without" }
           p(class: "actions") do
-            a(href: @frame.to("docs/guide/start.md"), class: "button button-main") { "Start" }
+            a(href: @frame.to("docs/guide/start.md"), class: "button button-main") { "Set up Belay" }
             a(href: @frame.repository, class: "button") { "Read the code" }
           end
         end

@@ -35,7 +35,14 @@ areas:
   - name: Plugins
     sections:
       - name: Write a plugin
-        pages: [docs/plugins/*.md]
+        pages:
+          - docs/plugins/README.md
+          - docs/plugins/contract.md
+          - docs/plugins/manifest.md
+          - docs/plugins/testing.md
+          - docs/plugins/security.md
+          - docs/plugins/publishing.md
+          - docs/plugins/*.md
 
   - name: Inside
     sections:

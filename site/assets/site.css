@@ -164,7 +164,10 @@ code, pre, kbd { font-family: var(--font-code); font-size: 0.94em; }
 .table :is(th, td):last-child { padding-right: 0; }
 .table td:first-child { min-width: 7rem; }
 .table td code { white-space: normal; }
-@media (min-width: 44.01rem) { .table td:first-child code { white-space: nowrap; } }
+@media (min-width: 44.01rem) {
+  .table td:first-child code { white-space: nowrap; }
+  .table td:first-child wbr { display: none; }
+}
 
 .picture img, .screens img { display: block; border: 1px solid var(--hairline); border-radius: var(--radius-panel); }
 .drawn { max-width: 34rem; }
@@ -242,6 +245,7 @@ mark { background: none; color: inherit; font-weight: 700; }
 .talk li { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: var(--space-3) var(--space-4); margin-right: 12%; }
 .talk .talk-plugin { margin: 0 0 0 12%; }
 .talk span { display: block; font-size: var(--size-small); }
+.shortened { font-size: var(--size-small); margin-top: var(--space-3); }
 .talk code { overflow-wrap: anywhere; }
 .limits { padding-left: 1.125rem; }
 .limits li + li { margin-top: var(--space-3); }
