@@ -65,7 +65,7 @@ services:
 | [Checks](docs/guide/checks.md) | [Security](docs/guide/security.md) | [Commands](docs/guide/commands.md) |
 | [From the first generation](docs/guide/from-the-first-generation.md) | [Limits](docs/guide/limits.md) | [All settings](docs/settings.md) |
 
-Something missing? [Write a plugin](docs/plugins/README.md), in any language. How Belay is built is in [the architecture](docs/architecture.md).
+Something missing? [Add a plugin](docs/guide/plugins.md), or [write one](docs/plugins/README.md), in any language. How Belay is built is in [the architecture](docs/architecture.md).
 
 ## What it does not do
 
