@@ -38,6 +38,8 @@ module Belay
         when FROM_TO then sensible([bound(">=", $1, $2), bound("<=", $3, $4)])
         when COMPARISONS then sensible(@text.scan(COMPARISON).map { bound(*it) })
         end
+      rescue Regexp::TimeoutError
+        nil
       end
 
       # A running version is always a finished one. Seen from there, 3.0.0-beta1 lies just below 3.0.0.

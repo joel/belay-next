@@ -32,6 +32,8 @@ module Belay
             serial:, made: time(@facts["made"]), expires:, plugins:, stops:, odd: @more.zero? ? @odd : [*@odd, "and #{@more} more"])
         rescue JSON::ParserError
           raise Refuse, "its list is not valid JSON"
+        rescue Regexp::TimeoutError
+          raise Fail, "its list took too long to read"
         end
 
         private
@@ -118,7 +120,7 @@ module Belay
           [manifest, nil]
         rescue Mistakes => e
           [nil, PlainText.line(e.list.join("; "), 300)]
-        rescue SystemStackError
+        rescue SystemStackError, Regexp::TimeoutError
           [nil, "its plugin.yml is damaged"]
         end
 

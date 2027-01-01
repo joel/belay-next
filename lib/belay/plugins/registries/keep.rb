@@ -73,6 +73,8 @@ module Belay
           rescue Refuse # other keys count now, or another Belay wrote it
             @known[path] = [stamp, nil]
             nil
+          rescue Fail # the server was too busy to read it, so the next one tries again
+            nil
           end
         rescue Errno::ENOENT
           nil

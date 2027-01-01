@@ -28,6 +28,8 @@ module Belay
           in "error" then give_up(*Contract.error(said))
           end
         end
+      rescue Regexp::TimeoutError
+        raise Contract::Broken, "what it says takes too long to read"
       end
 
       private
