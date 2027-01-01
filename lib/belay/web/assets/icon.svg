@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-width="6">
+  <style>@media (prefers-color-scheme: dark) { .rope { stroke: #8fa7ff } .ring { stroke: #eaf0f7 } }</style>
+  <path class="rope" stroke="#2348c7" stroke-linecap="round" d="M7 5v14a8 8 0 0 0 16 0"/>
+  <path class="ring" stroke="#1a2433" d="M7 19a8 8 0 0 1 16 0"/>
+</svg>

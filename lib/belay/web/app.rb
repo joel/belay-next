@@ -1,0 +1,215 @@
+# frozen_string_literal: true
+
+require "hanami/router"
+require "json"
+
+module Belay
+  module Web
+    # All addresses of the page, and what stands behind them. It reads from the engine, draws, and passes on buttons. It
+    # decides nothing about services.
+    class App
+      CONFIRMED = %w[update adopt drill go_back].freeze # these ask first
+      DIRECT = %w[skip unskip pause resume].freeze # these can be taken back with one press
+      FOR_ALL = %w[check pause_all resume_all works_again].freeze
+
+      # door: nil switches signing in off. Only the demo does that; see Server.
+      def initialize(engine:, settings:, door:)
+        @engine, @settings = engine, settings
+        @entrance = door && Entrance.new(door:)
+        @routes = routes
+        @guard = Guard.new(method(:serve), settings:, refuse: method(:refuse_foreign))
+      end
+
+      def call(env) = @guard.call(env)
+
+      private
+
+      def routes
+        assets, page, open = Assets.new, method(:page), method(:open)
+        look = ->(env) { choose_look(Visit.new(env, @settings)) }
+        Hanami::Router.new(not_found: page[:missing], not_allowed: ->(env, _methods) { page[:missing].call(env) }) do
+          get "/healthz", to: ->(_) { [200, {"content-type" => "text/plain"}, ["ok"]] }
+          get "/assets/*path", to: assets
+          get "/favicon.ico", to: ->(_) { Reply.to("/assets/icon.svg") }
+
+          get "/login", to: open[:login]
+          post "/login", to: open[:login]
+          get "/setup", to: open[:setup]
+          post "/setup", to: open[:setup]
+          post "/logout", to: open[:logout]
+          post "/look", to: look
+
+          get "/", to: page[:home]
+          get "/pulse", to: page[:pulse]
+          get "/history", to: page[:history]
+          get "/plugins", to: page[:plugins]
+          get "/account", to: page[:account]
+          post "/account", to: page[:account]
+          get "/runs/:run", to: page[:run], run: /\d+/
+          get "/services/:service", to: page[:service]
+          get "/services/:service/:deed", to: page[:question]
+          post "/services/:service/:deed", to: page[:deed]
+          post "/all/:deed", to: page[:deed_for_all]
+        end
+      end
+
+      # Only for somebody who is signed in.
+      def page(name) = ->(env) { inside(env) { |visit| send(name, visit) } }
+
+      # For everybody. The demo has no door, so these lead nowhere there.
+      def open(name) = ->(env) { @entrance ? @entrance.public_send(name, Visit.new(env, @settings)) : Reply.to("/") }
+
+      # --- every request
+
+      def serve(env)
+        @routes.call(env)
+      rescue Visit::Malformed
+        [400, {"content-type" => "text/plain; charset=utf-8"}, ["Belay does not understand this request.\n"]]
+      rescue => e
+        # The name of the error goes to the log; what it says may hold something private.
+        warn "belay web: #{e.class} at #{e.backtrace&.first}"
+        [500, {"content-type" => "text/plain; charset=utf-8"}, ["Something in this page is broken. Your services are not touched by it.\n"]]
+      end
+
+      def inside(env)
+        visit = Visit.new(env, @settings)
+        return @entrance.show_in(visit) if @entrance && !@entrance.inside?(visit)
+        yield visit
+      rescue Contact::Offline
+        silent(visit)
+      rescue Fail => e
+        refused(visit, e.message)
+      end
+
+      def choose_look(visit)
+        look = Visit::LOOKS.find { it == visit.field("look") } || "auto"
+        Reply.to(visit.own_path(visit.field("back")), cookies: [visit.look_cookie(look)])
+      end
+
+      # --- pages
+
+      def home(visit) = Reply.page(Views::Home.new(frame: frame(visit)))
+      def history(visit) = Reply.page(Views::History.new(frame: frame(visit)))
+
+      def plugins(visit)
+        frame = frame(visit)
+        Reply.page(Views::Plugins.new(frame:, plugins: @engine.call(:plugins)))
+      end
+
+      def service(visit)
+        frame = frame(visit)
+        service = find(frame, visit) or return missing(visit, frame)
+        Reply.page(Views::Service.new(frame:, service:, done: visit.query("done")))
+      end
+
+      # after: the script has the lines up to this number already.
+      def run(visit)
+        frame = frame(visit)
+        after = visit.query("after").to_i
+        Reply.page(Views::Run.new(frame:, run: @engine.call(:run, run: visit.part(:run).to_i, after:), after:))
+      end
+
+      # A number that differs from the one in the page means: there is something new to see.
+      def pulse(_visit)
+        [200, {"content-type" => "application/json"}, [JSON.generate(pulse: @engine.call(:pulse)[:pulse])]]
+      rescue Contact::Offline
+        [503, {"content-type" => "application/json"}, [JSON.generate(pulse: "none")]]
+      end
+
+      def account(visit)
+        @entrance ? @entrance.password(visit, frame(visit)) : Reply.to("/")
+      end
+
+      # --- buttons
+
+      def question(visit)
+        frame, deed = frame(visit), visit.part(:deed)
+        service = find(frame, visit)
+        return missing(visit, frame) unless service && CONFIRMED.include?(deed)
+        return refused(visit, "Belay does not offer this for #{service[:title]} at the moment.", frame:) unless service[:can].include?(deed)
+        Reply.page(Views::Confirm.new(frame:, service:, deed:))
+      end
+
+      def deed(visit)
+        id, deed = visit.part(:service), visit.part(:deed)
+        path = "/services/#{Rack::Utils.escape_path(id)}"
+        case deed
+        when "skip" then @engine.call(:skip, service: id, release: visit.field("release").to_s)
+        when *DIRECT then @engine.call(deed.to_sym, service: id)
+        when "update" then return update(visit, id)
+        when "go_back" then return go_back(visit, id)
+        when *CONFIRMED then return follow(@engine.call(deed.to_sym, service: id))
+        else return missing(visit)
+        end
+        Reply.to("#{path}?done=#{deed}")
+      end
+
+      # The engine gets back exactly what the page showed. When it is something else by now, the owner looks again.
+      def update(visit, id)
+        seen = {release: visit.field("release").to_s, approval: visit.field("approval").to_s}
+        follow(@engine.call(:update, service: id, **seen))
+      rescue Contact::Offline
+        raise
+      rescue Fail => e
+        frame = frame(visit)
+        service = find(frame, visit)
+        raise e unless service && service[:can].include?("update") && service[:next].slice(:release, :approval) != seen
+        notice = "Nothing has happened yet: the offer has changed since you looked at it. This is the new one."
+        Reply.page(Views::Confirm.new(frame:, service:, deed: "update", notice:), status: 409)
+      end
+
+      def go_back(visit, id)
+        frame = frame(visit)
+        service = find(frame, visit)
+        if service&.dig(:back, :data) && visit.field("sure") != "yes"
+          notice = "Nothing has happened yet. Tick the box first, to show that you know what is lost."
+          return Reply.page(Views::Confirm.new(frame:, service:, deed: "go_back", notice:), status: 422)
+        end
+        follow(@engine.call(:go_back, service: id, run: visit.field("run").to_i))
+      end
+
+      def deed_for_all(visit)
+        deed = visit.part(:deed)
+        return missing(visit) unless FOR_ALL.include?(deed)
+        @engine.call(deed.to_sym)
+        Reply.to("/")
+      end
+
+      def follow(answer) = Reply.to("/runs/#{answer[:run].to_i}")
+
+      # --- pieces
+
+      def frame(visit, overview: @engine.call(:overview)) = Frame.new(overview:, look: visit.look, path: visit.get? ? visit.path : "/", demo: @entrance.nil?)
+
+      # Only a service that the engine named is asked for.
+      def find(frame, visit)
+        id = visit.part(:service)
+        @engine.call(:service, service: id) if frame.overview[:services].any? { it[:id] == id }
+      end
+
+      def missing(visit, frame = frame(visit))
+        Reply.page(Views::Message.new(frame:, title: "There is nothing here.", text: "The address is wrong, or what was here is gone."), status: 404)
+      end
+
+      def refused(visit, reason, frame: nil)
+        id = visit.part(:service)
+        way = id ? ["/services/#{Rack::Utils.escape_path(id)}", "Look at it again"] : ["/", "All services"]
+        Reply.page(Views::Message.new(frame: frame || frame(visit), title: "Belay did not do that.", text: Words.sentence(reason), way:), status: 409)
+      rescue Contact::Offline
+        silent(visit)
+      end
+
+      def silent(visit)
+        text = ["Your services keep running. Only updates stand still.", "This page looks again by itself. If it stays like this, look at the log of the engine on the server."]
+        Reply.page(Views::Message.new(frame: frame(visit, overview: nil), title: "The engine does not answer.", text:, way: nil, live: visit.get?), status: 503)
+      end
+
+      def refuse_foreign(visit)
+        home = @settings.url
+        text = ["A button only works on Belay's own pages."]
+        text << "Belay expects to be opened at #{home}." if home
+        Reply.page(Views::Message.new(frame: Frame.new(look: visit.look), title: "That did not come from here.", text:, way: [home || "/", "Open Belay"]), status: 403)
+      end
+    end
+  end
+end

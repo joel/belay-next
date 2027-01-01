@@ -1,0 +1,208 @@
+# frozen_string_literal: true
+
+require_relative "web_helper"
+
+RSpec.describe "the pages" do
+  let(:clock) { TurnedClock.new }
+  let(:demo) { Belay::Web::Demo.new(clock:) }
+  let(:browser) { Browser.new(page_for(demo)) }
+
+  def service(id) = demo.call(:service, service: id)
+
+  # The address of every link and form of the page that is open.
+  def ways = browser.last.body.scan(/(?:href|action)="(\/[^"]*)"/).flatten.uniq
+
+  %i[everyday calm halted empty many].each do |scene|
+    it "opens everything that can be reached in the scene #{scene}" do
+      demo = Belay::Web::Demo.new(scene:, clock:)
+      browser = Browser.new(page_for(demo))
+      seen, ahead = [], ["/"]
+      while (path = ahead.shift)
+        seen << path
+        expect(browser.get(path).status).to eq(200), "#{path} answers #{browser.last.status}"
+        next unless browser.last.body.start_with?("<!doctype html>")
+        expect(browser.last.body).not_to match(/ style=|<style|<script>| on[a-z]+="/i), path
+        ids = browser.last.body.scan(/ id="([^"]+)"/).flatten
+        expect(ids.tally.select { |_, times| times > 1 }).to be_empty, "#{path} has the same id twice"
+        ahead |= browser.last.body.scan(/<a[^>]* href="(\/[^"#]*)"/).flatten - seen
+      end
+      expect(seen).to include("/history", "/plugins")
+    end
+  end
+
+  it "answers the one question first" do
+    browser.get("/")
+    expect(browser.text).to include("Three updates are on their way. Four wait for you.", "Next is Tasks, tomorrow at 10:30.")
+    browser = Browser.new(page_for(Belay::Web::Demo.new(scene: :calm, clock:)))
+    browser.get("/")
+    expect(browser.text).to include("Everything is up to date.")
+  end
+
+  it "never says up to date next to an error" do
+    browser.get("/services/names")
+    expect(browser.text).to include("The registry did not answer.").and not_include("Up to date")
+  end
+
+  it "shows exactly the buttons that the engine offers" do
+    demo.call(:overview)[:services].each do |service|
+      browser.get("/services/#{service[:id]}")
+      offered = ways.filter_map { it[%r{\A/services/#{service[:id]}/(\w+)\z}, 1] }
+      expect(offered).to match_array(service[:can]), service[:id]
+    end
+  end
+
+  describe "an update" do
+    it "is explained, confirmed with the steps, and then followed" do
+      browser.get("/services/paperwork/update")
+      expect(browser.text).to include("SMTP_HOST renamed to MAIL_HOST", "The button below approves exactly these", "Approve the change and update")
+      browser.press("/services/paperwork/update")
+      expect(browser.last.status).to eq 303
+      browser.follow
+      expect(browser.text).to include("Updating Paperwork to 3.0.1", "Downloading the new version.")
+    end
+
+    it "shows the new offer when it has changed since" do
+      coming = service("tasks")[:next]
+      browser.post("/services/tasks/update", {"release" => coming[:release], "approval" => "what was there"})
+      expect(browser.last.status).to eq 409
+      expect(browser.text).to include("the offer has changed since you looked at it")
+      browser.press("/services/tasks/update")
+      expect(browser.last.status).to eq 303
+    end
+
+    it "is refused in the words of the engine" do
+      browser.get("/services/tasks/update")
+      demo.call(:drill, service: "tasks")
+      browser.press("/services/tasks/update")
+      expect(browser.last.status).to eq 409
+      expect(browser.text).to include("Tasks is busy already.")
+    end
+
+    it "sends the lines of its log only once" do
+      run = demo.call(:drill, service: "tasks")[:run]
+      clock.turn(10)
+      browser.get("/runs/#{run}")
+      last = browser.last.body[/data-last="(\d+)"/, 1].to_i
+      clock.turn(4)
+      browser.get("/runs/#{run}?after=#{last}")
+      numbers = browser.last.body.scan(/id="log-(\d+)"/).flatten.map(&:to_i)
+      expect(numbers).not_to be_empty
+      expect(numbers).to all(be > last)
+    end
+
+    it "tells how the backup caught it" do
+      browser.get("/runs/38")
+      expect(browser.text).to include("Photos stayed on 1.141.0", "The backup caught it: 1.141.0 and its data are back.", "The number of photos fell from 48,212 to 0")
+    end
+  end
+
+  describe "going back" do
+    it "says what is lost, and wants a tick for it" do
+      browser.get("/services/tasks/go_back")
+      expect(browser.text).to include("You lose what was written since 1 January", "compose.yaml or .env has changed since then")
+      browser.press("/services/tasks/go_back")
+      expect(browser.last.status).to eq 422
+      expect(demo.call(:overview)[:running]).to be_nil
+      browser.press("/services/tasks/go_back", sure: "yes")
+      expect(browser.last.status).to eq 303
+      expect(demo.call(:overview)[:running]).to include(kind: "go_back", to: "2.9.0")
+    end
+  end
+
+  it "says why a service waits" do
+    {
+      "wiki" => "nobody has read for you yet", "maps" => "5.0.0 lies in between: you skipped it", "music" => "On hold. On the copy, it did not answer",
+      "backups" => "set up differently than at its fire drill", "calendar" => "needs to pass a fire drill first"
+    }.each do |id, words|
+      browser.get("/services/#{id}")
+      expect(browser.text).to include(words)
+    end
+  end
+
+  it "puts everything aside when Belay is halted, and says what to do" do
+    demo = Belay::Web::Demo.new(scene: :halted, clock:)
+    browser = Browser.new(page_for(demo))
+    %w[/ /history /plugins /services/tasks].each do |path|
+      browser.get(path)
+      expect(browser.text).to include("Going back failed, so all updates are stopped", "Read the report", "Repair Recipes on the server", "/var/lib/belay/backups/recipes/43"), path
+    end
+    browser.get("/services/tasks")
+    expect(browser.text).to include("Stopped, like all updates.").and not_include("Planned for")
+    browser.press("/all/works_again")
+    browser.follow
+    expect(browser.text).to include("tomorrow at 10:30").and not_include("all updates are stopped")
+  end
+
+  it "skips, offers again, pauses and resumes with one press" do
+    browser.get("/services/photos")
+    browser.press("/services/photos/skip")
+    browser.follow
+    expect(browser.text).to include("Skipped. Belay offers the next version", "1.143.0 (you skipped it)")
+    browser.press("/services/photos/unskip")
+    expect(service("photos")[:status]).to eq "planned"
+    browser.follow
+    browser.press("/services/photos/pause")
+    expect(service("photos")[:status]).to eq "paused"
+    browser.get("/")
+    browser.press("/all/pause_all")
+    browser.follow
+    expect(browser.text).to include("Everything is paused, so nothing updates by itself.")
+  end
+
+  it "shows plugins, and the command that adds one" do
+    browser.get("/plugins")
+    expect(browser.text).to include("belay plugin add pypi", "There is no button for this, on purpose.", "It rests until today at 21:00", "It took longer than 20 seconds.", "ntfy")
+    expect(ways.grep(/plugin.*(add|install)/)).to be_empty
+  end
+
+  it "has an answer for an address that leads nowhere" do
+    ["/nope", "/services/nobody", "/services/tasks/explode", "/runs/abc", "/services/tasks/skip"].each do |path|
+      expect(browser.get(path).status).to eq(404), path
+      expect(browser.text).to include "There is nothing here."
+    end
+    expect(browser.get("/runs/999").status).to eq 409
+    expect(browser.get("/services/router/update").status).to eq 409
+  end
+
+  it "shows what strangers wrote as text" do
+    evil = "<script>alert(1)</script>"
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      next answer unless action == :service
+      answer.merge(title: evil, about: evil, error: evil, link: "javascript:alert(1)", steps: [evil], next: answer[:next].merge(version: evil, later: [evil], url: "javascript:alert(1)", opinion: {decision: "go", summary: evil, changes: [evil], steps: [evil], read_at: "2027-01-10T12:00:00+01:00"}),
+        notes: [{version: evil, published_at: nil, url: "javascript:alert(1)", text: evil, breaking: evil, major: true}])
+    end
+    ["/services/paperwork", "/services/paperwork/update"].each do |path|
+      expect(browser.get(path).status).to eq 200
+      expect(browser.last.body).not_to match(/<script>|href="javascript/)
+    end
+  end
+
+  describe "when the engine is silent" do
+    let(:silent) { Object.new.tap { |client| client.define_singleton_method(:call) { |*, **| raise Errno::ECONNREFUSED } } }
+    let(:browser) { Browser.new(page_for(silent)) }
+
+    it "says so on every page, and looks again by itself" do
+      %w[/ /history /plugins /services/tasks /runs/1].each do |path|
+        expect(browser.get(path).status).to eq 503
+        expect(browser.text).to include("The engine does not answer.", "Your services keep running.")
+        expect(browser.last.body).to include("data-live", 'data-pulse="none"')
+      end
+    end
+
+    it "gives a pulse that differs from any real one" do
+      expect(browser.get("/pulse").status).to eq 503
+      expect(JSON.parse(browser.last.body)).to eq("pulse" => "none")
+    end
+
+    it "takes half an answer and a broken line for silence too" do
+      [nil, "nonsense", EOFError, Timeout::Error, JSON::ParserError, Errno::ENOENT].each do |failure|
+        client = Object.new
+        client.define_singleton_method(:call) { |*, **| failure.is_a?(Class) ? raise(failure) : failure }
+        expect(Browser.new(page_for(client)).get("/").status).to eq(503), failure.inspect
+      end
+    end
+  end
+end
+
+RSpec::Matchers.define_negated_matcher :not_include, :include

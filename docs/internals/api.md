@@ -66,6 +66,19 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 **Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at}]`, `available` the same without the last four:
 plugins that come with Belay and can be added on the server. `messengers` `[{name, last_error, last_sent_at}]`.
 
+**The smaller shapes**
+
+| Field | Shape |
+| --- | --- |
+| `halted` | `{service, title, run, at, why, folder}`, or null. `folder` is where the backup is, or null |
+| `schedule` | `{at, days, quiet}`: `"10:30"`, `[0, 1, …]` with 0 for Sunday, `[["03:00", "07:00"]]` |
+| `checking`, `paused`, `quiet`, `reader` | true or false; `quiet` is true during quiet hours, `reader` when somebody reads the notes of major versions |
+| `busy` | `{run, kind, status, stage}` of the run that is waiting or running for this service, or null |
+| `last`, and the runs in `history` and `queue` | a run, as above, without `lines` |
+| `safety` | `data`, `counts`, `with`, `updates`, `plugins`: lists of text · `check`: what has to be true, in words, or null · `wait_days`, `backups`, `keep`: numbers · `drilled_at`: a time or null |
+| `events` | `[{seq, id, type, subject, at, data}]` |
+| a plugin | `answers`: `versions`, `running`, `check`, `event` · `events`, `hosts`, `secrets`, `used_by` (ids of services): lists of text · `resting`: the time until which it rests, or null · `last_error`: text or null |
+
 ## Acting
 
 | Action | Arguments | Refused when |
