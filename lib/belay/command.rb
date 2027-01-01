@@ -54,8 +54,8 @@ module Belay
 
     def feed(pipe, input)
       pipe.write(input) if input
-    rescue Errno::EPIPE
-      nil # it did not want to read everything
+    rescue Errno::EPIPE, IOError
+      nil # it did not want to read everything, or was stopped meanwhile
     ensure
       pipe.close
     end

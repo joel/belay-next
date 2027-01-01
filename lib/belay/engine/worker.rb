@@ -9,12 +9,19 @@ module Belay
         go_back: Operations::GoBack, review: Operations::Review
       }.freeze
 
-      def initialize(ports, services:, log:) = (@ports, @services, @log = ports, services, log)
+      def initialize(ports, services:, log:, jobs: JOBS) = (@ports, @services, @log, @jobs = ports, services, log, jobs)
 
       def call(run)
         service = @services[run.service_id] or return refuse_unknown(run)
+        perform(run, service)
+        tidy(service) unless run.kind == :review || @ports.storage.facts[:halted]
+      end
+
+      private
+
+      def perform(run, service)
         @ports.ledger.started(run, service)
-        JOBS.fetch(run.kind).new(@ports, service, run).call
+        @jobs.fetch(run.kind).new(@ports, service, run).call
       rescue Operations::Fell => e
         fell(run, service, e)
       rescue Fail => e
@@ -24,7 +31,12 @@ module Belay
         settle(run)
       end
 
-      private
+      # A backup that cannot be deleted is a matter for the log. The run has ended well all the same.
+      def tidy(service)
+        Operations::Tidy.new(@ports, service).call
+      rescue => e
+        @log.call("#{service.id}: cannot tidy up after the run: #{e.message}")
+      end
 
       def fell(run, service, error)
         why = Redaction.hide(error.message)

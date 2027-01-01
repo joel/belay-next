@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "tmpdir"
 
 module Belay
   module Engine
@@ -46,6 +47,29 @@ module Belay
       def actions
         @actions ||= API::Actions.new(settings:, storage:, pages:, agenda:, history:, loop:, clock:,
           rescuer: Operations::WorksAgain.new(ports, services: settings.services))
+      end
+
+      # Between Belay 0.1 and this one. The engine of 0.1 has to be stopped, and this one too: the lock makes sure of that.
+      # state: the folder with the belay.db of 0.1. Moving in reads a copy of it. Moving out keeps a copy beside it.
+      def move_in(state)
+        lock
+        Dir.mktmpdir do |folder|
+          Dir[File.join(state, "belay.db{,-wal}")].each { FileUtils.cp(it, folder) }
+          book = FirstGeneration::Book.new(File.join(folder, "belay.db"))
+          FirstGeneration::MovingIn.new(services: settings.services, storage:, book:).call
+        ensure
+          book&.close
+        end
+      end
+
+      def move_out(state)
+        lock
+        path = File.join(state, "belay.db")
+        book = FirstGeneration::Book.new(path)
+        Dir["#{path}{,-wal}"].each { FileUtils.cp(it, "#{it}.before-#{clock.now.strftime("%Y%m%d-%H%M%S")}", preserve: true) }
+        FirstGeneration::MovingOut.new(services: settings.services, storage:, book:, pins: ->(service) { workshop.glance(service).pins }).call
+      ensure
+        book&.close
       end
 
       # Runs until somebody stops it, and finishes a running job first.
