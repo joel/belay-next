@@ -14,12 +14,13 @@ module Belay
         def options(parser)
           @settings, @secrets, @service = {}, {}, {"id" => "example", "title" => "Example"}
           @type, @text, @moment, @data = "update.installed", "This is a test of Belay", "after", {}
-          @id, @time = nil, nil
+          @id, @time, @running = nil, nil, nil
           parser.on("--set NAME=VALUE", "a setting; once for each") { @settings.store(*pair(it)) }
           parser.on("--secret NAME=FILE", "a file that holds a secret; once for each") { @secrets.store(*pair(it)) }
           parser.on("--service ID", "what the service is called") { name_service(it) }
           parser.on("--subject ID", "for an event: the service that it is about; the same as --service") { name_service(it) }
           parser.on("--url ADDRESS", "for a check: where the service answers, such as http://127.0.0.1:3000") { @url = it }
+          parser.on("--running VERSION", "for warnings: say of each one whether it is about this version") { @running = version(it) }
           parser.on("--moment MOMENT", Contract::MOMENTS, "for a check: before or after the update; after if you do not say") { @moment = it }
           parser.on("--event TYPE", Domain::Event::TYPES.keys, "for an event: what happened; update.installed if you do not say") { @type = it }
           parser.on("--text SENTENCE", "for an event: the sentence") { @text = it }
@@ -46,6 +47,12 @@ module Belay
         private_constant :NO_ADDRESS
 
         def name_service(id) = @service = {"id" => id, "title" => id.capitalize}
+
+        def version(text)
+          Domain::Version[text]
+        rescue Fail => e
+          raise OptionParser::InvalidArgument, "#{text}; #{e.message}"
+        end
 
         def time(text)
           Time.iso8601(text)
@@ -84,7 +91,7 @@ module Belay
         end
 
         def show(manifest)
-          transcript = Kit::Transcript.new(@desk.out, manifest.name)
+          transcript = Kit::Transcript.new(@desk.out, manifest.name, running: @running)
           transcript.finish(yield(transcript))
           0
         rescue Mistakes

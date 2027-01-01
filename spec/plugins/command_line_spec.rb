@@ -50,6 +50,17 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(belay("run", folder, "warnings")).to match [0, /understood 1 warning:\n  A-1  high  Too open  about < 2\.0 or some\nIt cannot read 'some'/]
   end
 
+  it "says of each warning what Belay would make of it for a version" do
+    entry = ->(id, range) { "{\\\"id\\\": \\\"#{id}\\\", \\\"kind\\\": \\\"security\\\", \\\"title\\\": \\\"Open\\\", \\\"affected\\\": [\\\"#{range}\\\"]}" }
+    list = [entry.call("A-1", "< 2.0"), entry.call("A-2", "< 1.0"), entry.call("A-3", "1.5"), entry.call("A-3", "< 1.0")].join(", ")
+    folder = plugin("read ask; echo \"{\\\"answer\\\": {\\\"warnings\\\": [#{list}]}}\"", contract: "0.10", answers: ["warnings"])
+    status, said = belay("run", folder, "warnings", "--running", "v1.5")
+    expect(status).to eq 0
+    expect(said).to match(/about 1\.5 +A-1.*not about 1\.5 +A-2.*cannot tell +A-3 +Open +\(1\.5 or < 1\.0\)\nAbout 1\.5: 1\. Not about it: 1\. Cannot tell: 1\./m)
+    expect(belay("run", folder, "warnings").last).to include("Belay can read 3 of 4 ranges.")
+    expect(belay("run", folder, "warnings", "--running", "new")).to match [2, /is not a version number/]
+  end
+
   it "points at what a new version wants more than the old one" do
     belay("add", folder, "--yes")
     more = plugin("", version: "0.2.0", hosts: ["api.example.org", "more.example.org"])

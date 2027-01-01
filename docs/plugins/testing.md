@@ -75,7 +75,7 @@ curl -s "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30" > my-
 | `running` | `version` |
 | `check` | `state`, `why`, `numbers` |
 | `event` | none; use `requests` |
-| `warnings` | `warnings` |
+| `warnings` | `warnings`. The field `on` may stand there as it is, although YAML reads a bare `on` as "true"; in a `json:` under `web`, put `"on"` in quotes |
 | all | `error` with `message` and `retry`, when an error is the right answer |
 | all | `requests`: what your plugin sent, in this order, each with `method`, `url`, `headers`, `body`, or `json` for a body that is JSON |
 
@@ -99,7 +99,8 @@ expect:
 
 ## A bad day
 
-For every question, your first example that expects an answer, and gets it, is played again while something goes wrong. You write nothing more for it. When all examples of a question expect an error, the test tells you to add another one.
+For every question, your first example that expects an answer, gets it, and fetches something is played again while something goes wrong. You write nothing more for it. When `plugin.yml` names `hosts` and no such
+example of a question fetches anything, the test says so. When all examples of a question expect an error, the test tells you to add another one.
 
 **The web** here is every address that your plugin asks, your own hosts too. A check that reads from `service:` sees "the service" in the names of these tests instead.
 
@@ -147,6 +148,17 @@ belay plugin run ./my-plugin event --set server=https://chat.example.org --secre
 ```
 
 This talks to the real server: an `event` really sends its message.
+
+For warnings, `--running` says of each one what Belay would make of it for that version, also with an example in the place of `warnings`:
+
+```console
+$ belay plugin run ./my-list examples/warnings.yml --running 3.7.1
+...
+Belay understood 2 warnings:
+  about 3.7.1      TEAM-2026-7  high  Everybody could read private pages  (>= 3.0, < 3.8.2)
+  about 3.7.1      TEAM-2026-3  A search could be endless  (<= 3.7.1)
+About 3.7.1: 2. Not about it: 0. Cannot tell: 0.
+```
 
 An event can come twice, and late. To try that, give `run` the id and the time yourself, and say what else the event holds:
 

@@ -8,7 +8,7 @@ For the people who run Belay. The newest version is at the top.
   A warning never makes an update go in earlier or later; the button is yours.
 - **The plugin contract is 0.10.** Plugins for 0.9 work as before. New: the question `warnings`, settings that fill themselves (`from`) or belong to one question (`for`), and a check knows whether it is asked before or after the
   update. `belay config` now looks at the settings of a plugin for each question by itself.
-- **For authors of plugins:** events promise `data.run`, so a start and its end can be paired. Examples can set `event.id` and `event.time`; `plugin run` takes `--id`, `--time`, `--subject` and `--data`, and `plugin new` takes `--title`.
+- **For authors of plugins:** events promise `data.run`, so a start and its end can be paired. Examples can set `event.id` and `event.time`; `plugin run` takes `--id`, `--time`, `--subject` and `--data`, and `plugin new` takes `--title`. `plugin run … warnings --running VERSION` says which warnings are about a version.
 - After this version has started once, 1.0.2 cannot open its database any more. To be able to go back, keep a copy of the state folder.
 
 ## 1.0.2

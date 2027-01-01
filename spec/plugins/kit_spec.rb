@@ -45,6 +45,17 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(checks)).to include "Answer with an error; otherwise Belay thinks that there is nothing new"
   end
 
+  it "makes a bad day from the first example that asks somebody, and says when none does" do
+    script = "read ask; case $ask in *'\"v\":\"ask\"'*) echo '{\"fetch\": {\"url\": \"https://api.example.org/v\"}}'; read reply; case $reply in *'\"status\":200'*1.2.0*) ;; *) echo '{\"error\": {\"message\": \"no\"}}'; exit ;; esac ;; esac; echo '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\"}]}}'"
+    quiet = "ask: versions\nexpect: { versions: [{ version: 1.2.0 }] }"
+    asking = "#{example}settings: { v: ask }\n"
+    settings = {v: {about: "x", optional: true}}
+    checks = tested(script, yaml: quiet, files: {"examples/two.yml" => asking}, settings:)
+    expect(checks.map(&:name)).to include "versions: the web says 500, it is broken itself"
+    expect(checks.select(&:wrong?)).to eq []
+    expect(advice(tested(script, yaml: quiet, settings:), "a bad web could be tried")).to include "Add an example in which the plugin fetches"
+  end
+
   it "finds a list without versions that hides an answer without sense" do
     checks = tested(good.sub('"no luck"}}', '"no luck"}}').sub("case $reply in", "case $reply in\n  *'log in'*'\"status\":200'*|*'\"status\":200'*'log in'*) echo '{\"answer\": {\"versions\": []}}' ;;"))
     expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: the web answers with a web page"]
@@ -81,6 +92,12 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
   it "reads the address of a recording as Belay reads the one of the plugin" do
     checks = tested(good.sub("https://api.example.org/v", "HTTPS://api.example.org:443/v"), yaml: example.sub("https://api.example.org/v", "https://api.example.org:443/v"))
     expect(advice(checks)).to eq ""
+  end
+
+  it "takes the field on of a warning, which YAML reads as true" do
+    yaml = "ask: warnings\nexpect: { warnings: [{ id: a, on: '2029-11-08' }] }"
+    script = "read ask; echo '{\"answer\": {\"warnings\": [{\"id\": \"a\", \"kind\": \"end_of_life\", \"title\": \"Ends\", \"affected\": [\"< 2\"], \"on\": \"2029-11-08\"}]}}'"
+    expect(advice(tested(script, yaml:, answers: ["warnings"], contract: "0.10", hosts: nil), "one")).to eq ""
   end
 
   it "looks at the folder before anything runs" do

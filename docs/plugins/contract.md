@@ -255,8 +255,44 @@ What is known about the versions of a service: security holes, and the last day 
 
 **Send all that you know, and do not compare yourself.** Belay does that, with the version that runs and with the one that comes next. So it can also say that an update closes two holes.
 
-A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, `"*"` and `"all versions"` work too. For "or", send two ranges.
-Pass on what the project wrote, also when it is odd or empty: for a range that Belay cannot read it says that it cannot tell, and never that all is well.
+### Ranges
+
+A range is made of `<`, `<=`, `>`, `>=` and `=`, each with a version, and a comma or a space for "and": `">= 3.0, < 3.8.2"`. `"v3.0.0 - v3.6.1"`, `"*"` and `"all versions"` work too. For "or", send two ranges:
+one that fits is enough.
+
+A version may end in `alpha`, `beta`, `rc`, `pre`, `preview` or `dev`, with or without a number, such as `"< 2.0.0-rc1"`. Belay takes it as just before `2.0.0`: `<= 2.0.0-rc1` means `< 2.0.0`, and `> 2.0.0-rc1`
+means `>= 2.0.0`.
+
+**For every other text Belay cannot tell** whether a version is meant. It never reads it as "no". For example:
+
+| Text | Why |
+| --- | --- |
+| `"1.2.3"` | a version without a sign: only that one, or up to it, or from it? |
+| `"= 1.0-rc1"` | nobody runs a version before its release, and "only that one" cannot mean the release |
+| `"< 1.0-ea.1"`, `"<= 1.2.3-ls12"`, `"< 1.2.3-1"` | another ending than those above could mean anything |
+| `"< 2.0 \|\| >= 3.0"` | "or" is two ranges |
+| `"≤ 1.2.3"`, `"=< 1.2"`, `"~> 1.2"`, `"^1.2"`, `"!= 1.0"`, `"1.x"`, `"[1.0,2.0)"` | signs and forms that Belay does not know |
+| `"before 1.2"`, `"1.0 through 2.0"`, `"< 2.0 and >= 1.0"` | words |
+| `">= 1.0, >= 2.0"`, `"<= 2.11, <= 3.6"` | two lower or two upper ends: whoever wrote it probably meant "or" |
+| `">= 3, < 2"` | no version fits |
+| `"= 1.0, < 2.0"` | `=` stands alone |
+| `"< 1.2.3.4.5"` | a version has one to four numbers |
+
+**Send what the project wrote**, also when it is odd. When it gave no range at all, send `["unknown"]`; an empty list in `affected` is refused, because it would read as "no version". A warning where Belay cannot tell stands
+on the page of the service, and the owner gets **no message** about it. So a range that you can rewrite without changing its meaning is worth it.
+
+**`">= 3.0"` alone means every later version, for ever**, also the repaired ones. Projects often write only where a hole began, and name the repair elsewhere.
+
+You may:
+
+- split `"A || B"` into the two ranges `A` and `B`,
+- write `≤` as `<=` and `≥` as `>=`,
+- close a range that has only a start with the version in which **the project says** that it is repaired: `">= 10.0.0"` with "repaired in 10.0.3" becomes `">= 10.0.0, < 10.0.3"`. When it names several repairs for this
+  one range, take the highest. When that is not above the start, or not a version as above, leave the range as it is.
+
+You may not guess: not from dates, not from the numbers of later releases, and not from what projects usually do. When in doubt, leave the text as it is. A wrong "no" hides a hole.
+
+[`belay plugin run … warnings --running VERSION`](testing.md#finding-a-mistake) shows what Belay makes of each warning.
 
 A warning never shortens a waiting time, and never starts or stops an update. The owner sees it, and decides.
 
