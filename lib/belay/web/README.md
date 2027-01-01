@@ -11,10 +11,10 @@ The page: what the owner sees and presses. It is a process of its own that asks 
   | --- | --- |
   | returns a Hash | shows it |
   | returns `{ok: false, error: "a sentence"}`, or raises `Belay::Fail` | 409, with the sentence |
-  | raises a `SystemCallError`, `IOError`, `Timeout::Error` or `JSON::ParserError`, or returns something else | 503, "The engine does not answer", and the page recovers by itself |
+  | raises `API::Client::Offline`, a `SystemCallError`, `IOError`, `Timeout::Error` or `JSON::ParserError`, or returns something else | 503, "The engine does not answer", and the page recovers by itself |
 
 - `Belay::Web::Demo.new(scene:)` is a client with an invented world, see [demo](demo/README.md).
-- `Belay::Web::Door.new(folder).setup_code` is the code for the first visit, nil once there is a password. It loads without the web gems.
+- `Belay::Web::Door.code(env)` is the code for the first visit, or raises `Fail` once there is a password. It loads without the web gems.
 - Environment: `BELAY_SOCKET`, `BELAY_URL`, `BELAY_PROXIES`, `BELAY_WEB_DATA`, `BELAY_HOST`, `BELAY_PORT` (`Settings`). `/healthz` needs no password.
 
 ## Who does what

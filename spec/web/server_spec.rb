@@ -44,4 +44,21 @@ RSpec.describe Belay::Web::Server do
       end
     end
   end
+
+  # The demo behind the real socket, so that both sides of it meet at least once here.
+  it "speaks to an engine through the real client, and waits for one that is not there" do
+    path = File.join(@folder, "engine.sock")
+    page = Browser.new(page_for(Belay::API::Client.new(path)))
+    expect(page.get("/").status).to eq 503
+    door = Belay::API::Server.new(path, Belay::Web::Demo.new, log: ->(text) { raise text })
+    Thread.new { door.run }
+    expect(page.get("/").status).to eq 200
+    page.get("/services/tasks/update")
+    page.press("/services/tasks/update")
+    expect(page.follow.status).to eq 200
+    page.post("/services/tasks/drill")
+    expect([page.last.status, page.text]).to match [409, /Tasks is busy already/]
+    door.close
+    expect(page.get("/pulse").status).to eq 503
+  end
 end

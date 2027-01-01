@@ -13,7 +13,8 @@ module Belay
         def initialize(message = "The engine does not answer.") = super
       end
 
-      SILENCE = [SystemCallError, IOError, Timeout::Error, JSON::ParserError].freeze
+      # API::Client::Offline is a Fail too, but it is silence and not a refusal.
+      SILENCE = [API::Client::Offline, SystemCallError, IOError, Timeout::Error, JSON::ParserError].freeze
 
       def initialize(client)
         @client = client

@@ -12,6 +12,7 @@ module Belay
         def initialize(frame:)
           super
           @world = frame.overview
+          @run, *@after = [@world[:running], *@world[:queue]].compact
           @moves, rest = @world[:services].partition { MOVES.include?(it[:status]) }
           @fresh, rest = rest.partition { it[:status] == "new" }
           @others = rest.reject { it[:status] == "running" }
@@ -19,12 +20,12 @@ module Belay
 
         private
 
-        def again_after = (@world[:running] || @world[:checking]) ? 5 : 120
+        def again_after = (@run || @world[:checking]) ? 5 : 120
 
         def body_content
           hero
-          running if @world[:running]
-          calm if @moves.empty? && !@world[:running] && !@frame.halted
+          running if @run
+          calm if @moves.empty? && !@run && !@frame.halted
           empty if @world[:services].empty?
           moves if @moves.any?
           fresh if @fresh.any?
@@ -54,14 +55,13 @@ module Belay
         end
 
         def running
-          run = @world[:running]
           section(class: "now", id: "now") do
-            div(class: "now-line") { render Line.new(Rope.of_run(run), size: :large, name: "now", label: @story.present(run)) }
-            p(class: "caption") { @story.caption(run) }
+            div(class: "now-line") { render Line.new(Rope.of_run(@run), size: :large, name: "now", label: @story.present(@run)) }
+            p(class: "caption") { @story.caption(@run) }
             p do
-              go("/runs/#{run[:id]}", "Follow it live", kind: "button-main")
-              if @world[:queue].any?
-                span(class: "quiet then") { "Then #{Words.list(@world[:queue].map { it[:title] })}." }
+              go("/runs/#{@run[:id]}", "Follow it live", kind: "button-main")
+              if @after.any?
+                span(class: "quiet then") { "Then #{Words.list(@after.map { it[:title] })}." }
               end
             end
           end

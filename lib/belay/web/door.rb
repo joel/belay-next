@@ -15,6 +15,13 @@ module Belay
       DAYS = 30
       LENGTH = 10..200 # of a password
 
+      # For `belay setup-code`, on the server.
+      def self.code(env)
+        new(Settings.from(env).data).setup_code or raise Fail, "There is a password already, so there is no setup code any more."
+      rescue SystemCallError => e
+        raise Fail, "The data folder of the page cannot be used: #{e.message}"
+      end
+
       def initialize(folder, clock: Time)
         @folder, @clock, @files, @scrypt = folder, clock, Mutex.new, Mutex.new
         FileUtils.mkdir_p(folder)

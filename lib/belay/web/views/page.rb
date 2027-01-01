@@ -112,9 +112,9 @@ module Belay
             ol do
               li do
                 a(href: "/runs/#{stop[:run]}") { "Read the report" }
-                plain ". It names the backup folder and the step that failed."
+                plain ". It shows the step that failed."
               end
-              li { "Repair #{stop[:title]} on the server. Your data from before the update is in that backup, untouched." }
+              li { "Repair #{stop[:title]} on the server. Your data from before the update is untouched, in #{stop[:folder] || "the backup"}." }
               li { "Press the button. Belay checks #{stop[:title]} itself, and goes on only when the check agrees." }
             end
             press("/all/works_again", "It works again", kind: "button-failed")

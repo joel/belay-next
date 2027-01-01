@@ -108,7 +108,7 @@ module Belay
           everyday
           @services.map! { (it.id == "recipes") ? resident("recipes", "Recipes", "The cookbook", "1.35.4", since: 4, offer: offer("1.36.0", days: 1)) : it }
           past(43, "recipes", "1.35.4", "1.36.0", 1, fate: :halted)
-          @halted = {service: "recipes", title: "Recipes", run: 43, at: @runs.last.ends_at.iso8601, why: Journey::ERRORS[:halted]}
+          @halted = {service: "recipes", title: "Recipes", run: 43, at: @runs.last.ends_at.iso8601, why: Journey::ERRORS[:halted], folder: "/var/lib/belay/backups/recipes/43"}
         end
 
         def many

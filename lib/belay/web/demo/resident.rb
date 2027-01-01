@@ -55,7 +55,7 @@ module Belay
 
         def safety
           {
-            data: @data, check: "https://#{id}.example.org/health", counts: @counts, with: ["db"], updates: ["app"], plugins: [],
+            data: @data, check: "https://#{id}.example.org/health answers", counts: @counts, with: ["db"], updates: ["app"], plugins: [],
             wait_days: 3, backups: adopted_at ? 3 : 0, keep: 3, drilled_at: @drilled_at&.iso8601
           }
         end
@@ -66,7 +66,7 @@ module Belay
 
         def status(now, paused:, halted:, busy:)
           return "halted" if halted
-          return "running" if busy&.status(now) == "running"
+          return "running" if busy
           return "unknown" unless version
           return "new" unless mode == "watch" || looked_after?
           return "current" unless offer

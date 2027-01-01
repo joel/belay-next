@@ -154,7 +154,7 @@ module Belay
 
         def signs_of_life(facts)
           [
-            facts[:check] ? "#{facts[:check]} answers" : "it stays up and its log stays clean",
+            facts[:check] || "its containers keep running",
             *facts[:counts].map { "#{it} did not fall" }, *facts[:plugins].map { "the plugin #{it} agrees" }
           ]
         end

@@ -71,7 +71,7 @@ module APIShape
 
   OVERVIEW = {
     box: TEXT, belay: TEXT, now: TIME, pulse: COUNT, checked_at: maybe(TIME), checking: FLAG, paused: FLAG, quiet: FLAG,
-    halted: maybe({service: TEXT, title: TEXT, run: COUNT, at: TIME, why: TEXT}),
+    halted: maybe({service: TEXT, title: TEXT, run: COUNT, at: TIME, why: TEXT, folder: maybe(TEXT)}),
     schedule: {at: CLOCK, days: list(one(*0..6)), quiet: list(list(CLOCK))}, reader: FLAG,
     running: maybe(RUN), queue: list(RUN), services: list(SERVICE), history: list(RUN)
   }.freeze

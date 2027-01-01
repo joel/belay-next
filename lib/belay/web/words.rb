@@ -61,7 +61,10 @@ module Belay
         first.empty? ? last.to_s : "#{first.join(", ")} and #{last}"
       end
 
-      def count(number, what) = "#{number} #{what}#{"s" unless number == 1}"
+      def count(number, what)
+        number = number.to_i if number == number.to_i # 3.0 days
+        "#{number} #{what}#{"s" unless number == 1}"
+      end
 
       private
 

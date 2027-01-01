@@ -26,7 +26,8 @@ module Belay
         services = overview[:services]
         return "#{overview[:halted][:title]} needs you." if overview[:halted]
         return "Nothing to look after yet." if services.empty?
-        return "#{present(overview[:running])}." if overview[:running]
+        run = overview[:running] || overview[:queue].first
+        return "#{present(run)}." if run
         by = services.group_by { it[:status] }.transform_values(&:size)
         planned, waiting, fresh = by.fetch("planned", 0), by.fetch("waiting", 0) + by.fetch("held", 0), by.fetch("new", 0)
         parts = []

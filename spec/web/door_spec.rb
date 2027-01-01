@@ -66,6 +66,13 @@ RSpec.describe Belay::Web::Door do
     expect([door.knows?(nil), door.knows?(""), door.password?("")]).to eq [false, false, false]
   end
 
+  it "tells the code on the command line, as long as there is one" do
+    env = {"BELAY_WEB_DATA" => @folder}
+    expect(described_class.code(env)).to eq door.setup_code
+    door.claim("a horse in the attic")
+    expect { described_class.code(env) }.to raise_error(Belay::Fail, /a password already/)
+  end
+
   # Written by the first generation of Belay, in Python.
   it "opens with the password and the session of the first generation" do
     File.write(File.join(@folder, "account.json"), "{\"salt\": \"ea50069f8d3973bc40e303a449667c4d\", \"hash\": \"3a34f03528b18bfbd5ecacd96bcfa0856d3fd1018849b526dc2049fd631d50f0d5caaed2baa441dc2bad3ef56c9a29185987336f04e91483ae150a630695ff21\"}")
@@ -78,7 +85,7 @@ RSpec.describe Belay::Web::Door do
 
   # The command line prints the setup code, without the weight of a web server.
   it "loads without the web gems" do
-    loaded = `#{RbConfig.ruby} -I#{File.expand_path("../../lib", __dir__)} -e 'require "belay"; Belay::Web::Door; print [defined?(Puma), defined?(Phlex), defined?(Hanami)].compact.size' 2>&1`
+    loaded = `#{RbConfig.ruby} -I#{File.expand_path("../../lib", __dir__)} -e 'require "belay"; Belay::Web::Door.code("BELAY_WEB_DATA" => ARGV[0]); print [defined?(Puma), defined?(Phlex), defined?(Hanami)].compact.size' #{@folder} 2>&1`
     expect(loaded).to eq "0"
   end
 end

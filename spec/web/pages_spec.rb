@@ -124,7 +124,7 @@ RSpec.describe "the pages" do
     browser = Browser.new(page_for(demo))
     %w[/ /history /plugins /services/tasks].each do |path|
       browser.get(path)
-      expect(browser.text).to include("Going back failed, so all updates are stopped", "Read the report", "Repair Recipes on the server"), path
+      expect(browser.text).to include("Going back failed, so all updates are stopped", "Read the report", "Repair Recipes on the server", "/var/lib/belay/backups/recipes/43"), path
     end
     browser.get("/services/tasks")
     expect(browser.text).to include("Stopped, like all updates.").and not_include("Planned for")
