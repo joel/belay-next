@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+module Belay
+  module Domain
+    # A fact: something that has already happened and was stored together with its consequences. Nobody can veto an event,
+    # and whoever reacts to one can fail without harm.
+    Event = Data.define(:seq, :id, :type, :subject, :at, :data) do
+      def initialize(type:, at:, subject: nil, data: {}, id: nil, seq: nil)
+        raise ArgumentError, "unknown event #{type}" unless Event::TYPES.key?(type)
+        super(seq:, id:, type:, subject:, at:, data: data.transform_keys(&:to_s).freeze)
+      end
+
+      # The finished sentence for a message.
+      def text = data["text"]
+    end
+
+    # The catalogue. The documentation, the plugin contract and the tests are all made from this list.
+    Event::TYPES = {
+      "version.found" => "Belay saw a release for the first time",
+      "update.waiting" => "a release needs a decision of the owner",
+      "update.started" => "an update began",
+      "update.installed" => "the new version runs and passed every check",
+      "update.refused" => "the update stopped before the real service was touched",
+      "update.caught" => "the new version failed, and the old one is back with its data",
+      "service.adopted" => "the fire drill passed, and Belay looks after the service from now on",
+      "service.went_back" => "the owner went back to the version before",
+      "drill.passed" => "a fire drill on a copy brought everything back",
+      "drill.failed" => "a fire drill did not bring everything back; the service will not be updated",
+      "look.failing" => "Belay could not find out the versions of a service for a whole day",
+      "updates.halted" => "going back failed, so all updates are stopped until the owner looks at it",
+      "updates.resumed" => "the owner repaired the service, and its check agrees"
+    }.freeze
+  end
+end

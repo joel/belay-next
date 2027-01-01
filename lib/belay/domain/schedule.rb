@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+require "date"
+
+module Belay
+  module Domain
+    # When updates may start. All times are in the time zone of the server.
+    class Schedule
+      OPEN_FOR = 2 * 60 * 60 # seconds
+
+      # at: "10:30" · days: 0 (Sunday) to 6 · quiet: [["03:00", "07:00"], ...]
+      def initialize(at: "10:30", days: (0..6).to_a, quiet: [])
+        @at, @days, @quiet = minutes(at), days, quiet.map { |from, to| [minutes(from), minutes(to)] }
+        raise Fail, "the schedule has no day on which updates may start" if @days.empty?
+        raise Fail, "updates start at #{at}, which is inside the quiet hours" if quiet_minute?(@at)
+        freeze
+      end
+
+      # The first planned start at or after a moment.
+      def next_slot(after)
+        (0..7).lazy.map { slot_on(after.to_date + it) }.find { |slot| slot && slot >= after }
+      end
+
+      # The slot that is open right now, or nil. It stays open for a while, so that a long job before it does not cost a day.
+      def open_slot(now)
+        slot = slot_on(now.to_date)
+        slot if slot && now >= slot && now < slot + OPEN_FOR && !quiet?(now)
+      end
+
+      def quiet?(now) = quiet_minute?(now.hour * 60 + now.min)
+
+      private
+
+      def slot_on(day)
+        Time.new(day.year, day.month, day.day, @at / 60, @at % 60) if @days.include?(day.wday)
+      end
+
+      def quiet_minute?(minute)
+        @quiet.any? { |from, to| (from <= to) ? (from...to).cover?(minute) : minute >= from || minute < to }
+      end
+
+      def minutes(clock)
+        hours, minutes = clock.to_s.match(/\A(\d{1,2}):(\d{2})\z/)&.captures&.map(&:to_i)
+        raise Fail, "'#{clock}' is not a time such as 10:30" unless hours&.<(24) && minutes < 60
+        hours * 60 + minutes
+      end
+    end
+  end
+end

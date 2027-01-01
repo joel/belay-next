@@ -1,0 +1,78 @@
+# The door between web and engine
+
+One line of JSON in, one line out, over a Unix socket. `{"do": "<action>", ...}` is answered with `{"ok": true, ...}` or `{"ok": false, "error": "a sentence"}`.
+Arguments are short strings and numbers. They name services, releases and runs that the engine itself offered a moment ago. Nothing that comes through this door
+ever becomes part of a command, a path, a file or an image name.
+
+Times are ISO 8601 with an offset. A missing fact is `null`, never an empty string.
+
+## Reading
+
+| Action | Arguments | Answer |
+| --- | --- | --- |
+| `overview` | | `box`, `belay`, `now`, `pulse`, `checked_at`, `checking`, `paused`, `quiet`, `halted`, `schedule`, `reader`, `running` (a run or null), `queue` (runs), `services`, `history` (40 runs) |
+| `service` | `service` | a service, plus `notes`, `back`, `safety`, `steps`, `history` |
+| `run` | `run`, `after` | a run, plus `lines`: `[[number, time, text]]` after that number |
+| `plugins` | | `installed`, `available` |
+| `events` | `after` | `events`, newest last |
+| `changes` | `after` | `pulse`, as soon as it is higher than `after`, or after 25 seconds |
+
+**A service**
+
+```json
+{
+  "id": "paperwork", "title": "Paperwork", "about": "Scanned documents", "group": "Apps", "link": "https://paper.example.org",
+  "mode": "auto", "why": null,
+  "version": "2.14.3", "since": "2026-11-02T10:33:00+01:00", "checked_at": "2027-01-10T11:48:00+01:00", "error": null,
+  "status": "planned", "paused": false, "adopted_at": "2026-10-25T17:27:00+02:00", "setup_changed": false,
+  "skips": { "3.1.0": "you skipped it" }, "busy": null,
+  "next": {
+    "release": "3.0.1", "version": "3.0.1", "rebuild": false, "major": true, "url": "https://example.org/3.0.1", "published_at": "2027-01-07T09:00:00+01:00",
+    "ready_at": "2027-01-10T09:20:00+01:00", "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "held_because": null,
+    "newest": "3.0.1", "later": ["4.0.2"],
+    "opinion": { "decision": "go", "summary": "…", "changes": ["…"], "steps": ["SMTP_HOST renamed to MAIL_HOST"], "read_at": "…" }
+  },
+  "last": { "…": "a run" },
+  "can": ["update", "skip", "pause", "go_back"]
+}
+```
+
+`status`, the first that fits: `halted`, `running`, `unknown` (Belay cannot tell its version), `new`, `current`, `watched` (something newer is out, and the owner installs it),
+`held`, `waiting` (for the owner), `paused`, `planned`. `error` can accompany any of them; a page must never say "up to date" next to an error.
+
+`can`: `adopt`, `drill`, `update`, `skip`, `unskip`, `pause`, `resume`, `go_back`. A page shows exactly these buttons.
+
+**More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first · `back` `{run, version, from, at, data}` or null ·
+`safety` `{data, check, counts, with, updates, plugins, wait_days, backups, keep, drilled_at}` · `steps` `["in words"]`
+
+**A run**
+
+```json
+{
+  "id": 41, "service": "paperwork", "title": "Paperwork", "kind": "update", "status": "running", "asked_by": "plan",
+  "from": "2.14.3", "to": "3.0.1", "rebuild": false, "created_at": "…", "started_at": "…", "finished_at": null, "error": null,
+  "stage": "check", "touched_live": true, "caught": false,
+  "stages": [{ "id": "copy", "started_at": "…", "finished_at": "…", "note": null }],
+  "opinion": null, "steps": []
+}
+```
+
+`kind`: `update`, `adopt`, `drill`, `go_back`, `review`. `status`: `queued`, `running`, `ok`, `refused`, `failed`, `halted`. `stage`: `read`, `download`, `copy`, `backup`, `update`,
+`check`, `back`, `drill`. `caught` is true when the new version ran for real, failed, and the old one is back.
+
+**Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at}]`, `available` the same without the last four:
+plugins that come with Belay and can be added on the server.
+
+## Acting
+
+| Action | Arguments | Refused when |
+| --- | --- | --- |
+| `update` | `service`, `release` | the release is not on offer now; not adopted; quiet hours; halted; busy. Pressing it approves the proposed steps |
+| `adopt`, `drill` | `service` | quiet hours; halted; busy |
+| `go_back` | `service`, `run` | that backup is no longer the last one for this data |
+| `skip` | `service`, `release` | not on offer now |
+| `unskip`, `pause`, `resume` | `service` | |
+| `pause_all`, `resume_all`, `check` | | |
+| `works_again` | | nothing is halted, or the check does not agree |
+
+Answers: `{"run": 42}` for the first four, otherwise an empty object.

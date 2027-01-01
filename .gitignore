@@ -1,8 +1,12 @@
-__pycache__/
-.venv/
-*.egg-info/
-build/
-.pytest_cache/
-.ruff_cache/
+/.bundle/
+/vendor/
+/coverage/
+/tmp/
+/site/build/
+*.gem
 .DS_Store
-belay.yml
+# settings and secrets of a real server never belong here
+/belay.yml
+/plugins.lock
+*.local.yml
+.claude/
