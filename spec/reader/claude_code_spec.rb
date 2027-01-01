@@ -61,6 +61,21 @@ RSpec.describe Belay::Reader::ClaudeCode do
     expect(noted("input")).not_to include("hunter2")
   end
 
+  it "keeps the notes that tell what breaks, however much was written since" do
+    long = (1..30).map { release("2.#{it}.0", notes: "fix " * 5000) }
+    opening = release("2.0.0", notes: "#{"Breaking. " * 3000}The end.")
+    reader(answers(go)).read(case_file(releases: [release("1.1.0", notes: "Short."), opening, *long]))
+    notes = JSON.parse(noted("input"))["release_notes"]
+    expect(notes).to include("Breaking. The end.", "# 1.1.0\nShort.\n", "# 2.30.0\nfix", "(the rest was cut off here)")
+    expect(notes.size).to be < 145_000
+  end
+
+  it "is not asked about nothing, because its opinion would stay" do
+    expect(reader(answers(go)).read(case_file(releases: [release("2.0.0", notes: " ")]))).to be_nil
+    expect(said).to match [/there are none yet/]
+    expect(File.exist?(File.join(@folder, "args"))).to be false
+  end
+
   it "takes away every tool and every limitless thing" do
     reader(answers(go), model: "haiku", max_usd: 0.5).read(case_file)
     args = noted("args").split("\0", -1)

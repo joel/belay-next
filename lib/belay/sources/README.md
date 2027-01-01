@@ -10,7 +10,7 @@ found = look.call(service, now:, care:, known:, running:)   # known: storage.rel
 found.version / .digests / .releases / .remarks / .notes_missing
 ```
 
-- `releases` holds everything newer than the running version, at most 25 per release line, and a rebuild when the running version was published again. Hand all of it to
+- `releases` holds everything newer than the running version, at most 25 per release line (the first one and the newest), and a rebuild when the running version was published again. Hand all of it to
   `storage.releases.keep`: that call forgets what is not in the list, and gives each release its first sight back.
 - **Install `release.digests`, and never ask for the tag again.** They are the images that have waited. Some of them come from an earlier look.
 - Each release has the digest of every image of its service. A watched service has none.

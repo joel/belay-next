@@ -8,6 +8,8 @@ module Belay
     # answer with one impossible step counts as "hold" and loses all of its steps.
     class Form
       MOST_STEPS = 20
+      # Nobody can see these, but they can change how the text around them looks.
+      INVISIBLE = /[[:cntrl:]\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/
       STEP = {
         type: "object", additionalProperties: false, required: %w[kind service why],
         properties: {
@@ -54,7 +56,7 @@ module Belay
         names = @case.variables.fetch(step.service, [])
         case step.kind
         in :run then "there is no command '#{plain(step.command, 60)}' in belay.yml" unless @case.commands.include?(step.command)
-        in :set_env then "the value for #{step.name} is not a short line of text" unless step.value.match?(/\A[^[:cntrl:]]{0,300}\z/)
+        in :set_env then "the value for #{step.name} is not a short line of text" if step.value.size > 300 || step.value.match?(INVISIBLE)
         in :remove_env then "#{step.service} has no variable #{step.name}" unless names.include?(step.name)
         in :rename_env
           next_to(step, names)
@@ -69,7 +71,7 @@ module Belay
       end
 
       # One line, without characters that could play tricks in a terminal or a message.
-      def plain(text, most) = text.to_s.scrub("").gsub(/[[:space:]]+/, " ").gsub(/[[:cntrl:]\u200b-\u200f\u202a-\u202e\u2066-\u2069]/, "").strip[0, most]
+      def plain(text, most) = text.to_s.scrub("").gsub(/[[:space:]]+/, " ").gsub(INVISIBLE, "").strip[0, most]
     end
   end
 end

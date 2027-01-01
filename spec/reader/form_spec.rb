@@ -28,6 +28,7 @@ RSpec.describe Belay::Reader::Form do
     "a variable that does not exist" => [{kind: "remove_env", service: "app", name: "GONE"}, /has no variable GONE/],
     "a new name that is taken" => [{kind: "rename_env", service: "app", name: "OLD", to: "SMTP_HOST"}, /already has a variable SMTP_HOST/],
     "a value of several lines" => [{kind: "set_env", service: "app", name: "X", value: "a\nb"}, /not a short line/],
+    "a value that looks like another one" => [{kind: "set_env", service: "app", name: "X", value: "a\u202eb"}, /not a short line/],
     "an endless value" => [{kind: "set_env", service: "app", name: "X", value: "a" * 301}, /not a short line/],
     "a value that is no text" => [{kind: "set_env", service: "app", name: "X", value: {"a" => 1}}, /needs value/]
   }.each do |what, (step, reason)|

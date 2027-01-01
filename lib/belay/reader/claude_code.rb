@@ -16,7 +16,7 @@ module Belay
         --print --restricted --safe-mode --strict-mcp-config --disable-slash-commands --no-chrome --no-session-persistence
         --permission-prompts none --output-format json
       ].freeze
-      MOST_NOTES = 140_000 # characters; the last ones count, because they belong to the version that is about to go in
+      MOST_NOTES = 140_000 # characters
       MOST_LOGS = 40_000
 
       # command: the program · env_file: lines of NAME=value with the login; without it, the engine's own environment counts,
@@ -29,6 +29,8 @@ module Belay
 
       # => Domain::Opinion, or nil when it could not be asked. Never raises: a reader that is ill must not stop an update.
       def read(case_file)
+        # The notes can come some minutes after the image. An opinion about nothing would be stored and never corrected.
+        raise Fail, "there are none yet" unless case_file.notes? || case_file.failed?
         answer = ask(case_file)
         opinion = Form.new(case_file).opinion(answer["structured_output"], at: @clock.now)
         @say.call("#{@model} read the release notes for $#{format("%.2f", answer["total_cost_usd"].to_f)}: #{opinion.decision}")
@@ -80,17 +82,33 @@ module Belay
           service: file.title, from: file.from, to: file.to,
           compose_services: file.variables.map { |name, variables| {name:, image: file.images[name], is_updated: file.updates.include?(name), variables:} },
           commands: file.commands,
-          release_notes: notes(file.releases),
+          release_notes: notes(file),
           steps_already_tried: file.failed? ? file.tried.map(&:in_words) : nil,
           failure: file.failure && Redaction.hide(file.failure),
           logs: file.logs && Redaction.hide(file.logs).chars.last(MOST_LOGS).join
         }.compact)
       end
 
-      def notes(releases)
-        text = releases.map { |release| "# #{release.version}\n#{release.notes.strip.empty? ? "(no notes published)" : release.notes}" }.join("\n\n")
-        Redaction.hide(text).chars.last(MOST_NOTES).join
+      # The release that opened the new line comes first when there is not enough room. The others share the rest, and only
+      # the long ones are cut.
+      def notes(file)
+        texts = file.releases.to_h { [it, it.notes.strip.empty? ? "(no notes published)" : Redaction.hide(it.notes)] }
+        opening = cut(texts.delete(file.opening), MOST_NOTES)
+        share = share(texts.values.map(&:size).sort, MOST_NOTES - opening.size)
+        file.releases.map { "# #{it.version}\n#{texts.key?(it) ? cut(texts[it], share) : opening}" }.join("\n\n")
       end
+
+      # The length at which long texts must be cut so that all of them fit.
+      def share(sizes, room)
+        sizes.each_with_index do |size, index|
+          fair = room / (sizes.size - index)
+          return fair if size > fair
+          room -= size
+        end
+        MOST_NOTES # all of them fit
+      end
+
+      def cut(text, most) = (text.to_s.size > most) ? "#{text[0, most]}\n(the rest was cut off here)" : text.to_s
     end
   end
 end

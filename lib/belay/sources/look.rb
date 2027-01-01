@@ -11,7 +11,8 @@ module Belay
       # notes_missing: the notes could not be read this time, so nobody should judge by them
       Found = Data.define(:version, :digests, :releases, :remarks, :notes_missing)
 
-      # Per release line. A limit for all lines together could hide a whole line, and Belay would jump over it (F12).
+      # Per release line: the newest ones, and the first one, whose notes tell what breaks. A limit for all lines together
+      # could hide a whole line, and Belay would jump over it (F12).
       PER_LINE = 25
 
       # plugin: called with (name, service, settings), answers {version text => Domain::Note}; Plugins::Host#versions fits
@@ -32,7 +33,7 @@ module Belay
           # After a change in belay.yml, what was remembered can lack the digest of an image. Then it is as good as unknown.
           known = known.select { it.digests.keys.sort == (service.watch? ? [] : service.updates.sort) }
           @known, @known_rebuilds = known.reject(&:rebuild).to_h { [it.version, it] }, known.select(&:rebuild)
-          @remarks, @notes_missing = [], false
+          @remarks, @notes_missing, @notes_old = [], false, false
         end
 
         def found(running, version)
@@ -43,7 +44,9 @@ module Belay
           @version = version ? Domain::Version[version] : identify(carriers.values.first)
           @notes = notes(@shelf&.tags&.keys&.max)
           releases = [*rebuild, *newer]
-          Found.new(version: @version, digests: @digests, releases:, remarks: @remarks.uniq, notes_missing: @notes_missing)
+          # An old answer says nothing about what came out since.
+          notes_missing = @notes_missing || (@notes_old && releases.any? { it.notes.strip.empty? })
+          Found.new(version: @version, digests: @digests, releases:, remarks: @remarks.uniq, notes_missing:)
         end
 
         private
@@ -70,7 +73,10 @@ module Belay
         end
 
         def published(newest)
-          @sources.of(@service, running: @version.text, newest: newest&.text) { @remarks << it }
+          @sources.of(@service, running: @version.text, newest: newest&.text) do |remark|
+            @notes_old = true
+            @remarks << remark
+          end
         rescue Fail => e
           raise if @shelf.nil? # then nobody else knows the versions
           @notes_missing = true
@@ -101,7 +107,7 @@ module Belay
         def newer
           offered.select { |version, _| version > @version }.sort_by(&:first)
             .group_by { |version, _| version.line(@service.major_parts) }
-            .flat_map { |_, line| releases(line.last(PER_LINE).reverse) }
+            .flat_map { |_, line| releases([line.first, *line.last(PER_LINE - 1)].uniq.reverse) }
         end
 
         # One line, newest first. A digest is half of the promise "these exact images have waited", so each release has all

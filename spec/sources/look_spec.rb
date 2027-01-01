@@ -53,6 +53,12 @@ RSpec.describe Belay::Sources::Look do
       expect(lines[[3]].map(&:version).max.to_s).to eq "3.40.0"
     end
 
+    it "always has the first release of a line, whose notes tell what breaks" do
+      publish(*(0..40).map { "2.#{it}.0" })
+      notes.all = {"2.0.0" => note("Everything is different.")}
+      expect(look.releases.find { it.id == "2.0.0" }.notes).to eq "Everything is different."
+    end
+
     it "is a rebuild when the running version has another image now, also when something newer is out" do
       publish("2.0.0")
       registry.publish("example/wiki", "1.0.0", "built again")
@@ -230,7 +236,9 @@ RSpec.describe Belay::Sources::Look do
 
     it "say when they are old" do
       notes.remark = "the release notes are from yesterday"
-      expect(look).to have_attributes(remarks: ["the release notes are from yesterday"], notes_missing: false)
+      expect(look).to have_attributes(remarks: ["the release notes are from yesterday"], notes_missing: true)
+      notes.all = {"1.1.0" => note("Faster.")}
+      expect(look.notes_missing).to be false
     end
   end
 
