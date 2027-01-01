@@ -29,7 +29,8 @@ module Acceptance
 
     def initialize(driver = Acceptance.driver)
       @driver = driver
-      @root = File.realpath(Dir.mktmpdir("bat-"))
+      # Not below /tmp, as on Linux: Docker in Docker puts an empty /tmp of its own over it, and would not see these files.
+      @root = File.realpath(Dir.mktmpdir("bat-", (Dir.tmpdir == "/tmp") ? "/var/tmp" : nil))
       api, registry, @port = free_ports(3)
       @daemon = Daemon.new(root:, api_port: api, ports: [registry, @port])
       @registry = Registry.new(@daemon, registry)
