@@ -73,6 +73,13 @@ RSpec.describe "plugins from registries on the command line" do
     expect(belay("add", "team/gotify", "--yes")).to match [1, /is here already, from home, and this one is from team.*belay plugin remove gotify/]
   end
 
+  it "goes on with a question when a list is out of date" do
+    home.forge { it["expires"] = (Time.now - 86_400).iso8601 }
+    expect(belay("show", "gotify").last).to match(/the list of home is out of date/i)
+    expect(belay("add", "gotify", answer: "n\n")).to match [1, /home: its list is out of date.*Add it\?/m]
+    expect(belay("add", "gotify", answer: "y\n").first).to eq 0
+  end
+
   it "does not add what was stopped, and does not take a folder for a registry" do
     home.forge { it["stopped"] = [{"name" => "gotify", "versions" => "all", "level" => "withdrawn", "why" => "nobody looks after it"}] }
     expect(belay("add", "gotify", "--yes")).to match [1, /its registry has stopped it: nobody looks after it/]

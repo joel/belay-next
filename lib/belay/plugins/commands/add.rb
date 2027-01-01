@@ -47,7 +47,7 @@ module Belay
           stop = @desk.registries.stop(offer)
           raise Refuse, "#{offer.name} #{offer.release.version} is not added, because its registry has stopped it: #{stop.why}" if stop
           raise Refuse, "this Belay cannot use #{offer.name} #{offer.release.version}: #{offer.release.problem}" unless offer.manifest
-          say "#{offer.registry.name}: its list is out of date. Its keeper has to sign a new one" if offer.registry.stale?(Time.now)
+          say "#{offer.registry.name}: its list is out of date, and there was no newer one. Nobody knows whether this is still right" if offer.registry.stale?(Time.now)
           propose(offer.manifest, offer.release.digest, offer.registry.name) do |allow|
             Registries::Delivery.new(@desk.shelf).call(offer) { |staged| @desk.shelf.install(staged, source: offer.name, registry: offer.registry.name, &allow) }
           end

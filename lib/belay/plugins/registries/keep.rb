@@ -11,10 +11,8 @@ module Belay
       class Keep
         LOCK = "registries.lock"
 
-        # list: a List · key: the one that signed it · travelled: it is the copy that came with Belay
-        Kept = Data.define(:list, :key, :travelled) do
-          def initialize(travelled: false, **) = super
-        end
+        # list: a List · key: the one that signed it
+        Kept = Data.define(:list, :key)
 
         # Lists can name private plugins, so only the owner of the state reads them.
         def initialize(folder)
@@ -28,13 +26,13 @@ module Belay
         def list(name, keys, travelling: nil)
           kept = read(path("#{name}.json"), keys)
           copy = travelling && read(travelling, keys)
-          return kept if copy.nil? || (kept && kept.list.serial > copy.list.serial)
-          copy.with(travelled: true)
+          (copy.nil? || (kept && kept.list.serial > copy.list.serial)) ? kept : copy
         end
 
         def facts(name) = lock.fetch(name, {})
 
-        # Takes a list that was just fetched, if it is signed and not older than what was seen. Raises Refuse.
+        # Takes a list that was just fetched, if it is signed and not older than what was seen. Raises Refuse. One that is out of
+        # date already is kept all the same, because it can hold a new stop, and then it raises Fail.
         def take(name, text, keys, now:, travelling: nil)
           opened = Envelope.open(text, keys)
           list = List.parse(opened.list)
@@ -47,6 +45,7 @@ module Belay
             write("#{name}.json", text)
             note(name, "serial" => list.serial, "key" => opened.key, "fetched_at" => now.iso8601, "tried_at" => now.iso8601, "error" => nil)
           end
+          raise Fail, "its list is out of date since #{list.expires.strftime("%Y-%m-%d")}, and its keeper has to sign a new one" if list.expired?(now)
           list
         end
 

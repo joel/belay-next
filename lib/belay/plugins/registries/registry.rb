@@ -24,8 +24,9 @@ module Belay
         # Why the last try to fetch the list failed, or nil.
         def error = facts["error"]
 
-        # The copy that travels is as old as the release, and still good: a server without internet has nothing else.
-        def stale?(now) = kept.nil? || (!kept.travelled && kept.list.expired?(now))
+        # Also the copy that travels: somebody who keeps a server from the registry could otherwise hide a stop for ever. The page
+        # adds nothing then. The command asks, so a server without internet can go on.
+        def stale?(now) = kept.nil? || kept.list.expired?(now)
 
         # Returns the list; raises Fail, and remembers why.
         def fetch(now)

@@ -16,7 +16,8 @@ Five plugins came with Belay and could only change together with it. A plugin of
 
 All plugins live in the public registry, in a repository of its own, and have their own pace. Each release of Belay carries a copy of that registry's folder, with the list, the signature and the files.
 
-* A server without internet, and a move from 0.1, find the plugins in the copy. It counts like a list that was fetched, except that it cannot be out of date.
+* A server without internet, and a move from 0.1, find the plugins in the copy. It counts like a list that was fetched, and can be out of date like one. When it is, and no newer list could be fetched, the page adds nothing from it, and the command still does, with a question. Otherwise whoever keeps a server from the
+  registry could hide for ever that a plugin was stopped.
 * Belay keeps the newest list it has seen. An older one, also the copy, never replaces it.
 * What was installed from the five belongs to the registry `belay` from now on.
 

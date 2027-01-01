@@ -27,7 +27,7 @@ module Belay
 
         # The lists of the registries, when they are older than an hour. Without an answer the last good one counts.
         def refresh
-          @desk.registries.refresh(older_than: Registries::HOUR).each { |name, why| say "#{name}: #{why}. The last good list counts." }
+          @desk.registries.refresh(older_than: Registries::HOUR).each { |name, why| say "#{name}: #{why}. Belay goes on with the newest list that it has." }
         end
 
         def say(*lines) = @desk.out.puts(*lines)

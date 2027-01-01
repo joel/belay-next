@@ -24,7 +24,7 @@ The list:
 | `format` | `1`. Another number: "this registry needs a newer Belay" |
 | `name`, `title`, `about`, `homepage` | of the registry. Shown; the name in `belay.yml` is the one that counts. `homepage` is the address of its website, for people, and not where a Belay reads the list |
 | `serial` | a whole number that grows with each signature. A list with a smaller one than Belay has seen is refused, as long as the key that signed the newest one is still trusted. After a change of the key, numbers start again |
-| `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**. A list whose `expires` cannot be read is refused |
+| `made`, `expires` | ISO 8601. `expires` is optional. After it the list is **stale**: the page adds nothing from it, and the command says so and asks. One that is stale already when it is fetched is kept, because it can hold a new stop, and the error says that its keeper has to sign again. A list whose `expires` cannot be read is refused |
 | `plugins[]` | `name`, `source` (where its author keeps it, or null), `publisher` {`name`, `url`}, `readme` (Markdown, up to 32 KB) and `icon` (an SVG of plain shapes, up to 16 KB, or null) of the newest version, `versions[]` with the newest first |
 | `plugins[].versions[]` | `version` (three numbers), `digest` (`Folder#digest`), `sha256` and `size` of the archive, `added`, `review` (`ours`, `read`, `checked`), `manifest` (the text of `plugin.yml`) |
 | `stopped[]` | `name`, `versions` (a list, or `all`), `level` (`withdrawn`, `harmful`), `why`, `link`, `since`. What is unclear makes a stop wider or worse, never weaker: only `all`, or a list in which every text is a full version and which is not empty, is clear, and everything else means all versions. When several fit, the worst counts |
@@ -75,13 +75,13 @@ Compatibility: a block without `from` also counts for a plugin from a folder or 
 
 `STATE/registries/NAME.json`: the newest good `index.json`, as it came. `STATE/registries/NAME.git`: the newest commit, for git. `STATE/registries/registries.lock`: JSON with the highest serial for each registry, when it was fetched,
 when it was tried, and the last error. It is a folder beside `STATE/plugins/` and not in it, because a plugin can be called `registries`. The signature of what is kept is checked again whenever it is read. The copy that travels with a
-release (`share/registry/`) is where `belay` starts. It is never stale, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
+release (`share/registry/`) is where `belay` starts. It can be stale like every list, and its archives are used before anything is fetched. A release takes a copy that was signed in the last 30 days (`rake plugins:check`).
 
 The engine and a command typed by root can write at the same time. So both lock the folder first (`SharedFolder`), look again, write, and give what root wrote to the owner of the folder.
 
 An entry of `plugins.lock` gets `registry: NAME`; for a folder or a commit `direct`. An entry without it is from before there were registries: when its `source` is the name of one of the five, it counts as `belay`, and otherwise as `direct`.
 
-Lists are fetched once a day by the engine, an hour after a failure, on "Fetch the lists now" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the last good list counts, and the reason is shown.
+Lists are fetched once a day by the engine, an hour after a failure or while the list is stale, on "Fetch the lists now" (at most once a minute), and by `search`, `show`, `add` and `update` when the last time is more than an hour ago. Without an answer the newest list that is here counts, and the reason is shown.
 
 ## Names
 

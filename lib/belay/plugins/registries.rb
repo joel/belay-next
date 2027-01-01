@@ -34,9 +34,10 @@ module Belay
       def names = @all.keys
 
       # Fetches the lists that are older than this many seconds, all at the same time, so that a slow one costs only its own time.
-      # patience: seconds until one that did not work is tried again. Returns {name => the reason why it did not work}.
+      # patience: seconds until one that did not work, or that was out of date, is tried again. Returns {name => the reason why it
+      # did not work}.
       def refresh(older_than:, patience: MINUTE)
-        due = all.reject { |one| fresh?(one.tried_at, [older_than, patience].min) || (one.list && fresh?(one.fetched_at, older_than)) }
+        due = all.reject { |one| fresh?(one.tried_at, [older_than, patience].min) || (!one.stale?(@clock.now) && fresh?(one.fetched_at, older_than)) }
         due.map { |one| Thread.new { [one.name, attempt(one)] } }.to_h(&:value).compact
       end
 
