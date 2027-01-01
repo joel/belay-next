@@ -143,7 +143,7 @@ module Belay
         def look_at(version, tag, before, newest:)
           digests = @service.watch? ? {} : @shelf.digests(tag)
           return if digests.nil?
-          return before.with(tag:) if before && before.digests == digests
+          return before.with(tag:, first_seen_at: [before.first_seen_at, @now].min) if before && before.digests == digests # the clock can have been wrong
           release = Domain::Release.new(version:, tag:, digests:, first_seen_at: @now)
           (newest && @shelf && !@notes[version]&.published_at) ? release.with(published_at: @shelf.created_at(tag)) : release
         rescue Fail => e

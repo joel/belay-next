@@ -16,6 +16,8 @@ module Belay
     # TZ is not among them: many projects set it in their .env, and the engine has one of its own.
     KEPT = %w[PATH HOME USER LANG DOCKER_HOST DOCKER_CONFIG DOCKER_CONTEXT XDG_RUNTIME_DIR].freeze
 
+    GRACE = 2 # seconds for the last words of a program that has ended
+
     def initialize(env: ENV) = @env = env.to_h.slice(*KEPT)
 
     # Returns the result, whatever the exit code. Raises Fail when the program is missing or takes too long.
@@ -28,12 +30,15 @@ module Belay
         pgroup: true, unsetenv_others: true)
       [stdin, out_end, err_end].each(&:close)
       waiting = Process.detach(pid)
-      workers = [Thread.new { read(out) }, Thread.new { read(err) }, Thread.new { feed(feed, input) }]
+      said, complained = +"", +""
+      workers = [Thread.new { read(out, said) }, Thread.new { read(err, complained) }, Thread.new { feed(feed, input) }]
       unless waiting.join(timeout)
         stop(pid, waiting)
         raise Fail, "#{words.first(3).join(" ")} took longer than #{timeout} seconds"
       end
-      Result.new(status: waiting.value.exitstatus || 128 + waiting.value.termsig.to_i, out: workers[0].value, err: workers[1].value)
+      # A child that it left behind can hold the pipes open for ever.
+      stop(pid, waiting) unless workers.first(2).all? { it.join(GRACE) }
+      Result.new(status: waiting.value.exitstatus || 128 + waiting.value.termsig.to_i, out: text(said), err: text(complained))
     rescue Errno::ENOENT
       raise Fail, "the program #{words.first} is not installed"
     ensure
@@ -50,7 +55,13 @@ module Belay
 
     private
 
-    def read(pipe) = pipe.read.force_encoding(Encoding::UTF_8).scrub
+    def read(pipe, into)
+      loop { into << pipe.readpartial(65_536) }
+    rescue IOError # the end, which is an EOFError, or closed by us
+      nil
+    end
+
+    def text(bytes) = bytes.dup.force_encoding(Encoding::UTF_8).scrub
 
     def feed(pipe, input)
       pipe.write(input) if input
@@ -62,10 +73,10 @@ module Belay
 
     # The whole group, because a program such as `docker compose` starts others.
     def stop(pid, waiting)
-      %w[TERM KILL].each do |signal|
-        Process.kill(signal, -pid)
-        break if waiting.join(5)
-      end
+      Process.kill("TERM", -pid)
+      waiting.join(5)
+      Process.kill("KILL", -pid)
+      waiting.join(5)
     rescue Errno::ESRCH
       nil
     end

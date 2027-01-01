@@ -38,7 +38,8 @@ module Belay
         care = @storage.cares.fetch(service.id)
         raise Fail, "#{service.title} has to pass a fire drill first" if !care.adopted? || care.setup_changed?
         raise Fail, "What is on offer for #{service.title} has changed in the meantime. Look at it again" if plan.approval != approval
-        queue(service, :update, from: care.version.text, to: plan.release.version.text, release_id: plan.id, steps: plan.steps, opinion: plan.opinion, covers: plan.covers)
+        queue(service, :update, from: care.version.text, to: plan.release.version.text, release_id: plan.id, steps: plan.steps, opinion: plan.opinion, covers: plan.covers,
+          images: Domain::Release.stamp(plan.release.digests))
       end
 
       def adopt(service:)

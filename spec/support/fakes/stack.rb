@@ -11,6 +11,8 @@ module Fakes
     def initialize(now = Time.new(2027, 1, 10, 12, 0)) = @now = now
 
     def sleep(seconds) = @now += seconds
+
+    def ticks = @now.to_f
   end
 
   # A service with one version, one container and its data, in memory. Starting a version on the data leaves a trace there, as
@@ -42,7 +44,7 @@ module Fakes
       order(:policy) { @policy = "always" }
     end
 
-    def pin(pins) = order(:pin) { @pinned = pins["app"] }
+    def pin(pins) = order(:pin) { @pinned = pins["app"].is_a?(String) ? pins["app"] : pins["app"].image.tag }
     def put(blocks) = order(:put) { @pinned = blocks["app"] }
 
     def save_data(folder)
@@ -56,6 +58,10 @@ module Fakes
       order(:erase) { @data = ["half"] }
       order(:restore) { @data = Marshal.load(File.binread(File.join(folder, "archive"))) }
     end
+
+    def holds?(_saved) = false
+    def reachable? = true
+    def give_back_policies = @policy = "always"
 
     def spoil = order(:spoil) { @data = ["spoiled"] }
     def run_once(_service, command) = order(:command) { @data += ["ran #{command.join(" ")}"] }

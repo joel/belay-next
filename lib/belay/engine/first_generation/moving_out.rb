@@ -27,7 +27,8 @@ module Belay
           care, old = @storage.cares.fetch(service.id), @book.service(service.id)
           return "Belay does not know which version runs" unless care.version
           first = service.updates.first
-          skipped, held = names(service, care.skips), names(service, care.holds).to_a.last
+          skipped = names(service, care.skips)
+          held = names(service, care.holds).max_by { |id, _| Domain::Version[id[/[^@]+/]] } # 0.1 holds everything up to one version
           facts = {
             "version" => care.version.text, "digest" => care.digests[first], "since" => care.since&.iso8601, "adopted" => care.adopted_at&.iso8601,
             "paused" => care.paused || nil, "skipped" => (skipped if skipped.any?),

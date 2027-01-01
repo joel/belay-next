@@ -10,15 +10,14 @@ module Belay
         raise Refuse, "the backup of run #{run.release_id} is not the last one any more" unless found.run.id.to_s == run.release_id.to_s
         old = found.journal.facts
         live = workshop.live(service)
+        ensure_known(live)
         ensure_room(live)
-        tally = live_numbers(live)
-        # Plugin checks are only reported here: a plugin may never stand between the owner and the version that worked.
-        now = hop(live, open_journal("#{run.from}-back-to-#{run.to}"))
-          .call(tally:, facts:, expected: Domain::Tally.load(old["tally"]), trusting: true) do |stack|
-            stack.put(old["blocks"])
-            stack.restore_data(found.journal.folder, old["saved"])
-          end
-        ledger.went_back(run, service, digests: live.pins.transform_values { it.image.digest }, tally: now)
+        tally, digests = live_numbers(live), old["before"]
+        now = hop(live, open_journal("#{run.from}-back-to-#{run.to}", live)).call(tally:, facts: facts(digests:), trusting: true) do |stack|
+          stack.put(old["blocks"])
+          stack.restore_data(found.journal.folder, old["saved"])
+        end
+        ledger.went_back(run, service, digests:, tally: now)
       end
 
       private

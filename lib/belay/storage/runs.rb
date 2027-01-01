@@ -37,6 +37,9 @@ module Belay
 
       def unfinished = select("WHERE status = 'running' ORDER BY id")
 
+      # What changed a service, or broke it, after a run.
+      def changes_since(id) = select("WHERE id > ? AND status IN ('ok', 'halted') ORDER BY id", id)
+
       # Newest first.
       def recent(limit:, service_id: nil)
         return select("WHERE status NOT IN ('queued', 'running') ORDER BY id DESC LIMIT ?", limit) unless service_id

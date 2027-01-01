@@ -30,10 +30,15 @@ module Belay
       # Stories without an ending, oldest first. Only a crash leaves one.
       def unfinished = Dir[File.join(@root, "*", "*", Journal::BEGUN)].sort_by { File.basename(File.dirname(it)) }.map { at(File.dirname(it)) }
 
-      # Deletes the oldest ones of a service. Never an unfinished one, and never one of `except`.
+      # Deletes the oldest backups of a service, and what was left by runs that never made one.
+      #
+      # Never an unfinished one, one of `except`, or one that keeps what a recovery found. Folders without a mark of Belay
+      # belong to somebody else, such as Belay 0.1.
       def prune(service_id, keep:, except: [])
-        old = of(service_id).reject(&:begun?)[...-keep].to_a
-        old.reject { except.include?(it.folder) }.each { FileUtils.rm_rf(it.folder) }
+        backups, rest = of(service_id).reject { it.begun? || it.blank? || it.present }.partition(&:backed_up?)
+        old = backups[...-keep].to_a.reject { except.include?(it.folder) }
+        empty = of(service_id).select { Dir.empty?(it.folder) }
+        (old + rest + empty).each { FileUtils.rm_rf(it.folder) }
       end
     end
   end

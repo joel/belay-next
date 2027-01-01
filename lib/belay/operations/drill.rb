@@ -9,6 +9,7 @@ module Belay
     class Drill < Job
       def call
         live = workshop.live(service)
+        ensure_known(live)
         ensure_room(live)
         pins = live.pins
         healthy_now(live)
@@ -27,7 +28,7 @@ module Belay
 
       def adopt(live, pins)
         live.verify(pins)
-        journal = open_journal("before-belay")
+        journal = open_journal("before-belay", live)
         keep_images(pins, run.from)
         setup, digests = live.setup, pins.transform_values { it.image.digest }
         now = hop(live, journal).call(tally: healthy_now(live), facts: facts(setup:, digests:)) { it.pin(pins) }

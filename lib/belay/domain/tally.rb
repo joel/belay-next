@@ -11,10 +11,10 @@ module Belay
 
       def dump = {"counts" => counts, "numbers" => numbers}
 
-      # A sentence about the first number that is smaller now, or nil. names: what the counts are called.
-      def lost(now, names)
+      # Half a sentence about the first number that is smaller now, or nil. names: what the counts are called.
+      def fewer(now, names)
         index = counts.each_index.find { now.counts[it].to_i < counts[it] }
-        return "#{names[index]} fell from #{counts[index]} to #{now.counts[index].to_i}: data is missing" if index
+        return "#{names[index]} fell from #{counts[index]} to #{now.counts[index].to_i}" if index
         numbers.each do |plugin, before|
           name, was = before.find { |key, value| now.numbers.dig(plugin, key) && now.numbers[plugin][key] < value }
           return "#{name} fell from #{was} to #{now.numbers[plugin][name]}, says the check #{plugin}" if name

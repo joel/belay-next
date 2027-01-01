@@ -2,27 +2,18 @@
 
 module Belay
   module Operations
-    # After a crash or a power cut: finishes every story that has a beginning and no ending.
-    #
-    # First the services, from their journals alone. Then the database, which learns from the journals how it went.
+    # Writes down how interrupted runs ended. The services are back already, or known to be lost, thanks to Rescue; here the
+    # database learns it from the journals.
     class Recover
+      STOPPED = "the server or Belay was stopped while it worked"
+
       # services: {id => Domain::Service} of belay.yml, for the names
-      def initialize(ports, services:, say: ->(_) {}) = (@ports, @services, @say = ports, services, say)
+      def initialize(ports, services:) = (@ports, @services = ports, services)
 
-      def call
-        @ports.workshop.sweep
-        @ports.journals.unfinished.each { finish(it) }
-        storage.runs.unfinished.each { settle(it) }
-      end
-
-      # Also for one run whose end could not be written down.
-      def settle(run)
-        journal = @ports.journals.at(run.backup) if run.backup
-        service = named(run.service_id, run.service_id)
-        return if storage.facts[:halted]&.fetch("run") == run.id
-        return ended_well(run, service, journal.facts) if journal&.done?
-        why = "the server or Belay was stopped while it worked"
-        run.touched_live ? ledger.caught(run, service, "#{why}. The version before is back, with its data") : ledger.refused(run, service, "#{why}. Nothing had changed")
+      # lost: what Rescue returned · why: what interrupted the runs
+      def call(lost = [], why: STOPPED)
+        storage.runs.unfinished.each { settle(it, lost, why) }
+        lost.each { halt_without_run(it) }
       end
 
       private
@@ -30,23 +21,28 @@ module Belay
       def storage = @ports.storage
       def ledger = @ports.ledger
 
-      def finish(journal)
-        facts = journal.facts
-        return journal.close if journal.done?
-        @say.call("#{facts["title"]}: an interrupted run is being finished")
-        stack = @ports.workshop.rescue(facts)
-        watch = Watch.new(stack, clock: @ports.clock, log: @say)
-        WayBack.new(stack:, journal:, watch:, clock: @ports.clock, log: @say).call
-        journal.close
-      rescue => e
-        journal.close
-        halt(facts, journal, e)
+      def settle(run, lost, why)
+        journal = @ports.journals.at(run.backup) if run.backup
+        service = named(run.service_id, run.service_id)
+        if journal.nil? || journal.blank?
+          ledger.refused(run, service, "#{why}. Nothing had changed")
+        elsif journal.done?
+          ended_well(run, service, journal.facts)
+        elsif journal.closed?
+          ledger.caught(run, service, "#{why}. The version before is back, with its data#{kept(journal)}")
+        else
+          reason = lost.find { it.journal.folder == journal.folder }&.why || "nobody saw it run since"
+          ledger.halted(run, service, "it did not come back after an interrupted run: #{reason}")
+        end
       end
 
-      # Here a person has to look. What broke can also be the database, and then the message is all there is.
-      def halt(facts, journal, error)
-        run = storage.runs.find(facts["run"])&.with(backup: journal.folder) if facts["run"]
-        ledger.halted(run, named(facts.dig("service", "id"), facts["title"]), "it did not come back after an interrupted run: #{error.message}")
+      def kept(journal) = (". What was written after the backup is kept in #{journal.present}" if journal.present)
+
+      # The database was lost, or is an old one. The folder of a journal is named after its service.
+      def halt_without_run(lost)
+        return if storage.facts[:halted]&.fetch("folder") == lost.journal.folder
+        id = File.basename(File.dirname(lost.journal.folder))
+        ledger.halted(nil, named(id, id), "it did not come back after an interrupted run: #{lost.why}", folder: lost.journal.folder)
       end
 
       def ended_well(run, service, facts)

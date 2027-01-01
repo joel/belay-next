@@ -11,7 +11,7 @@ services:
     command: belay engine
     user: "0:0"
     restart: unless-stopped
-    stop_grace_period: 15m # lets a running update finish
+    stop_grace_period: 1h # lets a running update finish
     environment:
       TZ: Europe/London
       BELAY_SOCKET_GID: "10001" # the group of the web page

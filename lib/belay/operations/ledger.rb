@@ -72,11 +72,11 @@ module Belay
       end
 
       # Going back failed. Nothing is updated any more until the owner has looked at it.
-      def halted(run, service, why)
+      def halted(run, service, why, folder: run&.backup)
         @storage.transaction do
-          halt = {"service" => service.id, "title" => service.title, "run" => run&.id, "at" => @clock.now, "why" => why, "folder" => run&.backup}
-          @storage.facts[:halted] = halt
-          publish("updates.halted", service, self.class.alarm(service, why, run&.backup), run, why:)
+          @storage.facts[:halted] = {"service" => service.id, "title" => service.title, "run" => run&.id, "at" => @clock.now, "why" => why, "folder" => folder}
+          hold(run, service, why) if run
+          publish("updates.halted", service, self.class.alarm(service, why, folder), run, why:)
           @storage.runs.change(run.id) { it.finish(:halted, at: @clock.now, error: why) } if run
         end
       end
@@ -109,7 +109,9 @@ module Belay
         end
       end
 
-      def hold(run, service, why) = @storage.cares.change(service.id) { it.hold(run.covers | [run.release_id].compact, why) }
+      def hold(run, service, why)
+        @storage.cares.change(service.id) { it.hold(run.covers | [run.release_id].compact, why) } if run.kind == :update
+      end
     end
   end
 end

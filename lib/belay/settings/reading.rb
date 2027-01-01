@@ -4,6 +4,8 @@ module Belay
   class Settings
     # Goes through belay.yml once, from top to bottom, and collects every problem on the way.
     class Reading
+      # By its digest, because it sees the data of every service as root.
+      HELPER = "curlimages/curl:8.16.0@sha256:463eaf6072688fe96ac64fa623fe73e1dbe25d8ad6c34404a669ad3ce1f104b6"
       KNOWN = %w[box state backups socket helper_image github_token_file schedule notify reader plugins services].freeze
       DAYS = %w[sunday monday tuesday wednesday thursday friday saturday].freeze # in the order of Time#wday
       LONGEST_SOCKET = 100 # bytes; the operating system cuts off a little later, and its error explains nothing
@@ -31,7 +33,7 @@ module Belay
           box: top.text("box", "this server"), state:,
           backups: top.path("backups", File.join(state, "backups"), like: "/srv/backups/belay"),
           socket: socket(top, state),
-          helper_image: top.text("helper_image", "curlimages/curl:8.16.0"),
+          helper_image: top.text("helper_image", HELPER),
           github_token_file: top.path("github_token_file", like: "/etc/belay/secrets/github"),
           schedule: schedule(timing),
           check_every: (timing.number("check_hours", 6, from: 0.1) * 3600).to_i,

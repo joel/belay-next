@@ -26,9 +26,8 @@ module Belay
       # Without a restart policy, because Docker would otherwise start them again when the server starts: for example the
       # version that just failed, on data that was just put back.
       def stop
-        all = containers.values.flatten
-        @policies ||= policies(all)
-        all.each { @daemon.restart_policy(it["Id"], "no") unless policy_of(it) == "no" }
+        policies
+        containers.values.flatten.each { @daemon.restart_policy(it["Id"], "no") unless policy_of(it) == "no" }
         compose("stop", *@service.members)
       end
 
@@ -50,9 +49,18 @@ module Belay
         @daemon.try("rm", "-f", name) if name
       end
 
+      # Where its data lies: folders of the server, and names of volumes.
+      def places = data.places
+
       def save_data(folder) = data.save(folder)
 
       def restore_data(folder, saved) = data.restore(folder, saved)
+
+      # Whether the data is, to the last byte, what was saved then.
+      def holds?(saved) = data.same?(saved)
+
+      # Whether Docker itself answers.
+      def reachable? = @daemon.reachable?
 
       def size = data.size
 
@@ -83,16 +91,36 @@ module Belay
 
       def depends_on(name) = (model["services"][name]["depends_on"] || {}).keys
 
-      def policies(all) = all.to_h { [it.dig("Config", "Labels", "com.docker.compose.service"), policy_of(it)] }
+      # {compose service => what Docker does with it when the server starts}, as it was before Belay touched anything.
+      # A container without a policy can be what a crash left behind, so the compose file has the last word about it.
+      def policies
+        @policies ||= containers.to_h do |name, all|
+          now = all.map { policy_of(it) }.find { it != "no" }
+          [name, now || written_policy(model["services"][name])]
+        end
+      end
+
+      def written_policy(service)
+        rule = service.dig("deploy", "restart_policy")
+        return service["restart"] || "no" if service["restart"] || rule.nil?
+        case rule["condition"]
+        when "none" then "no"
+        when "on-failure" then ["on-failure", rule["max_attempts"]].compact.join(":")
+        else "always"
+        end
+      end
+
+      public
 
       # Compose gives a new container the right policy. One that it only started again still has none.
       def give_back_policies
-        return unless @policies
         containers.each do |name, all|
-          wanted = @policies.fetch(name, "no")
+          wanted = policies.fetch(name, "no")
           all.each { @daemon.restart_policy(it["Id"], wanted) if policy_of(it) == "no" && wanted != "no" }
         end
       end
+
+      private
 
       def policy_of(container)
         name, tries = container.dig("HostConfig", "RestartPolicy").values_at("Name", "MaximumRetryCount")

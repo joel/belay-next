@@ -14,10 +14,10 @@ module Belay
 
       # The block changes the stopped service. Returns the Tally of afterwards, or raises Fell.
       #
-      # expected: what may not fall, when that is not the same as before · trusting: see Watch
-      def call(tally:, facts: {}, expected: tally, trusting: false, &change)
+      # trusting: for a version that the service comes back to, see Watch
+      def call(tally:, facts: {}, trusting: false, &change)
         back_up(tally, facts)
-        after = switch(change) { @watch.healthy(since: it, base: expected, trusting:).tap { @journal.done } }
+        after = switch(change) { @watch.healthy(since: it, base: (tally unless trusting), trusting:).tap { @journal.done } }
         close
         after
       end
@@ -60,7 +60,7 @@ module Belay
       rescue Fell
         raise
       rescue => e
-        close
+        give_up
         raise Fell.new("the backup failed: #{words(error)}. It does not run well since: #{words(e)}", :down)
       end
 
@@ -83,7 +83,7 @@ module Belay
         enter(:back)
         way_back.call
       rescue => e
-        close
+        give_up
         @log.call("going back failed: #{words(e)}")
         raise Fell.new("#{reason}. Going back failed too: #{words(e)}", :down)
       end
@@ -106,6 +106,14 @@ module Belay
 
       def close
         @journal.close
+      rescue => e
+        @log.call("cannot close the journal: #{words(e)}")
+      end
+
+      # The journal says it first, and the database afterwards. If the power fails in between, the next start knows that the
+      # service is down, and does not put the backup over what somebody repaired by hand.
+      def give_up
+        @journal.give_up
       rescue => e
         @log.call("cannot close the journal: #{words(e)}")
       end

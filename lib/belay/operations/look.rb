@@ -21,8 +21,9 @@ module Belay
           announce(service, fresh, found) unless care.version.nil? # not everything that was there on the first day
         end
         true
-      rescue Fail => e
-        failed(service, e.message)
+      rescue => e
+        # Anything can be strange about a service, and that must not keep Belay from looking after the others.
+        failed(service, e.is_a?(Fail) ? e.message : "#{e.class}: #{e.message}")
         false
       end
 

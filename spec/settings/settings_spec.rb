@@ -6,7 +6,7 @@ RSpec.describe Belay::Settings do
   it "fills in what the owner left out" do
     settings = parse(file)
     expect(settings).to have_attributes(box: "this server", state: "/var/lib/belay", backups: "/var/lib/belay/backups",
-      socket: "/var/lib/belay/run/engine.sock", helper_image: "curlimages/curl:8.16.0", check_every: 21_600, plugins: {}, github_token_file: nil)
+      socket: "/var/lib/belay/run/engine.sock", helper_image: "curlimages/curl:8.16.0@sha256:463eaf6072688fe96ac64fa623fe73e1dbe25d8ad6c34404a669ad3ce1f104b6", check_every: 21_600, plugins: {}, github_token_file: nil)
     expect(settings.reader.enabled).to be false
     expect(settings.services["photos"]).to have_attributes(id: "photos", title: "photos", mode: :manual, wait: 259_200, majors: :auto, keep: 3,
       folder: "/srv/apps/photos", updates: ["web"], companions: [], data: [], ready_seconds: 600, stable_seconds: 60, running: nil)

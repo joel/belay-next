@@ -22,7 +22,7 @@ services:
 | `state` | Folder for the database and the copies | `/var/lib/belay` |
 | `backups` | Folder for the backups | `backups` in the state folder |
 | `socket` | Where the engine listens; a path of at most 100 characters | `run/engine.sock` in the state folder |
-| `helper_image` | Small image with tar and curl, for copies, backups and checks | `curlimages/curl:8.16.0` |
+| `helper_image` | Small image with tar and curl, for copies, backups and checks | `curlimages/curl:8.16.0`, by its digest |
 | `github_token_file` | File with a GitHub token, for more than 60 questions an hour. The token needs no permissions | none |
 | `schedule.time` | When updates start | `10:30` |
 | `schedule.days` | On which days, such as `[mon, thu]` | every day |

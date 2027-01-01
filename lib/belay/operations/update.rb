@@ -7,7 +7,9 @@ module Belay
     class Update < Job
       def call
         @release = storage.releases.of(service.id).find { it.id == run.release_id } or raise Fail, "#{run.to} is not on offer any more"
+        ensure_same_images
         @live = workshop.live(service)
+        ensure_known(@live)
         ensure_drilled
         ensure_room(@live)
         @before, @running = @live.pins, @live.running
@@ -15,10 +17,25 @@ module Belay
         attempt(run.steps)
       rescue Fell => e
         steps = better_steps(e) or raise
-        attempt(steps)
+        try_again(steps, e)
       end
 
       private
+
+      # What counts is how the first try ended, when the second one cannot even begin.
+      def try_again(steps, first)
+        attempt(steps)
+      rescue Fell
+        raise
+      rescue Fail => e
+        raise Fell.new("#{first.message}. A second try could not begin: #{e.message}", first.outcome, logs: first.logs)
+      end
+
+      # Somebody decided about exact images, or those images have waited. Under the same version there can be others by now.
+      def ensure_same_images
+        return if run.images.nil? || run.images == Domain::Release.stamp(@release.digests)
+        raise Refuse, "#{run.to} was published again with other images in the meantime, so it has to wait again"
+      end
 
       def attempt(steps)
         pins = pins_with(steps)
@@ -29,9 +46,9 @@ module Belay
         model = @live.verify(pins)
         rehearse(@live) { |hop, tally| hop.call(tally:) { change(it, pins, steps) } }
         raise Fail, "the files in #{service.folder} changed while Belay was working" if @live.verify(pins) != model
-        journal = open_journal("#{run.from}-to-#{run.to}")
+        journal = open_journal("#{run.from}-to-#{run.to}", @live)
         keep_images(@before, run.from)
-        now = hop(@live, journal).call(tally: healthy_now(@live), facts: facts(digests: @release.digests)) { change(it, pins, steps) }
+        now = hop(@live, journal).call(tally: healthy_now(@live), facts: facts(digests: @release.digests, before: @before.transform_values { it.image.digest })) { change(it, pins, steps) }
         ledger.installed(run, service, digests: @release.digests, steps:, tally: now)
       end
 

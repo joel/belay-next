@@ -42,7 +42,7 @@ module Belay
       # Removes what a crash left behind, and lets frozen services go on.
       def sweep
         Dir[File.join(@copies, "belay-*", Copy::FROZEN)].each { @daemon.unpause(File.readlines(it, chomp: true)) }
-        ids = [Copy::LABEL, Daemon::HELPER].flat_map { @daemon.docker("ps", "-aq", "--filter", "label=#{it}").split }
+        ids = [Copy::LABEL, Daemon::HELPER].flat_map { @daemon.ours(it) }.uniq
         @daemon.try("rm", "-f", "-v", *ids) if ids.any?
         networks = @daemon.docker("network", "ls", "--format", "{{.Name}}", "--filter", "name=belay-").split
         networks.select { it.match?(/\Abelay-\h{8}_default\z/) }.each { @daemon.try("network", "rm", it) }

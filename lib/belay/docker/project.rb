@@ -29,8 +29,9 @@ module Belay
 
       def override = Override.new(File.exist?(path(OVERRIDE)) ? File.read(path(OVERRIDE)) : "")
 
-      def write(override)
-        override.empty? ? DurableFile.delete(path(OVERRIDE)) : DurableFile.write(path(OVERRIDE), override.text)
+      # secret: it holds values of variables, which can be passwords. Then only the owner and the group may read it.
+      def write(override, secret: false)
+        override.empty? ? DurableFile.delete(path(OVERRIDE)) : DurableFile.write(path(OVERRIDE), override.text, secret:)
         @model = nil
       end
 

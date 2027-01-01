@@ -11,7 +11,10 @@ RSpec.describe Belay::Operations::Recover do
   let(:run) { queued.then { storage.runs.change(it.id, status: :running, started_at: clock.now, backup: journal.folder) } }
   let(:facts) { {"run" => run.id, "kind" => "update", "title" => "Wiki", "service" => {"id" => "wiki"}, "blocks" => {"app" => "1.0"}, "digests" => {"app" => "sha256:b"}} }
 
-  def recover = described_class.new(ports, services:, say: lines.method(:<<)).call
+  def recover(services: self.services)
+    lost = Belay::Operations::Rescue.new(workshop:, journals:, clock:, say: lines.method(:<<)).call
+    described_class.new(ports, services:).call(lost)
+  end
 
   def after = storage.runs.find(run.id)
 
@@ -53,7 +56,7 @@ RSpec.describe Belay::Operations::Recover do
 
   it "needs neither the database nor belay.yml to bring a service back" do
     journal.begin(facts.merge("run" => 4711))
-    described_class.new(ports, services: {}, say: lines.method(:<<)).call
+    recover(services: {})
     expect(workshop.stack.container).to eq(version: "1.0", running: true)
     expect(journals.unfinished).to be_empty
   end

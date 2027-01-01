@@ -70,7 +70,7 @@ RSpec.describe "A service on a real Docker", :docker do
     Belay::Domain::Service.new(id: "wiki", folder: @folder, updates: ["app"], data: ["./data", "volume:store"], ready_seconds: 30, stable_seconds: 2,
       check: Belay::Domain::Check.new(url: "http://127.0.0.1:#{@web}/index.html", contains: "three rows"))
   end
-  let(:daemon) { Belay::Docker::Daemon.new(helper: "curlimages/curl:8.16.0") }
+  let(:daemon) { Belay::Docker::Daemon.new(helper: "curlimages/curl:8.16.0@sha256:463eaf6072688fe96ac64fa623fe73e1dbe25d8ad6c34404a669ad3ce1f104b6") }
   let(:workshop) { Belay::Docker::Workshop.new(daemon:, copies: "#{@root}/copies") }
   let(:journals) { Belay::Storage::Journals.new("#{@root}/backups") }
   let(:lines) { [] }
@@ -78,6 +78,7 @@ RSpec.describe "A service on a real Docker", :docker do
   let(:clock) {
     Class.new {
       def now = Time.now
+      def ticks = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       def sleep(seconds) = Kernel.sleep(seconds)
     }.new
   }

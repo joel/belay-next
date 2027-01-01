@@ -15,6 +15,7 @@ else
   require "bundler/setup"
 end
 
+Encoding.default_external = Encoding::UTF_8 # files and programs speak UTF-8, whatever the server's language is set to
 $LOAD_PATH.unshift File.join(root, "lib")
 require "belay"
 

@@ -68,11 +68,4 @@ RSpec.describe Belay::Engine::Dispatcher do
     expect(storage.deliveries.due(clock.now)).to be_empty
     expect(storage.deliveries.troubles["phone"].first).to include "does not exist"
   end
-
-  it "says it directly when nothing can be stored" do
-    dispatcher.shout("Wiki is down")
-    expect(phone.heard).to eq ["Wiki is down"]
-    phone.broken = true
-    expect { dispatcher.shout("Wiki is down") }.not_to raise_error
-  end
 end

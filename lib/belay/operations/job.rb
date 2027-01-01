@@ -79,8 +79,16 @@ module Belay
         raise Fell.new("on the copy, #{e.message}", :rehearsal, logs: e.logs) # however badly it ended there, the service runs
       end
 
-      def open_journal(label)
-        journals.open(service.id, label).tap { |journal| storage.runs.change(run.id, backup: journal.folder) }
+      def open_journal(label, live)
+        journals.open(service.id, label).tap { |journal| storage.runs.change(run.id, backup: journal.folder, places: live.places) }
+      end
+
+      # Everything that Belay decides rests on its last look. When somebody changed the service by hand since, a run could
+      # bring an old version onto the data of a new one.
+      def ensure_known(live)
+        return if storage.cares.fetch(service.id).digests == live.pins.transform_values { it.image.digest }
+        storage.facts[:check_wanted] = true
+        raise Refuse, "something else runs than at the last look, so somebody changed it in the meantime. Belay looks again now; then ask once more"
       end
 
       # For the history, and for the recovery after a power cut, which has nothing else.

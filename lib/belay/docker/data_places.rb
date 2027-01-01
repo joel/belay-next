@@ -13,6 +13,12 @@ module Belay
           find . -type f -print0 | sort -z | xargs -0 -r sha256sum; } | sha256sum | cut -c1-64
       SH
 
+      # Another disk inside a data folder would be emptied together with it, and it may hold anything.
+      ALONE = <<~SH
+        inside=$(awk '$5 ~ "^/d/" { print substr($5, 4) }' /proc/self/mountinfo | head -n 1)
+        [ -z "$inside" ] || { echo "another disk is mounted in it, at $inside. Belay cannot put such a folder back safely" >&2; exit 9; }
+      SH
+
       attr_reader :places
 
       def initialize(daemon, places) = (@daemon, @places = daemon, places)
@@ -38,7 +44,7 @@ module Belay
           raise Fail, "the backup holds other data folders than belay.yml lists now"
         end
         saved.each do |one|
-          @daemon.help(<<~SH, places: [[one["place"], "/d", "rw"], [folder, "/o", "ro"]])
+          @daemon.help(ALONE + <<~SH, places: [[one["place"], "/d", "rw"], [folder, "/o", "ro"]])
             tar -tzf /o/#{one["file"]} >/dev/null
             find /d -mindepth 1 -maxdepth 1 -exec rm -rf {} +
             tar -xzf /o/#{one["file"]} -C /d
@@ -48,14 +54,22 @@ module Belay
         end
       end
 
+      def same?(saved) = saved.all? { fingerprint(it["place"]) == it["fingerprint"] }
+
       def copy_to(others)
         @places.zip(others) do |from, to|
           @daemon.help("cp -a /s/. /d/; chown $(stat -c %u:%g /s) /d; chmod $(stat -c %a /s) /d", places: [[from, "/s", "ro"], [to, "/d", "rw"]])
         end
       end
 
-      # In bytes.
-      def size = @places.sum { @daemon.help("du -sk /d | cut -f1", places: [[it, "/d", "ro"]]).to_i * 1024 }
+      # In bytes. Every job asks for it first, so it is also where an unsuitable folder is noticed before anything stops.
+      def size
+        @places.sum do |place|
+          @daemon.help("#{ALONE}du -sk /d | cut -f1", places: [[place, "/d", "ro"]]).to_i * 1024
+        rescue Fail => e
+          raise Refuse, "the data folder #{place} cannot be backed up: #{e.message[/another disk.*/m] || e.message}"
+        end
+      end
 
       # What a bad update could do. Only ever used on the data of a copy, for the fire drill.
       def spoil

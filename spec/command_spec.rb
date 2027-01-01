@@ -20,6 +20,12 @@ RSpec.describe Belay::Command do
     expect { command.call("sh", "-c", "sleep 30 & wait", timeout: 0.1) }.to raise_error Belay::Fail, /took longer/
   end
 
+  it "does not wait for a child that the program left behind" do
+    began = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    expect(command.out!("sh", "-c", "sleep 30 & echo done")).to eq "done\n"
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - began).to be < 10
+  end
+
   it "says in words what went wrong" do
     expect { command.out!("sh", "-c", "echo no space left >&2; exit 1") }.to raise_error Belay::Fail, /no space left/
     expect { command.out!("no-such-program") }.to raise_error Belay::Fail, /not installed/

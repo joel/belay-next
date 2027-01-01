@@ -7,6 +7,7 @@ module Belay
     class Loop
       EVERY = 5 # seconds
       AGAIN = 24 * 60 * 60 # seconds until notes that nobody could read are tried once more
+      STALE = 8 * 60 * 60 # seconds until a planned run that did not get its turn waits for the next planned time
 
       def initialize(settings:, storage:, agenda:, worker:, look:, ledger:, clock:)
         @settings, @storage, @agenda, @worker, @look, @ledger, @clock = settings, storage, agenda, worker, look, ledger, clock
@@ -54,13 +55,14 @@ module Belay
 
       # Much can have happened since it was planned: a pause, a newer version, a failure.
       def still_due?(run)
+        return false if @clock.now - run.created_at > STALE # the owner chose the days and the hour
         service = @settings.services[run.service_id]
         service && @agenda.due(service)&.id == run.release_id
       end
 
       def look_around
         last = @storage.facts[:checked_at]
-        return unless @storage.facts[:check_wanted] || last.nil? || @clock.now - last >= @settings.check_every
+        return unless @storage.facts[:check_wanted] || last.nil? || !(0...@settings.check_every).cover?(@clock.now - last) # also when the clock was wrong
         look_at_all
         true
       end
@@ -117,7 +119,8 @@ module Belay
 
       def queue(service, plan, kind, **more)
         from = @storage.cares.fetch(service.id).version.text
-        @storage.runs.queue(service_id: service.id, kind:, asked_by: :plan, from:, to: plan.release.version.text, release_id: plan.id, covers: plan.covers, **more)
+        @storage.runs.queue(service_id: service.id, kind:, asked_by: :plan, from:, to: plan.release.version.text, release_id: plan.id, covers: plan.covers,
+          images: Domain::Release.stamp(plan.release.digests), **more)
       end
 
       # Tells the owner once that a release needs them.

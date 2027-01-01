@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "securerandom"
+
 module Belay
   # Writes small files that must survive a power cut: either the old content is there afterwards, or the whole new one.
   module DurableFile
@@ -7,11 +9,16 @@ module Belay
 
     # The file and then its folder are flushed to the disk, because a rename that is only in memory is lost with the power.
     # A file that is already there keeps its mode and, if possible, its owner: somebody else may have to read it.
-    def write(path, text, mode: 0o600)
-      fresh = "#{path}.new"
+    # When the path is a link, for example into the owner's git folder, the file behind it is written.
+    #
+    # secret: nobody but the owner and the group may read it from now on.
+    def write(path, text, mode: 0o600, secret: false)
+      path = File.realpath(path) if File.symlink?(path) && File.exist?(path)
+      fresh = "#{path}.#{SecureRandom.hex(4)}.new" # a name that nobody can prepare a link for
       before = File.stat(path) if File.exist?(path)
       mode = before.mode & 0o777 if before
-      File.open(fresh, File::WRONLY | File::CREAT | File::TRUNC, mode) do |file|
+      mode &= 0o770 if secret
+      File.open(fresh, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, mode) do |file|
         file.chmod(mode)
         keep_owner(file, before)
         file.write(text)
@@ -19,6 +26,9 @@ module Belay
       end
       File.rename(fresh, path)
       flush_folder(File.dirname(path))
+    rescue
+      File.unlink(fresh) if fresh && File.exist?(fresh)
+      raise
     end
 
     def delete(path)

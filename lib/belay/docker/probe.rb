@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "securerandom"
 require "uri"
 
 module Belay
@@ -33,9 +34,9 @@ module Belay
         words = ["-sSk", "--max-time", "10", "--max-filesize", "5000000", "-w", REPORT]
         words += ["-H", "Host: #{host}"] if host
         words += ["--connect-to", "#{address(url)}:#{@detour.call(url)}"] if @detour
-        result = @daemon.try("run", "--rm", "--network", @network, "--label", "#{Daemon::HELPER}=1", "--log-driver", "none",
-          "--entrypoint", "curl", @daemon.helper, *words, "--", url, timeout: 60)
-        raise Fail, "no answer from #{url}: #{result.err.strip[-200..] || result.err.strip}" unless result.ok?
+        result = @daemon.try("run", "--rm", "--network", @network, "--name", "belay-helper-#{SecureRandom.hex(4)}", "--label", "#{Daemon::HELPER}=1",
+          "--log-driver", "none", "--pull", "never", "--entrypoint", "curl", @daemon.helper, *words, "--", url, timeout: 60)
+        raise Fail, "no answer from #{url}: #{Redaction.hide(result.err.strip).then { it[-200..] || it }}" unless result.ok?
         report = result.err.match(/^belay (?<status>\d+) (?<headers>\{.*\})/m) or raise Fail, "no answer from #{url}"
         Answer.new(status: report[:status].to_i, headers: JSON.parse(report[:headers]).transform_values { it.join(", ") }, body: result.out)
       end

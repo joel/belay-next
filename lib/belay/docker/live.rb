@@ -45,18 +45,17 @@ module Belay
 
       def put(blocks) = @project.write(blocks.reduce(@project.override) { |override, (name, block)| override.put(name, block) })
 
-      # The model that Compose will use with these pins. Raises when it does not do what the pins say: for example, a variable
-      # cannot be taken away here when it comes from a list or from an env_file.
+      # The model that Compose will use with these pins.
+      #
+      # Compose is the judge of what Belay writes, because a file can hold more than Belay understands: variables, anchors,
+      # services that take over each other's lines. Raises when the pins do not have their effect (a variable cannot be taken
+      # away here when it comes from a list or from an env_file), and when they have any other effect.
       def model_with(pins)
-        after = @project.model_with(pinned(pins))
-        pins.each do |name, pin|
-          service = after["services"].fetch(name)
-          raise Refuse, "Docker Compose does not follow Belay's pin for #{name}" unless service["image"] == pin.image.to_s
-          pin.environment.each do |variable, value|
-            next if (service["environment"] || {})[variable] == value&.gsub("$") { "$$" } && (value || !(service["environment"] || {}).key?(variable))
-            raise Refuse, "#{variable} of #{name} cannot be #{value ? "set" : "taken away"} from the override file; change it in #{@project.folder} yourself"
-          end
-        end
+        now = @project.override
+        changed = pins.to_h { |name, pin| [name, pin.environment.reject { |key, value| now.pin_of(name)&.environment.to_h.then { it.key?(key) && it[key] == value } }] }
+        after = @project.model_with(pins.reduce(now) { |override, (name, pin)| override.pin(name, pin) })
+        pins.each { |name, pin| ensure_effect(name, after["services"].fetch(name), pin.image, changed[name]) }
+        ensure_nothing_else(rest_of(model, changed), rest_of(after, changed))
         after
       end
 
@@ -79,7 +78,8 @@ module Belay
       end
 
       def pin(pins)
-        @project.write(pinned(pins))
+        override = pins.reduce(@project.override) { |before, (name, pin)| before.pin(name, pin) }
+        @project.write(override, secret: pins.each_value.any? { it.environment.any? })
         return if @rehearsed.nil? || @project.model == @rehearsed
         raise Fail, "the files in #{@project.folder} changed while Belay was working"
       end
@@ -87,7 +87,7 @@ module Belay
       # Everything that is needed to bring this service back without belay.yml and without the database.
       def story
         {"folder" => @project.folder, "file" => @project.file, "blocks" => blocks, "data" => data.places, "service" => Story.of(@service),
-         "policies" => policies(containers.values.flatten), "files" => @project.fingerprint}
+         "policies" => policies, "files" => @project.fingerprint}
       end
 
       # What a fire drill proves: this data, these containers, these places to write to.
@@ -109,7 +109,33 @@ module Belay
 
       private
 
-      def pinned(pins) = pins.reduce(@project.override) { |override, (name, pin)| override.pin(name, pin) }
+      def ensure_effect(name, service, image, variables)
+        raise Refuse, "Docker Compose does not follow Belay's pin for #{name}" unless service["image"] == image.to_s
+        environment = service["environment"] || {}
+        variables.each do |variable, value|
+          next if environment[variable] == value&.gsub("$") { "$$" } && (value || !environment.key?(variable))
+          raise Refuse, "#{variable} of #{name} cannot be #{value ? "set" : "taken away"} from the override file; change it in #{@project.folder} yourself"
+        end
+      end
+
+      # A model without what Belay means to change: the images, its own labels, and some variables.
+      def rest_of(model, changed)
+        services = model["services"].to_h do |name, service|
+          next [name, service] unless changed.key?(name)
+          left = {"labels" => Override::LABELS.keys, "environment" => changed[name].keys}.to_h { |key, ours| [key, (service[key] || {}).except(*ours)] }
+          [name, service.except("image").merge(left)]
+        end
+        model.merge("services" => services)
+      end
+
+      def ensure_nothing_else(before, after)
+        return if before == after
+        name = (before["services"].keys | after["services"].keys).find { before["services"][it] != after["services"][it] }
+        one, other = [before, after].map { it["services"][name] || {} }
+        what = (one.keys | other.keys).find { one[it] != other[it] }
+        raise Refuse, "writing its version into #{Project::OVERRIDE} would also change #{name ? "the #{what || "settings"} of #{name}" : "the project"}. " \
+          "Move what stands there for #{name || "it"} into the compose file, then Belay can write beside it"
+      end
 
       # "./data" is a folder beside the compose file, "volume:db" a volume by its name in the compose file.
       def place(text)
@@ -131,7 +157,7 @@ module Belay
         # An image loses its name when the next one is downloaded under the same tag. Docker's newer store knows its digest still.
         digest ||= image&.dig("Descriptor", "digest") if names.empty?
         variables = (container.dig("Config", "Env") || []).to_h { |line| line.split("=", 2).then { |name, value| [name, value.to_s] } }
-        Domain::Running.new(image: named.with(digest:), created_at: image && Time.iso8601(image["Created"]),
+        Domain::Running.new(image: named.with(digest:), created_at: image&.[]("Created")&.then { Time.iso8601(it) },
           labels: image&.dig("Config", "Labels") || {}, environment: variables)
       end
     end

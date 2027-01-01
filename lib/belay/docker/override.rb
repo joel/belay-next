@@ -103,8 +103,11 @@ module Belay
       end
 
       def change(service, pin)
-        parts = sections(service)
-        fresh = {"image" => image_line(pin), "labels" => labels(parts["labels"]), "environment" => environment(parts["environment"], pin)}
+        parts, inner = sections(service), inner(service)
+        fresh = {
+          "image" => image_line(pin, inner), "labels" => section("labels", parts["labels"], values(parts["labels"]).merge(LABELS), inner),
+          "environment" => section("environment", parts["environment"], pin.environment, inner)
+        }
         known, missing = fresh.partition { |name, _| parts[name] }
         edits = known.to_h { |name, lines| [parts[name].lines, lines] }
         after = @services[service].lines.end
@@ -113,26 +116,44 @@ module Belay
       end
 
       def block(service, pin)
-        "#{" " * indent}#{service}:\n#{image_line(pin)}#{labels(nil)}#{environment(nil, pin)}"
+        inner = inner(service)
+        "#{" " * indent}#{service}:\n#{image_line(pin, inner)}#{section("labels", nil, LABELS, inner)}#{section("environment", nil, pin.environment, inner)}"
       end
 
-      def image_line(pin) = "#{inner}image: #{pin.image.to_s.to_json}\n"
+      def image_line(pin, inner) = "#{inner}image: #{pin.image.to_s.to_json}\n"
 
-      def labels(entry) = section("labels", values(entry).merge(LABELS).map { |name, value| ["#{name}: ", escape(value).to_json] })
+      # The labels or the variables of a service. A line whose value stays is kept as it is: a person may have written
+      # ${VARIABLE} or a comment there.
+      def section(name, entry, wanted, inner)
+        return "" if wanted.empty?
+        before, written = values(entry), rows(entry)
+        first = written.values.first
+        head = first ? @lines[entry.lines.begin...first.begin].join : "#{inner}#{name}:\n"
+        margin = first ? @lines[first.begin][/\A */] : "#{inner}  "
+        list = first && entry.node.is_a?(Psych::Nodes::Sequence)
+        head + wanted.map { |key, value| (written[key] && before[key] == value) ? ended(@lines[written[key]].join) : margin + row(key, value, list) }.join
+      end
 
-      # Lines whose value stays are kept as they are: a person may have written ${VARIABLE} there, which must not be escaped.
-      def environment(entry, pin)
-        written = (entry&.node.is_a?(Psych::Nodes::Mapping) && !entry.node.children.empty?) ? entries(entry.node, entry.lines.end) : {}
-        before = values(entry)
-        return "" if pin.environment.empty?
-        kept = pin.environment.map do |name, value|
-          next @lines[written[name].lines].join if written[name] && before[name] == value && block_style?(entry.node)
-          "#{inner}  #{name}: #{value.nil? ? "!reset null" : escape(value).to_json}\n"
+      def row(key, value, list)
+        return "#{key}: #{value.nil? ? "!reset null" : escape(value).to_json}\n" unless list
+        raise Refuse, "docker-compose.override.yml has #{key} in a list, where nothing can be taken away. Write it as 'NAME: value' lines" if value.nil?
+        "- #{"#{key}=#{escape(value)}".to_json}\n"
+      end
+
+      # {name => its lines} of a section that is written line by line, as a mapping or as a list.
+      def rows(entry)
+        node = entry&.node
+        case node
+        when Psych::Nodes::Mapping then (block_style?(node) && node.children.any?) ? entries(node, entry.lines.end).transform_values(&:lines) : {}
+        when Psych::Nodes::Sequence
+          return {} unless node.style == Psych::Nodes::Sequence::BLOCK
+          node.children.each_with_index.to_h do |item, index|
+            following = node.children[index + 1]&.start_line || entry.lines.end
+            [item.value.split("=", 2).first, item.start_line...own_end(item.start_line, following)]
+          end
+        else {}
         end
-        "#{inner}environment:\n#{kept.map { ended(it) }.join}"
       end
-
-      def section(name, rows) = "#{inner}#{name}:\n#{rows.map { |key, value| "#{inner}  #{key}#{value}\n" }.join}"
 
       # Compose reads $ as the start of a variable, and $$ as the character.
       def escape(value) = value.to_s.gsub("$") { "$$" }
@@ -160,8 +181,9 @@ module Belay
       end
 
       def services
-        document = YAML.parse(@text)
-        root = document.root if document
+        documents = YAML.parse_stream(@text).children
+        raise Refuse, "docker-compose.override.yml holds more than one document" if documents.size > 1
+        root = documents.first&.root
         raise Refuse, "docker-compose.override.yml is not a Compose file" unless root.nil? || root.is_a?(Psych::Nodes::Mapping)
         @root = root ? entries(root, @lines.size) : {}
         node = @root["services"]&.node
@@ -195,7 +217,11 @@ module Belay
 
       def indent = @services.values.first ? @lines[@services.values.first.lines.begin][/\A */].size : 2
 
-      def inner = " " * (indent + 2)
+      # How far the lines of a service stand in. An owner who uses four spaces goes on with four.
+      def inner(service)
+        first = @services[service] && sections(service).values.first
+        first ? @lines[first.lines.begin][/\A */] : " " * (indent * 2)
+      end
 
       def ended(text) = (text.empty? || text.end_with?("\n")) ? text : "#{text}\n"
 

@@ -9,18 +9,22 @@ module Belay
     class Isolation
       KEPT = %w[
         image command entrypoint environment user working_dir read_only cap_add cap_drop security_opt tmpfs shm_size healthcheck init
-        ulimits hostname stop_grace_period stop_signal group_add mem_limit platform restart tty configs secrets
+        ulimits hostname stop_grace_period stop_signal group_add mem_limit pids_limit cpus platform restart tty configs secrets
       ].freeze
-      UNSAFE = %w[ALL SYS_ADMIN NET_ADMIN SYS_MODULE SYS_RAWIO SYS_PTRACE BPF DAC_READ_SEARCH].freeze
+      # What Docker gives to everybody, and what does not lead out of a container.
+      HARMLESS = %w[
+        AUDIT_WRITE CHOWN DAC_OVERRIDE FOWNER FSETID KILL MKNOD NET_BIND_SERVICE NET_RAW SETFCAP SETGID SETPCAP SETUID SYS_CHROOT
+        IPC_LOCK SYS_NICE SYS_RESOURCE
+      ].freeze
       HOST = [["privileged", true], %w[pid host], %w[ipc host], %w[userns_mode host]].freeze
       # Places of this server that lead back to it.
       DOORS = %r{\A(/|/dev|/proc|/sys|/(var/)?run(/.*)?|.*\.sock)\z}
 
       # data: where the copy of each data place lies · scratch: a folder for everything that starts empty
-      def initialize(live, name:, data:, scratch:, holder:, isolated_gateway: true)
+      def initialize(live, name:, data:, scratch:, holder:, daemon:)
         @live, @name, @holder, @scratch = live, name, holder, scratch
         @moved = live.data.places.zip(data).to_h
-        @isolated_gateway = isolated_gateway
+        @daemon, @sockets = daemon, {}
       end
 
       def host_network? = modes.include?("host")
@@ -39,7 +43,6 @@ module Belay
 
       # Internal: no way out. With an isolated gateway the server itself cannot be reached either.
       def network
-        return {"internal" => true} unless @isolated_gateway
         {"internal" => true, "driver_opts" => {"com.docker.network.bridge.gateway_mode_ipv4" => "isolated"}}
       end
 
@@ -60,8 +63,8 @@ module Belay
         raise Refuse, "#{name} runs with #{key}: #{value}, so a copy would not be separate from this server" if key
         raise Refuse, "#{name} uses devices of this server; a copy would fight over them" if source["devices"]&.any?
         raise Refuse, "#{name} is built here; Belay cannot make a copy of it" if source["build"]
-        unsafe = (source["cap_add"] || []).map { it.delete_prefix("CAP_") } & UNSAFE
-        raise Refuse, "#{name} has the capability #{unsafe.join(", ")}, so a copy would not be separate from this server" if unsafe.any?
+        more = (source["cap_add"] || []).map { it.upcase.delete_prefix("CAP_") } - HARMLESS
+        raise Refuse, "#{name} has the capability #{more.join(", ")}, so a copy would not be separate from this server" if more.any?
       end
 
       def connect(name, source, copy)
@@ -85,8 +88,14 @@ module Belay
         return bind(empty(root, mount.source.delete_prefix(root), like: mount.source), mount.target, !mount.writable) if root
         return bind(empty([name, mount.target]), mount.target, false) if mount.writable
         raise Refuse, "#{name} reads the volume #{mount.source}; list it under data or ignore" unless mount.kind == "bind"
-        raise Refuse, "#{name} can reach a socket in #{mount.source}; a copy would reach it too" if Places.socket_in?(mount.source)
+        raise Refuse, "#{name} can reach a socket in #{mount.source}; a copy would reach it too" if socket_in?(mount.source)
         bind(mount.source, mount.target, true) # settings that it only reads
+      end
+
+      # A socket reaches a living process, even through a mount that is read only. The helper looks, because it sees every
+      # folder of the server. The engine may live in a container, or not be allowed to enter one.
+      def socket_in?(place)
+        @sockets.fetch(place) { @sockets[place] = !@daemon.help("find /d -maxdepth 8 -type s | head -n 1", places: [[place, "/d", "ro"]]).strip.empty? }
       end
 
       def refuse_doors(name, mount)
@@ -100,9 +109,12 @@ module Belay
       end
 
       # What may be lost starts empty in the copy. Services that share such a place share the empty one too.
+      # Each is made once: when the copy has run, its containers may have put something else there.
       def empty(key, below = "", like: nil)
         @empty ||= {}
         place = (@empty[key] ||= File.join(@scratch, @empty.size.to_s)) + below
+        return place if (@made ||= {})[place]
+        @made[place] = true
         if like&.start_with?("/") && File.file?(like)
           FileUtils.mkdir_p(File.dirname(place))
           FileUtils.touch(place)

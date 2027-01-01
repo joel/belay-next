@@ -14,8 +14,8 @@ module Belay
 
       # Returns the Tally of now. Raises Fail with the reason when it does not become healthy.
       #
-      # trusting: the way back. Checks of plugins are only reported then, because a plugin may never stand between the owner
-      # and a running service.
+      # trusting: the way back. Then the numbers and the checks of plugins are only reported. The data was compared byte by byte
+      # already, and a plugin may never stand between the owner and a running service.
       def healthy(since:, base: nil, ready: service.ready_seconds, stable: service.stable_seconds, trusting: false)
         observer = @stack.observe(since:)
         first = wait(ready) { observer.look.tap { ask unless trusting } }
@@ -23,8 +23,9 @@ module Belay
         @clock.sleep(stable)
         raise Fail, "it restarted while it was being watched" unless observer.look == first
         tally = Domain::Tally.new(counts: @stack.counts, numbers: trusting ? {} : ask)
-        lost = base&.lost(tally, names)
-        raise Fail, lost if lost
+        fewer = base&.fewer(tally, names)
+        raise Fail, "#{fewer}: data is missing" if fewer && !trusting
+        @log.call("between the count and the stop, #{fewer}") if fewer
         report if trusting
         @log.call(["it is well", *names.zip(tally.counts).map { |name, count| "#{name} is #{count}" }].join("; "))
         tally
@@ -37,7 +38,7 @@ module Belay
       def names = service.counts.map { it.what || "the count in #{it.service}" }
 
       def wait(ready)
-        ends, said = @clock.now + ready, nil
+        ends, said = @clock.ticks + ready, nil # not the time of day: a server often learns that after it has started
         begin
           yield
         rescue Final, Refuse # waiting would not change it
@@ -45,7 +46,7 @@ module Belay
         rescue Fail => e
           @log.call("waiting: #{e.message}") if e.message != said
           said = e.message
-          raise Fail, "not healthy after #{ready} seconds: #{said}" if @clock.now >= ends
+          raise Fail, "not healthy after #{ready} seconds: #{said}" if @clock.ticks >= ends
           @clock.sleep(EVERY)
           retry
         end

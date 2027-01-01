@@ -41,9 +41,7 @@ module Belay
       def transaction
         @lock.synchronize do
           next yield if @db.transaction_active?
-          result = @db.transaction(:immediate) { yield }
-          @pulse += 1
-          result
+          all_or_nothing { yield }
         end
       end
 
@@ -63,7 +61,20 @@ module Belay
 
       private
 
+      # Only a block that came to its end is stored. One that was left in any other way is not, also when its thread was killed.
+      def all_or_nothing
+        @db.execute("BEGIN IMMEDIATE")
+        result = yield
+        @db.execute("COMMIT")
+        @pulse += 1
+        complete = true
+        result
+      ensure
+        @db.execute("ROLLBACK") if !complete && @db.transaction_active?
+      end
+
       def connect(path)
+        File.open(path, File::WRONLY | File::CREAT, 0o600) { it.chmod(0o600) } # it knows the names of everything that runs here
         db = SQLite3::Database.new(path)
         db.busy_timeout = 5_000
         # FULL: what was said to be stored is on the disk, also when the power fails one moment later.
@@ -74,6 +85,9 @@ module Belay
 
       def migrate(db)
         known = db.get_first_value("PRAGMA user_version")
+        if known.zero? && db.get_first_value("SELECT 1 FROM sqlite_master WHERE name = 'kv'")
+          raise Fail, "this folder is the state of Belay 0.1. Choose another one with 'state' in belay.yml, and then: belay move-in #{File.dirname(db.filename)}"
+        end
         raise Fail, "the database was written by a newer Belay; go back to that version" if known > MIGRATIONS.size
         MIGRATIONS.drop(known).each.with_index(known + 1) do |sql, number|
           db.transaction { db.execute_batch("#{sql}; PRAGMA user_version = #{number};") }

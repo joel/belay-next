@@ -22,15 +22,14 @@ module Belay
         @holder = "#{@name}-net"
         places = live.data.places.each_index.map { File.join(@root, "data", it.to_s) }
         @data = DataPlaces.new(daemon, places)
-        @isolation = Isolation.new(live, name: @name, data: places, scratch: File.join(@root, "scratch"), holder: @holder,
-          isolated_gateway: daemon.version >= 28)
+        @isolation = Isolation.new(live, name: @name, data: places, scratch: File.join(@root, "scratch"), holder: @holder, daemon:)
       end
 
       # Raises Refuse before anything is copied when this service cannot be copied safely.
       def build
+        raise Refuse, "a copy can only be locked in with Docker 28 or newer; this is Docker #{@daemon.version}" if @daemon.version < 28
+        FileUtils.mkdir_p([@root, *data.places], mode: 0o700)
         use(@live.model)
-        FileUtils.mkdir_p(data.places, mode: 0o700)
-        File.chmod(0o700, @root)
         write
         take_data
         hold_network if @isolation.host_network?
@@ -64,7 +63,7 @@ module Belay
       def destroy
         @daemon.try("compose", "-p", @name, "-f", plan, "down", "-v", "--remove-orphans", "--timeout", "5") if File.exist?(plan)
         @daemon.try("rm", "-f", @holder)
-        self.class.erase(@daemon, @root)
+        self.class.erase(@daemon, @root) unless File.exist?(File.join(@root, FROZEN)) # the next start must know whom to let go on
       end
 
       # The data belongs to whoever the service runs as, so only root can delete it.
@@ -92,16 +91,25 @@ module Belay
           stray = service["volumes"].find { !it["read_only"] && !(it["type"] == "bind" && it["source"].start_with?("#{@root}/")) }
           raise Refuse, "the copy of #{name} would write to live data in #{stray["source"]}" if stray
         end
+        refuse_nested(model["services"].values.flat_map { it["volumes"] })
         open = model["networks"].size != 1 || !model["networks"]["default"]["internal"]
         raise Refuse, "the copy would have a way out" if open
         model
+      end
+
+      # Inside a folder that it can write, a program can put a link in the place of a folder. Docker follows it when it mounts
+      # that one for the next container, and then the copy is no longer separate.
+      def refuse_nested(mounts)
+        outer = mounts.reject { it["read_only"] }.map { it["source"] }.uniq
+        inner = mounts.find { |mount| outer.any? { mount["source"].start_with?("#{it}/") } } or return
+        raise Refuse, "it mounts one folder inside another (#{inner["source"].delete_prefix("#{@root}/")} at #{inner["target"]}), so a copy could not be kept apart from this server"
       end
 
       # Freezes the live containers for the seconds that the copy takes, so that all files belong to one moment. A database
       # started from it recovers as it would after a power cut.
       def take_data
         return if data.places.empty?
-        ids = @live.containers.values.flatten.select { it.dig("State", "Running") }.map { it["Id"] }
+        ids = @live.containers.values.flatten.select { it.dig("State", "Running") && !it.dig("State", "Paused") }.map { it["Id"] }
         DurableFile.write(File.join(@root, FROZEN), ids.join("\n"))
         began = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
@@ -116,11 +124,11 @@ module Belay
 
       # A service on the network of the server gets a private one with the same addresses and no way out.
       def hold_network
-        listed = @daemon.try("run", "--rm", "--network", "host", "--entrypoint", "ip", @daemon.helper, "-4", "-o", "addr").out
+        listed = @daemon.try("run", "--rm", "--name", "belay-helper-#{SecureRandom.hex(4)}", "--network", "host", "--pull", "never", "--entrypoint", "ip", @daemon.helper, "-4", "-o", "addr").out
         addresses = listed.scan(/inet (\d+\.\d+\.\d+\.\d+)/).flatten.uniq.reject { it.start_with?("127.") }
         script = [*addresses.map { "ip addr add #{it}/32 dev lo" }, "exec sleep 14400"].join("; ")
         @daemon.docker("run", "-d", "--name", @holder, "--network", "none", "--cap-add", "NET_ADMIN", "--user", "0:0",
-          "--label", "#{Daemon::HELPER}=1", "--entrypoint", "sh", @daemon.helper, "-c", script)
+          "--label", "#{Daemon::HELPER}=1", "--pull", "never", "--entrypoint", "sh", @daemon.helper, "-c", script)
       end
 
       # The published port of the live service, as seen inside the network of the copy.

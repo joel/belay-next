@@ -9,8 +9,8 @@ RSpec.describe Belay::Operations::Drill do
   let(:run) { queued(:drill, release_id: nil, covers: []) }
 
   before do
-    know
-    allow(live).to receive_messages(pins: {"app" => "1.0"}, verify: nil, setup: "abc", size: 0)
+    know(digests: {"app" => "sha256:a"})
+    allow(live).to receive_messages(pins: {"app" => Belay::Domain::Pin.new(image: "wiki:1.0@sha256:a")}, verify: nil, setup: "abc", size: 0)
     allow(copy).to receive(:root).and_return("#{@folder}/copy")
     workshop.stack = live
     workshop.copy = copy

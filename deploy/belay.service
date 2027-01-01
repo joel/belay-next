@@ -27,7 +27,7 @@ Restart=always
 RestartSec=10
 # Ask only the engine to stop, and give a running update the time to finish. Whatever is cut off is put right at the next start.
 KillMode=mixed
-TimeoutStopSec=15min
+TimeoutStopSec=1h
 
 # What can be taken away from a program that has Docker, edits compose folders anywhere, and may start Claude Code.
 # Not here: ProtectSystem=strict and ProtectHome, since nobody knows where the compose folders are, and

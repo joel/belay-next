@@ -15,9 +15,14 @@ module Belay
       # Who has to hear of an event. The ledger stores one delivery for each, together with the event.
       def wanting(event) = @subscribers.call.select { it.wants?(event) }.map(&:name)
 
+      # Whatever goes wrong in one round, such as a disk that is full for a moment: the next news must still get through.
       def run
         until @stopping
-          deliver_due
+          begin
+            deliver_due
+          rescue => e
+            @log.call("could not deliver messages this time: #{Redaction.hide(e.message)}")
+          end
           @clock.sleep(EVERY)
         end
       end
@@ -29,16 +34,6 @@ module Belay
         return if due.empty?
         known = @subscribers.call.to_h { [it.name, it] }
         due.each { deliver(it, known[it.subscriber]) }
-      end
-
-      # When the event could not even be stored: everybody hears it once, now.
-      def shout(text, type: "updates.halted")
-        event = Domain::Event.new(type:, at: @clock.now, id: SecureRandom.uuid_v7, data: {text:})
-        @subscribers.call.each do |subscriber|
-          subscriber.call(event) if subscriber.wants?(event)
-        rescue => e
-          @log.call("#{subscriber.name} did not take the message: #{e.message}")
-        end
       end
 
       private

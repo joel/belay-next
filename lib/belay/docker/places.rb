@@ -24,15 +24,6 @@ module Belay
       rescue SystemCallError
         place
       end
-
-      # A socket reaches a living process, even through a mount that is read only.
-      def socket_in?(place, depth = 2)
-        return true if File.socket?(place)
-        depth.positive? && File.directory?(place) &&
-          Dir.each_child(place).first(2000).map { File.join(place, it) }.reject { File.symlink?(it) }.any? { socket_in?(it, depth - 1) }
-      rescue SystemCallError
-        false
-      end
     end
   end
 end

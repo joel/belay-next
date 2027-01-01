@@ -37,24 +37,6 @@ module Fakes
     def installed = []
     def available = []
   end
-
-  # Hands out one stack for everything, and remembers which images may go.
-  class Workshop
-    attr_accessor :stack, :copy
-    attr_reader :forgotten, :swept
-
-    def sweep = @swept = true
-    def rescue(_story) = @stack
-    def glance(_service) = @stack
-    def live(_service) = @stack
-    def rehearse(_live, log:) = yield @copy
-    def copies = "/copies"
-    def disk(folder) = Disk.new(name: folder, free: 10 * 1024**4)
-
-    Disk = Data.define(:name, :free)
-    def images = self
-    def forget(service, except:) = @forgotten = [service, except]
-  end
 end
 
 RSpec.configure { it.include EngineHelpers, file_path: %r{spec/engine/} }

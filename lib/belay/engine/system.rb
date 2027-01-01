@@ -40,14 +40,16 @@ module Belay
       end
 
       # The engine itself.
-      def dispatcher = @dispatcher ||= Dispatcher.new(storage, -> { messengers + plugins.subscribers }, clock:, log:)
+      def dispatcher = @dispatcher ||= Dispatcher.new(storage, method(:listeners), clock:, log:)
+      def alarm = @alarm ||= Alarm.new(File.join(settings.state, "last-alarm"), method(:listeners), clock:, log:)
       def ledger = @ledger ||= Operations::Ledger.new(storage, clock:, subscribers: dispatcher.method(:wanting))
       def agenda = @agenda ||= Agenda.new(settings, storage, clock:)
       def history = @history ||= Operations::History.new(storage, journals)
       def ports = @ports ||= Operations::Ports.new(storage:, journals:, workshop:, sources:, reader:, plugins:, ledger:, clock:)
       def worker = @worker ||= Worker.new(ports, services: settings.services, log:)
       def look = @look ||= Operations::Look.new(ports, tells: Tells.new(daemon:, http:, plugins:), log:)
-      def recover = Operations::Recover.new(ports, services: settings.services, say: log)
+      def rescue_services = Operations::Rescue.new(workshop:, journals:, clock:, say: log).call
+      def recover(lost) = Operations::Recover.new(ports, services: settings.services).call(lost)
       def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:)
 
       # The way in.
@@ -84,7 +86,16 @@ module Belay
       # Runs until somebody stops it, and finishes a running job first.
       def run
         lock
-        recover.call
+        work
+      rescue => e
+        alarm.call(e.is_a?(Stuck) ? e.message : "Belay has stopped: #{Redaction.hide(e.message)}. Nothing is updated until it runs again") if @lock
+        raise
+      end
+
+      private
+
+      def work
+        recover(rescue_services) # the services first: the database can be damaged too
         plugins.sweep
         server = API::Server.new(settings.socket, actions, log:, group: @env["BELAY_SOCKET_GID"])
         threads = [Thread.new { server.run }, Thread.new { dispatcher.run }]
@@ -92,22 +103,28 @@ module Belay
         log.call("Belay #{ReleaseInfo::VERSION} looks after #{settings.services.size} services")
         loop.run
         log.call("stopped")
-      rescue Stuck => e
-        dispatcher.shout(e.message)
-        raise
       ensure
         dispatcher.stop if @dispatcher
         server&.close
         threads&.each(&:kill)
       end
 
-      private
+      # The messengers work without Docker and without the database, so nothing that is wrong with a plugin may stop them.
+      def listeners
+        messengers + begin
+          plugins.subscribers
+        rescue => e
+          log.call("no plugin hears of events: #{Redaction.hide(e.message)}")
+          []
+        end
+      end
 
       # Held for the whole life of the engine. Two engines with one state would stop each other's services.
       def lock
         FileUtils.mkdir_p(settings.state)
-        @lock = File.open(File.join(settings.state, "engine.lock"), File::RDWR | File::CREAT, 0o600)
-        raise Fail, "another Belay engine already works with #{settings.state}" unless @lock.flock(File::LOCK_EX | File::LOCK_NB)
+        file = File.open(File.join(settings.state, "engine.lock"), File::RDWR | File::CREAT, 0o600)
+        raise Fail, "another Belay engine already works with #{settings.state}" unless file.flock(File::LOCK_EX | File::LOCK_NB)
+        @lock = file
       end
     end
   end

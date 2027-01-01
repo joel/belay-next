@@ -20,15 +20,21 @@ module Belay
       private
 
       def perform(run, service)
+        attempt(run, service)
+      rescue Stuck
+        raise
+      rescue => e
+        @log.call("run #{run.id} of #{run.service_id}: #{e.class}: #{Redaction.hide(e.message)}\n#{e.backtrace.first(8).join("\n")}")
+        settle(run, Redaction.hide("Belay itself had a fault (#{e.class}: #{e.message})"))
+      end
+
+      def attempt(run, service)
         @ports.ledger.started(run, service)
         @jobs.fetch(run.kind).new(@ports, service, run).call
       rescue Operations::Fell => e
         fell(run, service, e)
       rescue Fail => e
         @ports.ledger.refused(current(run), service, Redaction.hide(e.message))
-      rescue => e
-        @log.call("run #{run.id} of #{run.service_id}: #{e.class}: #{e.message}\n#{e.backtrace.first(8).join("\n")}")
-        settle(run)
       end
 
       # A backup that cannot be deleted is a matter for the log. The run has ended well all the same.
@@ -57,10 +63,13 @@ module Belay
       end
 
       # Something broke in Belay itself, or while the end was written down. The journal knows what is true.
-      def settle(run)
-        Operations::Recover.new(@ports, services: @services, say: @log).call
-        again = @ports.storage.runs.find(run.id)
-        raise Stuck, "a run of #{run.service_id} ended, but Belay cannot write it down" unless again.over?
+      def settle(run, why)
+        lost = Operations::Rescue.new(workshop: @ports.workshop, journals: @ports.journals, clock: @ports.clock, say: @log).call
+        Operations::Recover.new(@ports, services: @services).call(lost, why:)
+        raise Stuck, "a run of #{run.service_id} ended, but it is still open in the database" unless current(run).over?
+      rescue => e
+        raise if e.is_a?(Stuck)
+        raise Stuck, "a run of #{run.service_id} ended, but Belay cannot write it down: #{Redaction.hide(e.message)}"
       end
 
       def current(run) = @ports.storage.runs.find(run.id)
