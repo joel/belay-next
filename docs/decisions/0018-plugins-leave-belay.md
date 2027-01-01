@@ -23,4 +23,4 @@ All plugins live in the public registry, in a repository of its own, and have th
 ### Consequences
 
 * Good, because Belay's own plugins use the way that everybody uses. If publishing is a nuisance, we notice first.
-* Bad, because a release has to fetch the copy before it is made. That is one command, and a check compares it.
+* Bad, because a release has to fetch the copy before it is made. That is one command. A release stops when the copy is older than 30 days, when no key of the public registry signed it, or when a file does not fit.
