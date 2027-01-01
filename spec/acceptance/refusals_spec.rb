@@ -42,10 +42,12 @@ RSpec.describe "What Belay refuses to look after", :docker do
     expect_refusal(/stranger/)
   end
 
-  it "refuses at once when a copy cannot be checked" do
-    a_new_service(world.layouts.notes(check: {url: "http://127.0.0.1:1/"}, ready_seconds: 6))
+  # Somebody answers there, but it is not this service. So the copy could never be asked.
+  it "refuses at once when the check leads to another service" do
+    a_new_service(world.layouts.notes(check: {url: "#{world.registry.url}/v2/"}, ready_seconds: 6))
     run = adopt
     expect(run["status"]).not_to eq "ok"
-    unless_weak("F37") { expect(run).to have_ended "refused" }
+    expect(run["error"]).to match(/published port/)
+    unless_weak("F37") { expect(run["error"]).not_to match(/not healthy after/) }
   end
 end

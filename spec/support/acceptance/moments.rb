@@ -40,7 +40,9 @@ module Acceptance
     def started? = happened?("start", "app", ":#{@version}")
 
     # The old version was started again after the new one.
-    def started_again? = marker?("returned") && events.rindex { it[0] == "start" && it[2] == "app" && !it[3].include?(":#{@version}") }
+    def started_again? = marker?("returned") && events.any? do |what, project, service, image|
+      what == "start" && project == "notes" && service == "app" && !image.include?(":#{@version}")
+    end
 
     # The new version destroyed the notes, and now they are here again.
     def restored?

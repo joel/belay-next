@@ -11,18 +11,19 @@ module Acceptance
   class Engine
     ENDED = %w[ok refused failed halted].freeze
 
-    attr_reader :state, :backups, :log
+    attr_reader :driver, :state, :backups, :log, :settings
 
-    def initialize(driver, root, docker_env)
-      @driver, @root, @docker_env = driver, root, docker_env
-      @state, @backups, @log = "#{root}/belay/state", "#{root}/belay/backups", "#{root}/engine.log"
+    # name: of its folder and files. Two engines in one world need two.
+    def initialize(driver, root, docker_env, name: "belay")
+      @driver, @root, @docker_env, @name = driver, root, docker_env, name
+      @state, @backups, @log = "#{root}/#{name}/state", "#{root}/#{name}/backups", "#{root}/#{name}.log"
       @settings = {}
     end
 
-    # clock: what the clock on the wall of this server shows when the engine starts.
+    # clock: what the clock on the wall of this server shows when the engine starts, or up to a minute less.
     def start(clock: "15:00:00")
       write_settings
-      @started_at, @started = clock, Time.now
+      @behind = behind(clock)
       @pid = Process.spawn(env(clock), *@driver.command("engine"), :chdir => @root, :pgroup => true, :in => :close, %i[out err] => [log, "a"])
       settle
     end
@@ -49,8 +50,8 @@ module Acceptance
 
     # Lets time pass until the clock on the wall shows this.
     def wait_until(clock)
-      seconds = seconds_of(clock) - seconds_of(@started_at) - (Time.now - @started)
-      sleep(seconds) if seconds.positive?
+      seconds = (seconds_of(clock) - utc + @behind) % 86_400
+      sleep(seconds) if seconds < 43_200 # otherwise it was then already
     end
 
     def stop
@@ -122,18 +123,26 @@ module Acceptance
       now["halted"] || (!now["checking"] && now["checked_at"] && now["running"].nil? && now["queue"].empty?)
     end
 
-    def socket = "#{@root}/engine.sock"
-    def settings_file = "#{@root}/belay.yml"
+    def socket = "#{@root}/#{@name}.sock"
+    def settings_file = "#{@root}/#{@name}.yml"
 
     def env(clock) = {**@docker_env, **@driver.env, "BELAY_CONFIG" => settings_file, "TZ" => zone(clock)}
 
     # A time zone in which it is that time now. So a scenario never waits for half past ten, and never runs into midnight.
     def zone(clock)
-      behind = seconds_of(Time.now.utc.strftime("%T")) - seconds_of(clock)
-      behind -= 86_400 if behind > 43_200
-      behind += 86_400 if behind < -43_200
-      format("ACC%s%d:%02d:%02d", (behind.negative? ? "-" : "+"), behind.abs / 3600, behind.abs / 60 % 60, behind.abs % 60)
+      seconds = behind(clock)
+      format("ACC%s%d:%02d", (seconds.negative? ? "-" : "+"), seconds.abs / 3600, seconds.abs / 60 % 60)
     end
+
+    # In whole minutes, because the written form of a time has no room for a zone with seconds.
+    def behind(clock)
+      seconds = (utc - seconds_of(clock)).ceildiv(60) * 60
+      seconds -= 86_400 if seconds > 43_200
+      seconds += 86_400 if seconds < -43_200
+      seconds
+    end
+
+    def utc = seconds_of(Time.now.utc.strftime("%T"))
 
     def seconds_of(clock) = clock.split(":").map(&:to_i).reduce { |sum, part| sum * 60 + part }
 

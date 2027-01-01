@@ -19,6 +19,19 @@ module Acceptance
     # Two services of Belay in one folder, with the same data, like an app and its database.
     def pair = Layout.new(compose: compose, services: {notes: about_notes, shelf: about_notes(update: ["shelf"], with: ["app"], counts: [])})
 
+    # One service of Belay that consists of two images, which always have the same version.
+    def two_images
+      services = compose[:services]
+      worker = services[:shelf].merge(image: "#{@registry.name("worker")}:1.0.0")
+      Layout.new(compose: compose.merge(services: services.merge(shelf: worker)), services: {notes: about_notes(update: %w[app shelf], with: [])})
+    end
+
+    # The plugin "numbers" reads how many files the app has.
+    def watched_by_a_plugin
+      check = about_notes[:check].merge(plugins: {numbers: {path: "/cgi-bin/stats", names: "files"}})
+      notes(check:)
+    end
+
     def variables_in_a_list = with_app({environment: ["GREETING=he$$llo", "COLOUR=blue"]})
 
     def variables_in_a_file

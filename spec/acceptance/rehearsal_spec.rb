@@ -4,7 +4,7 @@ RSpec.describe "A new version that does not work", :docker do
   def expect_to_be_caught_on_the_copy(version, because: nil)
     before = project.containers
     run = update(to: version)
-    expect(run).to have_ended("failed").because(because)
+    expect(run).to have_ended("refused").because(because)
     expect(run["touched_live"]).to be false
     expect(project.containers).to eq before
     expect(project).to runs("1.0.0")
@@ -12,7 +12,8 @@ RSpec.describe "A new version that does not work", :docker do
     expect(world.leftovers).to be_empty
   end
 
-  before { an_adopted_service }
+  # Long enough to see a service die some seconds after it was well.
+  before { an_adopted_service(about: {stable_seconds: 10}) }
 
   it "is caught on the copy when it loses notes without a word, and the next version ends the hold" do
     publish "1.1.0", that: :loses_notes

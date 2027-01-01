@@ -6,6 +6,7 @@ require "tmpdir"
 require_relative "daemon"
 require_relative "drivers"
 require_relative "engine"
+require_relative "github"
 require_relative "layouts"
 require_relative "project"
 require_relative "registry"
@@ -21,7 +22,10 @@ module Acceptance
       @open = nil
     end
 
-    attr_reader :root, :daemon, :registry, :project, :engine, :layouts, :port, :driver
+    attr_reader :root, :daemon, :registry, :github, :project, :layouts, :port, :driver
+
+    # The Belay that looks after this server now.
+    attr_accessor :engine
 
     def initialize(driver = Acceptance.driver)
       @driver = driver
@@ -29,9 +33,10 @@ module Acceptance
       api, registry, @port = free_ports(3)
       @daemon = Daemon.new(root:, api_port: api, ports: [registry, @port])
       @registry = Registry.new(@daemon, registry)
+      @github = GitHub.new(root)
       @layouts = Layouts.new(@registry, @port)
       @project = Project.new(@daemon, "#{root}/apps/notes", @port)
-      @kept = {}
+      @kept, @engines = {}, []
     end
 
     def start
@@ -39,6 +44,7 @@ module Acceptance
       daemon.start
       daemon.load(Registry::IMAGE, "busybox:1.36", *driver.helper_images)
       registry.start
+      github.start
       @own_volumes = volumes
     rescue
       remove
@@ -61,12 +67,16 @@ module Acceptance
     def prepare_adopted(key, layout, **settings)
       return put_back(key, layout, settings) if @kept[key]
       prepare(layout, **settings)
-      engine.start
       yield
       engine.stop
       keep(key)
       put_back(key, layout, settings)
     end
+
+    # A second Belay, of another generation, with the same settings and a state of its own. It is not started.
+    def another_engine(driver, name) = new_engine(driver, name).tap { it.configure(**engine.settings) }
+
+    def kill_engines = @engines.each(&:kill)
 
     # Names of everything on the daemon that is neither the project nor the registry.
     def leftovers
@@ -77,37 +87,46 @@ module Acceptance
     end
 
     def clear
-      engine&.kill
+      kill_engines
       others = daemon.docker!("ps", "-aq", "--filter", "name=.").split - daemon.docker!("ps", "-aq", "--filter", "name=^registry$").split
       daemon.docker!("rm", "-fv", *others) if others.any?
       others = volumes - @own_volumes
       daemon.docker!("volume", "rm", *others) if others.any?
       daemon.docker!("network", "prune", "-f")
-      daemon.sh!("rm -rf #{root}/apps #{root}/belay #{root}/engine.*")
+      daemon.sh!("rm -rf #{root}/apps #{root}/belay* #{root}/classic*")
       registry.clear
-      @engine = Engine.new(driver, root, daemon.env)
+      @engines = []
+      @engine = new_engine(driver, "belay")
     end
 
     def remove
-      engine&.kill
+      kill_engines
       daemon.sh!("rm -rf #{root}/*")
     rescue RuntimeError
       nil # the daemon may not have started; what is left is ours to delete
     ensure
+      github.stop
       daemon.remove
       FileUtils.rm_rf(root)
     end
 
     private
 
+    def new_engine(driver, name) = Engine.new(driver, root, {**daemon.env, **github.env}, name:).tap { @engines << it }
+
     def publish_what_runs
       registry.publish("notes", "1.0.0")
+      registry.publish("worker", "1.0.0")
       registry.publish("shelf", "17.1.0")
     end
 
+    # about: what belay.yml says about each service, beside what the layout says.
+    # notes: {version => text}, for a service whose release notes are on GitHub.
     def configure(layout, settings)
-      services = layout.services.transform_values { it.merge(dir: project.folder) }
-      engine.configure(services:, **settings)
+      github.notes = settings.fetch(:notes, {})
+      more = {dir: project.folder, **settings.fetch(:about, {})}
+      more[:github] = GitHub::PROJECT if settings[:notes]
+      engine.configure(services: layout.services.transform_values { it.merge(more) }, **settings.except(:about, :notes))
     end
 
     def keep(key)

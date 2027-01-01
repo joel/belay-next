@@ -27,7 +27,7 @@ module Acceptance
         "F17" => Weakness.new("an edit that was never applied goes in with the next update", /expected: "refused"\s+got: "ok"/),
         "F24" => Weakness.new("a rebuild is not looked for while something newer waits", /"release" => "2\.0\.0"/),
         "F31" => Weakness.new("a second engine takes over from the first", /expected nil to match/),
-        "F37" => Weakness.new("a check that can never work looks like a slow start", /refused, but it ended as failed/),
+        "F37" => Weakness.new("a check that can never work looks like a slow start", /not healthy after/),
         "N1" => Weakness.new("there is no file that says an update has begun", /ended before it came to this moment/),
         "N2" => Weakness.new("without its database it does not know what it has to finish", /no answer/),
         "N3" => Weakness.new("Docker starts a service at boot that was stopped on purpose", /expected: value != "always"/)
@@ -56,9 +56,12 @@ module Acceptance
         ["python3", "-c", "import json, os; from belay import api; print(json.dumps(api.call(os.environ['BELAY_SOCKET'], 'overview')['ok']))"]
       end
 
+      def plugins? = false
       def weakness(id) = WEAKNESSES[id]
 
       def settings(settings) = settings.transform_keys(reader: :agent)
+
+      def step(step) = step.transform_keys(kind: :do)
 
       def question(action, arguments)
         arguments = arguments.except(:approval, :after)
@@ -97,7 +100,10 @@ module Acceptance
 
       def run(facts)
         stages = facts.fetch("stages", []).map { it["id"] }
-        facts.merge("from" => facts["version_from"], "to" => facts["version_to"], "stage" => stages.last,
+        # It says "failed" also when a version was caught on the copy. The contract keeps that word for the real service.
+        untouched = facts["kind"] == "update" && facts["status"] == "failed" && !stages.intersect?(LIVE)
+        facts.merge("status" => untouched ? "refused" : facts["status"],
+          "from" => facts["version_from"], "to" => facts["version_to"], "stage" => stages.last,
           "kind" => (facts["kind"] == "rollback") ? "go_back" : facts["kind"], "touched_live" => stages.intersect?(LIVE),
           "lines" => facts["log"].to_s.lines.each_with_index.map { |text, i| [i + 1, nil, text.chomp] })
       end

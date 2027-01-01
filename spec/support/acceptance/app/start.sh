@@ -13,6 +13,7 @@ case "$DOES" in
   loses_notes) : > notes.txt ;;
   dies_at_start) echo broken > notes.txt; fatal "cannot open the new index" ;;
   fails_for_real) if [ -e /flags/real ]; then echo broken > notes.txt; rm -rf attachments; fatal "cannot open the new index"; fi ;;
+  loses_attachments_for_real) if [ -e /flags/real ]; then rm -rf attachments; mkdir attachments; fi ;;
   migrates) [ -e notes.v2 ] || { sed 's/^/2: /' notes.txt > notes.v2 && rm notes.txt; } ;;
   needs_welcome)
     [ -z "$GREETING" ] || fatal "GREETING is gone, use WELCOME"

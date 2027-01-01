@@ -16,6 +16,7 @@ module Acceptance
         "-e", "REGISTRY_HTTP_ADDR=0.0.0.0:#{@port}", "-e", "REGISTRY_LOG_LEVEL=error", IMAGE)
     end
 
+    def url = "http://127.0.0.1:#{@port}"
     def name(repository) = "localhost:#{@port}/#{repository}"
 
     # The publisher calls the same registry by another name. Otherwise publishing would rename images that the server has pulled.

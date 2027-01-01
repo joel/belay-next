@@ -21,6 +21,8 @@ module Acceptance
     def an_adopted_service(name = :notes, clock: "15:00:00", **settings)
       layout = world.layouts.public_send(name)
       world.prepare_adopted(name, layout, **settings) do
+        yield if block_given?
+        belay.start
         layout.adopts.each { expect(adopt(it)).to have_ended "ok" }
       end
       belay.start(clock:)
@@ -30,7 +32,7 @@ module Acceptance
 
     # A program in the place of the reader that always gives the same answer.
     def a_reader_that_says(decision, steps: [])
-      answer = {decision:, summary: "GREETING was renamed.", changes: ["GREETING is now WELCOME"], steps:}
+      answer = {decision:, summary: "GREETING was renamed.", changes: ["GREETING is now WELCOME"], steps: steps.map { world.driver.step(it) }}
       program = "#{world.root}/reader"
       File.write("#{program}.json", JSON.generate(type: "result", is_error: false, total_cost_usd: 0.01, structured_output: answer))
       File.write(program, "#!/bin/sh\ncat '#{program}.json'\n", perm: 0o755)
@@ -116,7 +118,7 @@ module Acceptance
     def whole_state
       {containers: project.containers, override: project.override, answer: project.answer, data: project.fingerprint,
        runs: belay.overview["history"].map { it.slice("id", "status", "error") },
-       services: belay.overview["services"].map { it.slice("id", "version", "status", "skips", "adopted_at") }}
+       services: belay.overview["services"].map { it.slice("id", "version", "status", "skips") }}
     end
 
     def runs(version, notes: 3, greeting: "he$llo") = have_attributes(answer: Project::Answer.new(version:, notes:, greeting:))
@@ -147,6 +149,6 @@ end
 
 RSpec.configure do |config|
   config.include Acceptance::Steps, :docker
-  config.after(:each, :docker) { Acceptance::World.open.engine&.kill }
+  config.after(:each, :docker) { Acceptance::World.open.kill_engines }
   config.after(:suite) { Acceptance::World.close }
 end

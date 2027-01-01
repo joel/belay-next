@@ -118,9 +118,23 @@ RSpec.describe "Updating a service", :docker do
     before = project.containers
     run = try_update(to: "1.1.0")
     unless_weak("F17") do
-      expect(run["status"]).to eq "refused"
-      expect(run["error"]).to match(/shelf/)
+      expect(run).to have_ended("refused").because(/shelf/)
       expect(project.containers).to eq before
     end
+  end
+
+  it "moves two images that belong together, and only together" do
+    an_adopted_service(:two_images)
+    publish "1.1.0"
+    look
+    expect(offer).to be_nil
+    publish "1.1.0", of: "worker"
+    expect(update(to: "1.1.0")).to have_ended "ok"
+    expect(project).to runs("1.1.0")
+    expect(project.containers.transform_values(&:image)).to match("app" => /notes:1\.1\.0@sha256:/, "shelf" => /worker:1\.1\.0@sha256:/)
+
+    expect(go_back).to have_ended "ok"
+    expect(project).to runs("1.0.0")
+    expect(project.containers.transform_values(&:image)).to match("app" => /notes:1\.0\.0@sha256:/, "shelf" => /worker:1\.0\.0@sha256:/)
   end
 end

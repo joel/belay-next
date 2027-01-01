@@ -12,6 +12,7 @@ module Acceptance
       def env = {"BUNDLE_GEMFILE" => "#{ROOT}/Gemfile"}
       def settings(settings) = settings
       def question(action, arguments) = {do: action, **arguments}
+      def step(step) = step
       def answer(_action, answer) = answer
       def go_back = "go-back"
       def home = ROOT
@@ -22,6 +23,7 @@ module Acceptance
         ["ruby", "-rsocket", "-rjson", "-e", script]
       end
 
+      def plugins? = true
       def weakness(_id) = nil
     end
   end
