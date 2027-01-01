@@ -2,6 +2,159 @@
 
 ## Active
 
+### BELAY-0014 — Registries in Belay
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+Read, check and use signed plugin registries, public and private, by command and through the page (ADR-0015, 0016, `docs/internals/registries.md`).
+
+#### Acceptance criteria
+
+- Every refusal in `registries.md` has an example
+- A private registry over git and one over https with a token work against real servers
+- The engine holds the rules of ADR-0016, whatever the page sends
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+The thin slice: one plugin, a signed folder, added by command and by page, then an update that wants more.
+
+### BELAY-0015 — Warnings and the contract 0.10
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The question `warnings`, settings with `from`, `private` (ADR-0017).
+
+#### Acceptance criteria
+
+- The comparison of ranges has examples for what real projects write
+- The page shows what an update closes
+- Old plugins for 0.9 work unchanged
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Domain first, then contract and kit.
+
+### BELAY-0016 — Six plugins from real needs
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The plugins marked "build" in `docs/research/plugin-opportunities.md`.
+
+#### Acceptance criteria
+
+- Each passes `belay plugin test` and was used against a real service
+- Nothing in them or their examples tells about a real server
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+The four that need no new contract, written from the documentation alone.
+
+### BELAY-0017 — The public registry and its website
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0014
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+Repository `belay-plugins`, the check of proposals, signing, the showroom with "Open in my Belay".
+
+#### Acceptance criteria
+
+- Somebody who only has the public documentation gets a plugin proposed
+- A proposal never sees the key
+- No invented numbers or voices
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+After the thin slice of BELAY-0014.
+
+### BELAY-0018 — Private registries for operators
+
+- Status: ready
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0014
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+Commands, guide, and a real private registry.
+
+#### Acceptance criteria
+
+- A private registry on a private repository works on a real server
+- Nothing of it is visible in a public place or in a request to one
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+After the thin slice of BELAY-0014.
+
 ### BELAY-0013 — No date for a service that Belay refuses
 
 - Status: ready
