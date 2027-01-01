@@ -253,6 +253,17 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect(Dir.glob("**/*", base: home.folder).to_h { |path| [path, File.mtime(File.join(home.folder, path))] }).to eq before
     end
 
+    it "never lets the name of a file move the cursor or colour the words" do
+      good = propose
+      bad = "plugins/gotify/\e[2K\e[1A\u202e1.2.0.yml"
+      FileUtils.cp(File.join(home.folder, good), File.join(home.folder, bad))
+      said = review(good, bad, "plugins/\e[31mnot-there/1.0.0.yml").last
+      expect(said).to include "✓ Everything is in order"
+      expect(said).not_to match(/[\e\u202e]/)
+      FileUtils.mkdir_p(folder = File.join(plugin_room, "a\e[31mb"))
+      expect(home.run("build", folder, "--key", home.key).last).not_to include "\e"
+    end
+
     it "writes Markdown in which the words of a stranger are only words" do
       file = propose("1.1.0", about: "**Bold** <img src=x> [link](https://evil.example.org) @everybody", settings: {server: {type: "url", default: "https://a.example.org", about: "a | `b` ![x](y)"}}, hosts: ["{server}"], **asks("a.example.org"))
       status, said = review(file, "--markdown")

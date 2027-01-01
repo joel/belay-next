@@ -24,15 +24,15 @@ module Belay
           end
 
           def plain(verdict)
-            say "", title(verdict), ""
+            say "", PlainText.line(title(verdict), 600), ""
             verdict.troubles.each { say "  ✗ #{PlainText.line(it, 600)}" }
             say "  ✓ Everything is in order." if verdict.fine?
             return unless verdict.manifest
             say "", "What it may do", ""
             table(Permissions.new(verdict.manifest).facts)
-            say "", compared(verdict)
-            verdict.more.each { say "  + #{it}" }
-            say "", *notes(verdict)
+            say "", PlainText.line(compared(verdict), 600)
+            verdict.more.each { say "  + #{PlainText.line(it, 600)}" }
+            say "", *notes(verdict).map { PlainText.line(it, 600) }
           end
 
           def markdown(verdict)
