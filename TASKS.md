@@ -2,6 +2,64 @@
 
 ## Active
 
+### BELAY-0022 — The website names a version before it is out
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The website is built from `main`, and its commands name the version in `release_info.rb`. Between the push and the release, for about an hour, they name a version that nobody can download.
+
+#### Acceptance criteria
+
+- At no time does the website show a command that does not work
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Build the guide from the newest tag, or let `site.yml` wait for the release.
+
+### BELAY-0023 — A proposal from somebody else's repository
+
+- Status: ready
+- Priority: normal
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+The first proposal to the public registry came from a branch of the registry itself. A fork, the form that GitHub fills in for somebody without rights there, and the first-time approval of its checks are not tried.
+
+#### Acceptance criteria
+
+- Somebody without rights in the registry proposes a plugin, and the check runs without a secret
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Ask the first author from outside how it went, or try it with a second account of the owner.
+
 ### BELAY-0019 — Release notes that come after the image
 
 - Status: ready
@@ -60,159 +118,6 @@ Reproduce it with the stand-in for GitHub.
 #### Next action
 
 Wait for the next failure and read its last lines.
-
-### BELAY-0014 — Registries in Belay
-
-- Status: in-progress
-- Priority: high
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: none
-- Approval: not-required
-- Approval-packet: none
-- Evidence: branch work/registries; `spec/plugins/registries/`, and `spec/docker/registry_over_ssh_spec.rb` with a real ssh server
-
-#### Objective
-
-Read, check and use signed plugin registries, public and private, by command and through the page (ADR-0015, 0016, `docs/internals/registries.md`).
-
-#### Acceptance criteria
-
-- Every refusal in `registries.md` has an example
-- A private registry over git and one over https with a token work against real servers
-- The engine holds the rules of ADR-0016, whatever the page sends
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-Put the two real public keys into `lib/belay/plugins/registries/public.rb`, then `rake plugins:copy`, then move the five plugins.
-
-### BELAY-0015 — Warnings and the contract 0.10
-
-- Status: in-progress
-- Priority: high
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: none
-- Approval: not-required
-- Approval-packet: none
-- Evidence: merged on 2027-01-01; 999 fast examples; `spec/engine/warnings_spec.rb` shows that a warning never hurries
-
-#### Objective
-
-The question `warnings`, settings with `from`, `private` (ADR-0017).
-
-#### Acceptance criteria
-
-- The comparison of ranges has examples for what real projects write
-- The page shows what an update closes
-- Old plugins for 0.9 work unchanged
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-Domain first, then contract and kit.
-
-### BELAY-0016 — Six plugins from real needs
-
-- Status: ready
-- Priority: high
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: none
-- Approval: not-required
-- Approval-packet: none
-- Evidence: none yet
-
-#### Objective
-
-The plugins marked "build" in `docs/research/plugin-opportunities.md`.
-
-#### Acceptance criteria
-
-- Each passes `belay plugin test` and was used against a real service
-- Nothing in them or their examples tells about a real server
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-The four that need no new contract, written from the documentation alone.
-
-### BELAY-0017 — The public registry and its website
-
-- Status: ready
-- Priority: high
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: BELAY-0014
-- Approval: not-required
-- Approval-packet: none
-- Evidence: none yet
-
-#### Objective
-
-Repository `belay-plugins`, the check of proposals, signing, the showroom with "Open in my Belay".
-
-#### Acceptance criteria
-
-- Somebody who only has the public documentation gets a plugin proposed
-- A proposal never sees the key
-- No invented numbers or voices
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-After the thin slice of BELAY-0014.
-
-### BELAY-0018 — Private registries for operators
-
-- Status: ready
-- Priority: high
-- Owner: main
-- Created: 2027-01-01
-- Updated: 2027-01-01
-- Requested-by: project-owner
-- Depends-on: BELAY-0014
-- Approval: not-required
-- Approval-packet: none
-- Evidence: none yet
-
-#### Objective
-
-Commands, guide, and a real private registry.
-
-#### Acceptance criteria
-
-- A private registry on a private repository works on a real server
-- Nothing of it is visible in a public place or in a request to one
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-After the thin slice of BELAY-0014.
 
 ### BELAY-0013 — No date for a service that Belay refuses
 
@@ -284,6 +189,159 @@ Look at the pull request with the page in a browser. Its specs pass.
 - None.
 
 ## Completed
+
+### BELAY-0014 — Registries in Belay
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: `spec/plugins/registries/`, `spec/docker/registry_over_ssh_spec.rb` with a real ssh server; released in 1.1.0; on a real server a private registry over git and the public one over https both bring plugins. A registry over https with a token was tried against a real nginx: the right token, a wrong one, and a certificate that nobody trusts
+
+#### Objective
+
+Read, check and use signed plugin registries, public and private, by command and through the page (ADR-0015, 0016, `docs/internals/registries.md`).
+
+#### Acceptance criteria
+
+- Every refusal in `registries.md` has an example
+- A private registry over git and one over https with a token work against real servers
+- The engine holds the rules of ADR-0016, whatever the page sends
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
+
+### BELAY-0015 — Warnings and the contract 0.10
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: `spec/engine/warnings_spec.rb` shows that a warning never hurries; released in 1.1.0; on a real server the first look found known holes in two services, compared by hand with the advisories; 1.1.1 reads six more ways of writing
+
+#### Objective
+
+The question `warnings`, settings with `from`, `private` (ADR-0017).
+
+#### Acceptance criteria
+
+- The comparison of ranges has examples for what real projects write
+- The page shows what an update closes
+- Old plugins for 0.9 work unchanged
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
+
+### BELAY-0016 — Six plugins from real needs
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: repository belay-plugins: apprise, end-of-life, github-advisories, grafana, json and prometheus are new, home-assistant learned `versions` and `running`. Each passed the kit. Tried for real: the first six. home-assistant was tried against a stand-in only, because its token belongs to the owner
+
+#### Objective
+
+The plugins marked "build" in `docs/research/plugin-opportunities.md`.
+
+#### Acceptance criteria
+
+- Each passes `belay plugin test` and was used against a real service
+- Nothing in them or their examples tells about a real server
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
+
+### BELAY-0017 — The public registry and its website
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0014
+- Approval: not-required
+- Approval-packet: none
+- Evidence: https://joel.github.io/belay-plugins/; pull request 1 there went the whole way, from the public documentation to the signed list; the check of a proposal has no secrets. See BELAY-0023 for what is not tried
+
+#### Objective
+
+Repository `belay-plugins`, the check of proposals, signing, the showroom with "Open in my Belay".
+
+#### Acceptance criteria
+
+- Somebody who only has the public documentation gets a plugin proposed
+- A proposal never sees the key
+- No invented numbers or voices
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
+
+### BELAY-0018 — Private registries for operators
+
+- Status: completed
+- Priority: high
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: project-owner
+- Depends-on: BELAY-0014
+- Approval: not-required
+- Approval-packet: none
+- Evidence: a private registry in a private repository, with a key that may only read, serves a real server; without a login it does not exist for anybody (404); both public repositories and the published archives were searched for names of it. Guide: `docs/plugins/registries.md`
+
+#### Objective
+
+Commands, guide, and a real private registry.
+
+#### Acceptance criteria
+
+- A private registry on a private repository works on a real server
+- Nothing of it is visible in a public place or in a request to one
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
 
 ### BELAY-0021 — Going back can fail without an event
 
