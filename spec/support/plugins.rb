@@ -43,6 +43,7 @@ module PluginHelpers
   # Writes a plugin into a new folder and returns the folder.
   def plugin(script = "", files: {}, **)
     folder = Dir.mktmpdir("plugin-", plugin_room)
+    File.chmod(0o755, folder) # the program runs as somebody else
     {"plugin.yml" => manifest_text(**), "plugin.sh" => script, **files}.each do |name, text|
       FileUtils.mkdir_p(File.dirname(File.join(folder, name)))
       File.write(File.join(folder, name), text)

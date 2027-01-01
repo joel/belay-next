@@ -32,6 +32,7 @@ module Belay
         # Belay's own copy can be read by everybody. Here the folder itself goes into the container.
         def readable
           closed = Folder.new(@folder).files.reject { File.world_readable?(path(it)) }
+          closed.unshift("the folder itself") if File.stat(@folder).mode & 0o005 != 0o005
           return if closed.empty?
           check("the program may read its files", "Only you may read #{closed.first(3).join(", ")}, and the program runs as another user. If it cannot open them: chmod -R a+rX on the folder", state: :hint)
         rescue Refuse

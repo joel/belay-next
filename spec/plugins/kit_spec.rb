@@ -83,6 +83,13 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
   end
 
+  it "says that a folder which only its author may open can stay closed to the program" do
+    folder = plugin(good)
+    expect(advice(Belay::Plugins::Kit::FolderChecks.new(folder, Belay::Plugins::Manifest.read(folder), sandbox).call, "may read")).to be_empty
+    File.chmod(0o700, folder)
+    expect(advice(Belay::Plugins::Kit::FolderChecks.new(folder, Belay::Plugins::Manifest.read(folder), sandbox).call, "may read")).to include("the folder itself", "chmod -R a+rX")
+  end
+
   it "says everything that is wrong with an example" do
     checks = tested(yaml: "ask: version\nwebb: {}\nweb: { https://api.example.org/v: { file: gone.json } }")
     expect(advice(checks, "one.yml").lines(chomp: true)).to contain_exactly(/webb is not known here\. Did you mean web\?/, /ask must be one of/, %r{no file examples/gone\.json}, /expect is missing/)

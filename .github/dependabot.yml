@@ -3,4 +3,8 @@ version: 2
 updates:
   - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, groups: { actions: { patterns: ["*"] } } }
   - { package-ecosystem: bundler, directory: /, schedule: { interval: weekly }, groups: { gems: { patterns: ["*"] } } }
-  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly } }
+  # A new minor version of Ruby changes the image and the engine's package together, by hand: docs/internals/releasing.md
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    ignore: [{ dependency-name: ruby, update-types: ["version-update:semver-major", "version-update:semver-minor"] }]

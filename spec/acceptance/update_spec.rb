@@ -134,6 +134,7 @@ RSpec.describe "Updating a service", :docker do
     publish "1.2.0"
     world.registry.publisher_leaves
     expect(update(to: "1.2.0")).to have_ended "ok"
+    look # Belay tidies up after the run has ended, and looks after that
     expect(images.call).to include(runs).and(satisfy { (it & failed).empty? })
   end
 
