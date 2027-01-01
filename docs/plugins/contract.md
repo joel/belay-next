@@ -24,7 +24,7 @@ Everything on **stderr** is a log. `belay plugin run` shows it. On the server on
 | `belay` | the version of the contract that this Belay speaks |
 | `ask` | `versions`, `running`, `check`, `event` or `warnings`; only what your `plugin.yml` lists under `answers` |
 | `seconds` | how long the whole talk may take, the start of the container included |
-| `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and an address has no `/` at its end. An optional setting that is not there is missing here |
+| `settings` | what the owner wrote, checked and with your defaults filled in. Numbers are numbers, and the address of a server has no `/` at its end. An optional setting that is not there is missing here |
 | `secrets` | a **stand-in** for each secret that the owner gave; see [below](#secrets) |
 | `service` | `id` and `title` of the service that this is about. Not there for an event |
 | `event` | only for `event` |
@@ -155,7 +155,7 @@ A check can only say no. An `error`, a crash or silence never counts as `ok`.
 Something happened. It is a fact: your answer changes nothing about it.
 
 ```json
-{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
+{"belay": "0.10", "ask": "event", "seconds": 30, "settings": {"server": "https://chat.example.org"}, "secrets": {"token": "belay-standin-5f0c9a7e21d84b365f0c9a7e21d84b36"}, "event": {"id": "01942f3a-5b7c-7d2e-9a41-0c6f1e2d3b4a", "type": "update.caught", "time": "2027-01-10T10:31:07+01:00", "subject": "wiki", "data": {"title": "Wiki", "text": "Wiki stays on 1.24.0. 1.25.0 did not start, and the old version is back with its data."}}}
 ```
 ```json
 {"answer": {}}
@@ -167,9 +167,12 @@ Something happened. It is a fact: your answer changes nothing about it.
 | `type` | one of the list below |
 | `time` | when it happened |
 | `subject` | the id of the service, or `null` when it is about all of Belay |
+| `data.title` | the title of the service, for people; there whenever `subject` is |
 | `data.text` | the finished sentence; always there. Other fields in `data` differ from type to type and are not promised |
 
 `{"answer": {}}` means "done". After an `error` Belay tries again after 1, 5 and 30 minutes, 2 and 6 hours, and then daily for three days. Events can arrive in another order than they happened.
+
+When you have several receivers and only some got it, send `{"answer": {}}` and name the problem in the text to those who did: after an `error`, the others would get it twice.
 
 | `type` | |
 | --- | --- |
@@ -229,7 +232,8 @@ Say it when you cannot answer.
 {"error": {"message": "the server does not accept the token", "retry": false}}
 ```
 
-`message` is a sentence for the owner, without jargon. `retry` is `true` if you leave it out. `false` means that only a person can help, for example when a token is wrong; for an event, Belay then gives up at once.
+`message` is a sentence for the owner, without jargon. `retry` is `true` if you leave it out. `false` means that only a person can help, for example when a token is wrong; for an event, Belay then gives up at once. For `versions` and `running`, Belay
+shows the sentence and asks again at the next look all the same, but such an error does not count towards the rest below.
 
 What Belay makes of a failure, whether you said `error`, crashed or were too slow:
 
@@ -238,7 +242,7 @@ What Belay makes of a failure, whether you said `error`, crashed or were too slo
 | `versions`, `running` | the service shows the error, and keeps what was known |
 | `check` | like `wait`: unknown, and unknown is never good |
 | `event` | tried again later |
-| `warnings` | the newest answer stays, and Belay asks again an hour later. Never counts towards a rest |
+| `warnings` | the newest answer stays, and Belay asks again an hour later, or a day later after `"retry": false`. Never counts towards a rest |
 
 After five failures in a row a plugin **rests** for an hour, then for two, up to a day. Checks are an exception: they are always asked.
 

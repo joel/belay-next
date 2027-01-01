@@ -23,7 +23,12 @@ module Belay
       def watch? = mode == :watch
 
       # Every plugin that the owner named for this service, with the settings for it: {name => settings}
-      def plugins = [versions, check.plugins, running&.plugin, warnings.compact].compact.reduce({}) { |all, some| all.merge(some) { |_, one, other| one.merge(other) } }
+      def plugins = questions.each_with_object({}) { |(_, name, settings), all| all[name] = {**all.fetch(name, {}), **settings} }
+
+      # The same one by one: [[question, name, settings]]
+      def questions
+        {"versions" => versions, "check" => check.plugins, "running" => running&.plugin, "warnings" => warnings.compact}.flat_map { |question, asked| (asked || {}).map { |name, settings| [question, name, settings] } }
+      end
 
       # Every Compose service that stops and starts during an update.
       def members = companions + updates

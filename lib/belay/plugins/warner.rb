@@ -11,7 +11,7 @@ module Belay
       # plugin and forgets a setting gets an error to read, and not silence.
       def settings(service)
         return service.warnings[name] if service.warnings.key?(name)
-        {} if manifest.settings.values.select { it.per_service? && it.required? }.all? { it.found_in(service) || common[it.name] }
+        {} if manifest.settings.values.select { it.per_service? && it.required? && it.for?("warnings") }.all? { it.found_in(service) || common[it.name] }
       end
 
       def call(service) = host.warnings(name, service, settings(service))

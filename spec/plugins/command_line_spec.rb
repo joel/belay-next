@@ -38,6 +38,13 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(belay("add", more, answer: "y\n")).to match [0, /\+ It is told: .*the name of its image.*warnings: \{ tester: \{ kind: "…" \} \}/m]
   end
 
+  it "prints for each question only what that question needs, and does not call a plugin idle that does more than listen" do
+    folder = plugin(contract: "0.10", answers: %w[versions running event], events: ["update.caught"], settings: {room: {per: "service", about: "where", for: "running"}})
+    said = belay("add", folder, answer: "y\n").last
+    expect(said).to include("versions: { tester: {} }", 'running: { plugin: { tester: { room: "…" } } }', "which versions are out", "update.caught: the new version failed")
+    expect(said).not_to include("nothing. It is told")
+  end
+
   it "shows warnings, and which ranges it cannot read" do
     folder = plugin("read ask; echo '{\"answer\": {\"warnings\": [{\"id\": \"A-1\", \"kind\": \"security\", \"severity\": \"high\", \"title\": \"Too open\", \"affected\": [\"< 2.0\", \"some\"]}]}}'", contract: "0.10", answers: ["warnings"])
     expect(belay("run", folder, "warnings")).to match [0, /understood 1 warning:\n  A-1  high  Too open  about < 2\.0 or some\nIt cannot read 'some'/]

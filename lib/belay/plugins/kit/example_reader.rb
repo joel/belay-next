@@ -72,7 +72,7 @@ module Belay
           known = Domain::Event::TYPES.keys
           return wrong("event.type: #{facts["type"]} is not one of #{known.join(", ")}") unless known.include?(facts["type"])
           Domain::Event.new(id: "01890a5d-ac96-774b-bcce-b302099a8057", type: facts["type"], subject: facts["subject"], at: Time.utc(2027, 1, 10, 11, 0),
-            data: {**facts["data"], "text" => facts["text"]})
+            data: {**({"title" => facts["subject"].to_s.capitalize} if facts["subject"]), **facts["data"], "text" => facts["text"]})
         end
 
         def moment(ask)

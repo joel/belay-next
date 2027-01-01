@@ -24,6 +24,9 @@ module Belay
           image: Manifest::BELAY, run: [], answers: [], events: [], settings: {}, hosts: [], secrets: {})
       end
 
+      # Whether it was written for this version of the contract, or for a later one.
+      def since?(version) = (contract.split(".").map(&:to_i) <=> version.split(".").map(&:to_i)) >= 0
+
       def answers?(ask) = answers.include?(ask)
 
       # The image of the Belay that runs, with Ruby, sh and jq. Any other image belongs to somebody else.
@@ -35,12 +38,12 @@ module Belay
       # What the service itself says for the settings with "from".
       def found_in(service) = settings.transform_values { it.found_in(service) }.compact
 
-      # The settings as the plugin gets them, or Mistakes with everything that is wrong or missing.
-      def values(given)
+      # The settings as the plugin gets them for a question, or Mistakes with everything that is wrong or missing.
+      def values(given, question)
         wrong = (given.keys - settings.keys).map { "it has no setting called #{it}#{Mistakes.hint(it, settings.keys)}" }
-        values = settings.filter_map do |name, setting|
+        values = settings.select { |_, setting| setting.for?(question) }.filter_map do |name, setting|
           value = given[name].nil? ? setting.default : given[name]
-          next [name, setting.read(value)] unless value.nil?
+          next [name, setting.read(value, whole: since?(Manifest::WHOLE))] unless value.nil?
           wrong << "#{name} is missing (#{setting.about})" if setting.required?
         rescue ArgumentError => e
           wrong << "#{name} #{e.message}"
@@ -52,6 +55,7 @@ module Belay
     end
 
     Manifest::FILE = "plugin.yml"
+    Manifest::WHOLE = "0.10" # from here on, an address with a path arrives as it was written
     Manifest::SIZE = 64 * 1024
     Manifest::BELAY = "belay"
   end

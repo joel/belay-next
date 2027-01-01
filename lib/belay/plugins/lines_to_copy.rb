@@ -24,17 +24,17 @@ module Belay
       end
 
       def for_service
-        places = asked.map { format(PLACES.fetch(it), @manifest.name, own) }
+        places = asked.map { format(PLACES.fetch(it), @manifest.name, own(it)) }
         places.any? ? ["services:", "  your-service:", *places.map { "    #{it}" }] : []
       end
 
       # Warnings need a line only when a service cannot fill all settings by itself.
       def asked
-        @manifest.answers - ["event", ("warnings" if flow(@manifest.settings.values.select(&:per_service?)).empty?)]
+        @manifest.answers - ["event", ("warnings" if own("warnings") == "{}")]
       end
 
-      def own
-        settings = flow(@manifest.settings.values.select(&:per_service?))
+      def own(question)
+        settings = flow(@manifest.settings.values.select { it.per_service? && it.for?(question) })
         settings.empty? ? "{}" : "{ #{settings} }"
       end
 

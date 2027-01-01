@@ -121,6 +121,19 @@ RSpec.describe Belay::Plugins::Host do
     end
   end
 
+  it "wants a setting and a secret only for the questions that they are for" do
+    add("read ask; case $ask in *room*|*token*) echo '{\"answer\": {\"version\": \"1.0\"}}' ;; *) echo '{\"answer\": {\"versions\": []}}' ;; esac", contract: "0.10", answers: %w[versions running], hosts: ["a.example.org"],
+      settings: {room: {per: "service", about: "where", for: "running"}}, secrets: {token: {about: "x", for: "running"}})
+    expect(host.versions("tester", wiki, {})).to eq({})
+    expect { host.running("tester", wiki, {}) }.to raise_error(/room is missing/)
+    expect { host.running("tester", wiki, {"room" => "attic"}) }.to raise_error(/secret token of tester is missing/)
+    give(secrets: {"token" => "/t"})
+    expect(host.running("tester", wiki, {"room" => "attic"})).to eq "1.0"
+    expect(host.versions("tester", wiki, {})).to eq({})
+    expect(host.problems("tester", {}, question: "versions")).to be_empty
+    expect(host.problems("tester", {}, question: "running")).to contain_exactly(/room is missing/)
+  end
+
   it "does not call something missing that the service fills in" do
     add("", contract: "0.10", answers: ["versions"], settings: {repo: {per: "service", from: "github", about: "x"}, app: {per: "service", from: "image", about: "x"}})
     expect(host.problems("tester", {}, service: service(github: "team/wiki"))).to be_empty

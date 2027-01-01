@@ -21,6 +21,9 @@ storage.facts[key] / storage.facts[key] = value   # small things: paused, halted
 storage.events.publish(event, subscribers:)       # => the event with seq and id
 storage.events.after(seq, limit: 100)
 storage.deliveries.due(now) / .delivered(delivery) / .failed(delivery, error, retry_at:) / .troubles
+storage.warnings.all / .of(service_id)            # => [Storage::Warnings::Answer] / {plugin => [Domain::Warning]}, the newest answers
+storage.warnings.wait(service_id, plugin, about:, till:) / .save(service_id, plugin, list, version:, due_at:) / .forget(service_id, plugin)
+storage.warnings.told(service_id) / .tell(service_id, ids)   # which ones the owner has heard of; never forgotten
 storage.pulse                                     # => a number that is another one after every stored change
 ```
 
@@ -102,10 +105,11 @@ reader.read(case_file)                            # Domain::CaseFile => Domain::
 plugins.versions(name, service, settings)         # => {version text => Domain::Note}
 plugins.running(name, service, settings)          # => version text
 plugins.check(name, service, settings, door:, moment:)   # => Domain::Verdict; moment is "before" a stop or "after" a start; door.call(path) fetches from the stack that is being checked
+plugins.warners                                   # => [#name, #settings(service), #call(service)]; settings is nil when the service is not asked about, call returns [Domain::Warning]
 plugins.subscribers                               # => [#name, #wants?(event), #call(event)]; call raises Refuse only when the plugin says it is hopeless
 plugins.installed                                 # => [Plugins::Installed(manifest:, approved:, hosts:, resting:, last_error:, last_used_at:)]; resting is a Time or nil
 plugins.available                                 # => [Plugins::Manifest], those that come with Belay and are not installed
-plugins.problems(name, settings)                  # => [sentences]; what is wrong with the settings for a plugin, without asking it
+plugins.problems(name, settings, question:, service:)   # => [sentences]; what is wrong with the settings for a plugin, without asking it
 plugins.sweep                                     # at the start of the engine: removes containers that a crash left behind
 ```
 
@@ -113,7 +117,7 @@ plugins.sweep                                     # at the start of the engine: 
 address, and has to end by itself after some seconds.
 
 A plugin that fails five times in a row rests for an hour, then longer; until then it is not started, and `Fail` says so. A **check never rests**: the service may still be starting, and a check that
-was not asked would look like one that said no.
+was not asked would look like one that said no. A failed question for `warnings` does not count, because warnings must never keep updates from going in.
 
 ## clock
 

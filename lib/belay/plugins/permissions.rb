@@ -17,9 +17,9 @@ module Belay
       # [[what, [lines]]]
       def facts
         [
-          ["It answers", @manifest.answers.map { ANSWERS.fetch(it) }],
+          ["It answers", answers],
           (["It is told", [told]] if @manifest.answers?("warnings")),
-          (["It hears of", @manifest.events.map { "#{it}: #{Domain::Event::TYPES.fetch(it)}" }] if @manifest.events.any?),
+          (["It hears of, and may pass on", @manifest.events.map { "#{it}: #{Domain::Event::TYPES.fetch(it)}" }] if @manifest.events.any?),
           ["It may talk to", @manifest.hosts.any? ? @manifest.hosts.map { host(it) } : ["nobody outside"]],
           ["Its secrets", @manifest.secrets.any? ? @manifest.secrets.values.map { secret(it) } : ["none"]],
           ["It runs in", [@manifest.own_image? ? "an image of its own: #{@manifest.image}" : "the image of Belay itself"]]
@@ -41,6 +41,12 @@ module Belay
       end
 
       private
+
+      # With other answers, the list of events says it better.
+      def answers
+        asked = @manifest.answers - ["event"]
+        (asked.any? ? asked : @manifest.answers).map { ANSWERS.fetch(it) }
+      end
 
       # Nobody has to name it in belay.yml, so the yes has to cover this.
       def told

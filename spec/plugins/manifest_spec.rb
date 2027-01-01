@@ -41,6 +41,23 @@ RSpec.describe Belay::Plugins::Manifest do
     expect(from.call(per: "service", from: "image", type: "url")).to contain_exactly(/needs per: service and the type text/)
   end
 
+  it "says which questions a setting is for, so that one can need it and the other does not" do
+    read = manifest(contract: "0.10", answers: %w[versions running check], settings: {room: {per: "service", about: "where", for: "running"}, path: {about: "x", for: %w[versions check]}})
+    expect(read.values({"path" => "a"}, "versions")).to eq("path" => "a")
+    expect(read.values({"path" => "a", "room" => "attic"}, "running")).to eq("room" => "attic")
+    expect { read.values({"path" => "a"}, "running") }.to raise_error(/room is missing/)
+    expect(wrong(contract: "0.10", settings: {room: {about: "where", for: "running"}})).to contain_exactly(/settings\.room\.for must name one or more of the questions under answers: versions/)
+    expect(wrong(hosts: ["a.example.org"], secrets: {token: {about: "x", for: "versions"}})).to contain_exactly(/for came with the contract 0\.10/)
+  end
+
+  it "passes an address with a path on as it is, and keeps the old way for old plugins" do
+    address = ->(contract, text) { manifest(contract:, settings: {feed: {type: "url", about: "x"}}).values({"feed" => text}, "versions")["feed"] }
+    expect(address.call("0.10", "https://a.example.org/wiki/?format=json")).to eq "https://a.example.org/wiki/?format=json"
+    expect(address.call("0.10", "https://a.example.org/wiki/")).to eq "https://a.example.org/wiki/"
+    expect(address.call("0.10", "https://a.example.org/")).to eq "https://a.example.org"
+    expect(address.call("0.9", "https://a.example.org/wiki/")).to eq "https://a.example.org/wiki"
+  end
+
   it "may only name whole hosts" do
     expect(wrong(hosts: ["*.example.org"])).to contain_exactly(/plain name of one host/)
     expect(wrong(hosts: ["https://example.org"])).to contain_exactly(/plain name of one host/)
@@ -84,15 +101,15 @@ RSpec.describe Belay::Plugins::Manifest do
     end
 
     it "turns the texts of belay.yml into what the plugin expects" do
-      expect(read.values("server" => "https://git.example.org/", "limit" => "7", "all" => "true")).to eq("server" => "https://git.example.org", "limit" => 7, "all" => true)
-      expect(read.values("server" => "https://git.example.org")).to eq("server" => "https://git.example.org", "limit" => 5)
+      expect(read.values({"server" => "https://git.example.org/", "limit" => "7", "all" => "true"}, "versions")).to eq("server" => "https://git.example.org", "limit" => 7, "all" => true)
+      expect(read.values({"server" => "https://git.example.org"}, "versions")).to eq("server" => "https://git.example.org", "limit" => 5)
     end
 
     it "says everything that does not fit" do
-      expect { read.values("limit" => "many", "kind" => "c", "sever" => "x") }.to raise_error(Belay::Plugins::Mistakes) { |e|
+      expect { read.values({"limit" => "many", "kind" => "c", "sever" => "x"}, "versions") }.to raise_error(Belay::Plugins::Mistakes) { |e|
         expect(e.list).to contain_exactly(/no setting called sever\. Did you mean server\?/, /server is missing \(the server\)/, /limit must be a number/, /kind must be one of a, b/)
       }
-      expect { read.values("server" => "https://me:secret@git.example.org") }.to raise_error(/must not hold a login/)
+      expect { read.values({"server" => "https://me:secret@git.example.org"}, "versions") }.to raise_error(/must not hold a login/)
     end
   end
 end

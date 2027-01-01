@@ -9,6 +9,7 @@ What Belay does to a service. One class for each thing that can happen, and one 
 | `Update`, `Drill`, `GoBack`, `Review` | the jobs, all built on `Job` |
 | `Watch`, `Checks` | whether a service is healthy: it answers, stays up, keeps its log clean, and still has its rows and files |
 | `Look` | finds out what runs and what is new |
+| `Warnings` | asks plugins for known holes and last days, once a day, and tells the owner what is new. It changes no plan |
 | `Rescue` | after a crash: brings services back, from the journals alone. It needs no database |
 | `Recover` | then the books: what the database says about those runs becomes what is true |
 | `Ledger` | writes down how things ended: the run, the service and the event, in one database transaction |

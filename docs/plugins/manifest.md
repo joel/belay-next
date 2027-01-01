@@ -32,7 +32,7 @@ secrets:
 
 | | |
 | --- | --- |
-| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"`, or `"0.10"` for `warnings`, `warning.found`, `from` and `private` |
+| `contract` | the lowest version of [the contract](contract.md) that it needs, in quotes: `"0.9"`, or `"0.10"` for `warnings`, `warning.found`, `from`, `for` and `private` |
 | `name` | small letters, digits and dashes, 2 to 40 of them. It is the name in `belay.yml` |
 | `version` | three numbers, such as `1.2.0` |
 | `title` | the name for people, up to 60 characters |
@@ -81,8 +81,12 @@ A plugin has up to 200 files with 5 MB together, and no links. `.git` is not cop
 | `from` | `github` or `image`, for a text with `per: service`. Belay fills it in: with the `github` of the service, such as `team/wiki`, or with the name of its image without the version, such as `docker.io/library/postgres`. What the owner writes counts more |
 | `default` | the value when the owner writes nothing |
 | `optional` | `true` when it may be missing and has no default |
+| `for` | the question that needs it, such as `running`, or a list. Without it, all of them. For other questions it is neither required nor sent |
 
 Names have small letters, digits and `_`. A name such as `token` or `password` is refused: that belongs under `secrets`.
+
+A `url` that is only a server arrives without a `/` at its end, so you can write `"#{server}/api"`. One with a path or a query, such as `https://feeds.example.org/wiki/?format=json`, arrives exactly as the owner wrote it.
+(With `contract: "0.9"`, a `/` at the end always goes.)
 
 `belay plugin add` prints the lines for `belay.yml`. For a setting with and one without `per: service` they look like this:
 
@@ -111,6 +115,23 @@ services:
     warnings: { some-list: off }
 ```
 
+### One plugin, several questions
+
+Settings without `per: service` stand once, under `plugins`, and every question gets them. Those of a service stand at each question, and one question does not see what was written for another. With `for`, each line holds
+only what it needs. This plugin answers `versions` and `running`, and its `room` has `for: running`:
+
+```yaml
+# belay.yml
+plugins:
+  some-router:
+    settings: { server: "http://192.0.2.7" }            # for both questions
+services:
+  router:
+    mode: watch
+    versions: { some-router: { channel: stable } }
+    running: { plugin: { some-router: { room: attic } } }
+```
+
 ## Only for you
 
 **`private: true`** says that the plugin is not meant for others, for example because it names things of your home. It works as any other, and cannot be published.
@@ -120,7 +141,8 @@ services:
 **`hosts`** are the only places that Belay fetches from for it. Leave it out when a plugin only reads from `service:` in a check.
 
 - `registry.example.org`: exactly this name, over `https://`. `registry.example.org:8443` names a port. `*` is not possible.
-- `"{server}"`: the address that the owner writes in the setting `server`, which must have the type `url`. Only this way a plugin can reach something at home, also over `http://`.
+- `"{server}"`: the address that the owner writes in the setting `server`, which must have the type `url`. Only this way a plugin can reach something at home, also over `http://`. The owner may write a whole
+  address there, with a path and a query. Your program then gets all of it, and may fetch every path of that one server.
 
 Name as few as you can. People read this line first.
 
@@ -134,5 +156,6 @@ Your program [never sees them](contract.md#secrets).
 | `place` | `header Authorization` (if you do not say), another header such as `header X-Api-Key`, `url`, or `body`. Use a header if you can: an address ends up in logs, and a body may be shown to others |
 | `hosts` | which of your `hosts` may get it. Needed when you have more than one |
 | `optional` | `true` when the plugin also works without it |
+| `for` | as for a setting: the questions that need it |
 
 A secret belongs to the address beside it, under `plugins` in `belay.yml`. When a service names another `server`, the secret is not sent there.

@@ -42,13 +42,13 @@ module Belay
 
       def available = @registry.available
 
-      # What is wrong with the settings for a plugin, as sentences, without asking it: for "belay config". The name of an image
+      # What is wrong with the settings for a question to a plugin, as sentences, without asking it: for "belay config". The name of an image
       # is known only once the service was looked at, so it is not missing here.
-      def problems(name, settings = {}, service: nil)
+      def problems(name, settings = {}, question: nil, service: nil)
         entry = @registry.find(name) or return ["the plugin #{name} is not installed. Add it with: belay plugin add #{name}"]
         service = service.with(image: "known-later") if service && service.image.nil?
         found = service ? entry.manifest.found_in(service) : {}
-        entry.manifest.values(found.merge(settings_of(name), settings))
+        entry.manifest.values(found.merge(settings_of(name), settings), question || entry.manifest.answers.first)
         []
       rescue Mistakes => e
         e.list

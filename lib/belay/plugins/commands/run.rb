@@ -76,7 +76,7 @@ module Belay
           raise Refuse, "cannot read the secret in #{path}: #{e.message[/\A[^@]+/].strip}"
         end
 
-        def event = Domain::Event.new(id: SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: Time.now, data: {"text" => @text})
+        def event = Domain::Event.new(id: SecureRandom.uuid_v7, type: @type, subject: @service["id"], at: Time.now, data: {"title" => @service["title"], "text" => @text})
 
         # The service that is checked, at an address that the developer wrote.
         def door

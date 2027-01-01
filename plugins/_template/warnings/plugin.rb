@@ -21,6 +21,7 @@ end
 
 ask = JSON.parse($stdin.gets)
 server, repo = ask["settings"].values_at("server", "repo")
+server = server.chomp("/") # an address with a path arrives as the owner wrote it
 
 reply = fetch("#{server}/#{repo}/advisories.json")
 give_up("#{server} does not know #{repo}", again: false) if reply["status"] == 404

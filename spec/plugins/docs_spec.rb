@@ -72,7 +72,7 @@ RSpec.describe "docs/plugins" do
 
     it "names every event, and no other" do
       listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
-      listed.delete("data.text")
+      listed = listed.except("data.text", "data.title")
       expect(listed).to eq Belay::Domain::Event::TYPES
     end
 
@@ -93,6 +93,7 @@ RSpec.describe "docs/plugins" do
     expect(shown).not_to be_empty
     shown.each { |text| expect { Belay::Plugins::Manifest.parse(text) }.not_to raise_error }
     Belay::Plugins::ManifestReader::KEYS.each { expect(pages["manifest"]).to match(/`#{it}`/) }
+    %w[from for].each { expect(pages["manifest"]).to include("| `#{it}` |") }
     Belay::Plugins::Setting::TYPES.each { expect(pages["manifest"]).to include("`#{it}`") }
   end
 
