@@ -1,7 +1,7 @@
 # Settings
 
 Everything is in one file, `belay.yml`. Start with a copy of [belay.example.yml](../belay.example.yml). `belay config` checks the file and lists everything that is wrong
-at once, with what to write instead. Restart the engine after a change.
+at once, with what to write instead. Whether a service can be copied safely is found out in its [fire drill](guide/fire-drill.md). Restart the engine after a change.
 
 The smallest file that is of use:
 
@@ -98,7 +98,7 @@ For a service that Belay updates, the image comes from the compose file.
 | `only` | A [pattern](#patterns) for the versions you want, such as `'^17\.'` | all |
 | `github` | `owner/repository` with the release notes | none |
 | `image` | For a watched service: the image, without a version | |
-| `versions` | Ask a [plugin](#plugins) for versions, such as `{ npm: { package: some-app, channel: stable } }` | none |
+| `versions` | Ask a [plugin](#plugins) for versions, such as `{ npm: { package: some-app, channel: stable } }`. Then only the versions that it names count, also when `github` is set | none |
 | `wait_days` | Its own waiting time | the one in `schedule` |
 | `majors` | `ask`: major versions always wait for you. `auto`: they go in when the reader has no objection | `auto` |
 | `major` | How many parts of the number make a major version: `2` for `2026.12.1` | the first part, or two when it is 0 |

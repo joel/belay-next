@@ -1,0 +1,24 @@
+# Changes
+
+For the people who run Belay. The newest version is at the top.
+
+## 1.0.0
+
+The second generation, written anew. It needs its own state folder. [From the first generation](docs/guide/from-the-first-generation.md) shows how to move, and how to return.
+
+New:
+
+- **The whole update is tried on the copy**, also the backup and the check, and not only whether the new version starts.
+- **Plugins**, in any language: for versions, for what runs, for checks, and for events. They run in containers without a network. npm, Forgejo, Gotify, Home Assistant and a check for numbers come with Belay.
+- **A new page**, for the phone as well. An update can be followed while it runs.
+- **Power cuts**: an interrupted update is finished or taken back at the next start, also when the database is lost.
+- **Several services in one folder**, such as an app and its database, know of each other. Going back is offered only when no other update has touched the same data since.
+- **More commands**, such as `drill`, `go-back`, `events` and `works-again`.
+- **The engine can run on the server itself**, with systemd and without installing Ruby. `install.sh --back` returns to the version before.
+
+Different from 0.1:
+
+- Waiting counts from the moment Belay first saw the exact image. The date of the publisher no longer counts. So everything waits again after the move.
+- From 1.x to 3.x, Belay goes through 2.x. It does not jump over a major version that failed or that you skipped.
+- In `belay.yml`, `agent` is called `reader`, `current` is called `running`, and `npm` is a plugin. `belay config` prints the new lines for you.
+- Unknown names in `belay.yml` are mistakes now, everywhere.
