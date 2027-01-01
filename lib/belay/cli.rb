@@ -29,7 +29,7 @@ module Belay
         belay setup-code             the code for the first visit of the page
 
       Coming from Belay 0.1
-        belay move-in FOLDER         take over what Belay 0.1 knew; FOLDER is its state, such as /var/lib/belay
+        belay move-in FOLDER         take over what Belay 0.1 knew; FOLDER is its state, which you moved aside
         belay move-out FOLDER        give it back, with everything that happened since
 
       The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
@@ -120,7 +120,7 @@ module Belay
     end
 
     def move(command, folder)
-      raise Fail, "Where is the state of Belay 0.1? belay #{command} /var/lib/belay" unless folder
+      raise Fail, "Where is the state of Belay 0.1? Not in the folder of this one: belay #{command} /var/lib/belay-classic" unless folder
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
       say((command == "move-in") ? system.move_in(folder) : system.move_out(folder))
     end
