@@ -38,7 +38,7 @@ module Belay
 
         def found(running, version)
           carriers = running.slice(*@service.updates)
-          raise Refuse, "#{(@service.updates - carriers.keys).join(" and ")} does not run, so its version is unknown" if carriers.size < @service.updates.size
+          raise Refuse, "#{(@service.updates - carriers.keys).join(" and ")} does not run, so its version is unknown" if version.nil? && carriers.size < @service.updates.size
           @digests = carriers.transform_values { digest_of(it) }
           @shelf = shelf(carriers)
           @version = version ? Domain::Version[version] : identify(carriers.values.first)

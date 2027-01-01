@@ -277,6 +277,11 @@ RSpec.describe Belay::Sources::Look do
       expect { versions(watched(github: "example/wiki")) }.to raise_error Belay::Fail, "GitHub is away"
     end
 
+    it "does not have to run where Belay can see it" do
+      publish("1.1.0")
+      expect(versions(watched(image: "example/wiki", updates: ["app"])).map(&:id)).to eq %w[1.1.0]
+    end
+
     it "must tell its version" do
       expect { look(watched(image: "example/wiki"), running: {}) }.to raise_error Belay::Fail, /does not tell its version/
     end
