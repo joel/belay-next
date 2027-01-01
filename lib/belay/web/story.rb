@@ -79,7 +79,7 @@ module Belay
         when "held" then "On hold. #{Words.sentence(coming[:because] || "It did not work out")}"
         when "paused" then "Paused. Nothing happens until you resume it."
         when "watched" then Words.sentence(service[:why] || "You update it by hand")
-        when "new" then service[:setup_changed] ? "Its setup has changed. It needs a new fire drill first." : "Not in Belay's care yet. It needs to pass a fire drill first."
+        when "new" then service[:setup_changed] ? "It is set up differently than at its fire drill, so nobody knows whether the way back still works. It needs a new one first." : "Not in Belay's care yet. It needs to pass a fire drill first."
         when "unknown" then "Belay cannot tell which version runs."
         when "halted" then "Going back failed. It needs you."
         when "running" then "Something is happening right now."

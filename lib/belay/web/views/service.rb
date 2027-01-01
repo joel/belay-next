@@ -35,14 +35,16 @@ module Belay
           p(class: "done", role: "status") { @done } if @done
           line
           wrong if @service[:error]
-          moved_on if @service[:setup_changed]
           buttons
           skipped if @service[:skips].any?
-          div(class: "columns") do
-            div(class: "column-main") do
-              in_short if @next && @next[:opinion]
-              steps if @next
-              changes if @service[:notes].any?
+          offer = @next || @service[:notes].any?
+          div(class: ["columns", ("columns-alone" unless offer)]) do
+            if offer
+              div(class: "column-main") do
+                in_short if @next && @next[:opinion]
+                steps if @next
+                changes if @service[:notes].any?
+              end
             end
             aside(id: "safety") { safety }
           end
@@ -65,13 +67,6 @@ module Belay
             h2 { "The last look went wrong" }
             p { Words.sentence(@service[:error]) }
             p(class: "quiet") { "#{@service[:title]} keeps running. Belay tries again by itself." }
-          end
-        end
-
-        def moved_on
-          section(class: "notice", id: "moved-on") do
-            h2 { "It is set up differently than at its fire drill" }
-            p { "So nobody knows whether the way back still works. Updates wait until it has passed a new drill." }
           end
         end
 
@@ -172,7 +167,7 @@ module Belay
             h2 { "Go back to #{back[:version]}" }
             p(class: "text") do
               if back[:data]
-                plain "The version and its data return to how they were #{@words.moment(back[:at])}. Everything written to #{@service[:title]} since then disappears from it."
+                plain "The version and its data return to how they were #{@words.on(back[:at])} at #{@words.clock(back[:at])}. Everything written to #{@service[:title]} since then disappears from it."
               else
                 plain "#{@service[:title]} stores no data, so only the version changes."
               end
