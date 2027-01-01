@@ -64,6 +64,7 @@ module Belay
       # Between Belay 0.1 and this one. The engine of 0.1 has to be stopped, and this one too: the lock makes sure of that.
       # state: the folder with the belay.db of 0.1. Moving in reads a copy of it. Moving out keeps a copy beside it.
       def move_in(state)
+        raise Refuse, "#{state} is the state of this engine. Say where the one of Belay 0.1 is" if File.exist?(state) && File.identical?(state, settings.state)
         lock
         Dir.mktmpdir do |folder|
           Dir[File.join(state, "belay.db{,-wal}")].each { FileUtils.cp(it, folder) }

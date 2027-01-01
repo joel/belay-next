@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "etc"
+
 module Belay
   module Docker
     # No backup, no update: everything a service writes to must be declared in belay.yml, as data or as something that may be
@@ -15,6 +17,7 @@ module Belay
 
       # Raises Refuse with the reason.
       def check
+        refuse_closed_folder
         refuse_strange_services
         refuse_undeclared_places
         refuse_other_writers
@@ -27,6 +30,15 @@ module Belay
       def services = @live.model["services"]
 
       def members = @live.service.members
+
+      # Belay pins versions in the compose folder. Better to say so now than after the fire drill.
+      def refuse_closed_folder
+        folder = @live.project.folder
+        override = File.join(folder, Project::OVERRIDE)
+        real = File.exist?(override) ? File.dirname(File.realpath(override)) : folder
+        closed = [folder, real].find { !File.writable?(it) } or return
+        raise Refuse, "the engine may not write in #{closed}, where it has to pin versions. It runs as the user #{Etc.getpwuid&.name || Process.uid}"
+      end
 
       def refuse_strange_services
         members.each do |name|

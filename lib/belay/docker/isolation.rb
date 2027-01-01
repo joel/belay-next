@@ -29,8 +29,17 @@ module Belay
 
       def host_network? = modes.include?("host")
 
-      def call(model)
+      # Raises Refuse for everything that can be seen without making or starting anything.
+      def ensure_possible(model = @live.model)
         raise Refuse, "some of its services use the network of the server and some do not; a copy cannot imitate that" if host_network? && modes.size > 1
+        @live.service.members.each do |name|
+          refuse_ties(name, model["services"][name])
+          @live.mounts(name).each { refuse_doors(name, it) }
+        end
+      end
+
+      def call(model)
+        ensure_possible(model)
         out = {"name" => @name, "networks" => {"default" => network}}
         out["services"] = @live.service.members.to_h { [it, service(it, model["services"][it])] }
         %w[configs secrets].each { out[it] = definitions(it, model[it] || {}) if model[it] }
@@ -47,7 +56,6 @@ module Belay
       end
 
       def service(name, source)
-        refuse_ties(name, source)
         copy = source.slice(*KEPT).compact
         copy["labels"] = {Copy::LABEL => @live.service.id}
         needed = (source["depends_on"] || {}).slice(*@live.service.members)
@@ -63,6 +71,7 @@ module Belay
         raise Refuse, "#{name} runs with #{key}: #{value}, so a copy would not be separate from this server" if key
         raise Refuse, "#{name} uses devices of this server; a copy would fight over them" if source["devices"]&.any?
         raise Refuse, "#{name} is built here; Belay cannot make a copy of it" if source["build"]
+        raise Refuse, "#{name} shares the network of another container" unless ["host", "none", "", "bridge"].include?(source["network_mode"].to_s)
         more = (source["cap_add"] || []).map { it.upcase.delete_prefix("CAP_") } - HARMLESS
         raise Refuse, "#{name} has the capability #{more.join(", ")}, so a copy would not be separate from this server" if more.any?
       end
@@ -73,15 +82,13 @@ module Belay
           copy["network_mode"] = "container:#{@holder}"
           copy.delete("hostname")
         when "none" then copy["network_mode"] = "none"
-        when "", "bridge"
+        else
           aliases = (source["networks"] || {}).values.compact.flat_map { it["aliases"] || [] }
           copy["networks"] = {"default" => {"aliases" => [source["container_name"], source["hostname"], *aliases].compact.uniq.sort}}
-        else raise Refuse, "#{name} shares the network of another container"
         end
       end
 
       def volume(name, mount)
-        refuse_doors(name, mount)
         moved = moved(mount.source)
         return bind(moved, mount.target, !mount.writable) if moved
         root = @live.ignored.find { Places.covered?(mount.source, [it]) }

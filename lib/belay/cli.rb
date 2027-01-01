@@ -168,7 +168,7 @@ module Belay
       plugins = system.plugin_host({}) # without the database, because this also runs before the engine ever did
       troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings) }
       raise Fail, troubles.join("; ") if troubles.any?
-      system.workshop.live(service) unless service.watch?
+      system.workshop.candidate(service) unless service.watch?
       say("ok       #{service.id}")
     rescue Fail => e
       say("refused  #{service.id}: #{e.message}")

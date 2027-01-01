@@ -121,6 +121,21 @@ RSpec.describe "Updating a service", :docker do
     expect(project.containers).to eq before
   end
 
+  it "gives back the space of a version that failed, once the service has moved past it" do
+    an_adopted_service
+    images = -> { world.daemon.docker!("image", "ls", "-q", "--no-trunc", world.registry.name("notes")).split.uniq }
+    first = images.call
+    publish "1.1.0", that: :loses_notes
+    world.registry.publisher_leaves
+    expect(update(to: "1.1.0")).to have_ended "refused"
+    failed = images.call - first
+    expect(failed.size).to eq 1 # trying again should not need another download
+    publish "1.2.0"
+    world.registry.publisher_leaves
+    expect(update(to: "1.2.0")).to have_ended "ok"
+    expect(images.call).to include(*first).and(satisfy { (it & failed).empty? })
+  end
+
   it "moves two images that belong together, and only together" do
     an_adopted_service(:two_images)
     publish "1.1.0"

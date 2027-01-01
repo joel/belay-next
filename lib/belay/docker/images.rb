@@ -12,23 +12,35 @@ module Belay
 
       def fetch(image) = here?(image) || @daemon.docker("pull", "-q", image.to_s, timeout: 5400)
 
-      # as: [service, compose service, version]
+      # as: [service, compose service, version]. The name ends with a piece of the digest, because a version can be rebuilt.
       def keep(image, as:)
-        found = @daemon.image(image.to_s)
-        @daemon.docker("tag", found["Id"], "#{kept(as[0], as[1])}:#{tag(as[2])}") if found
+        found = @daemon.image(image.to_s) or return
+        @daemon.docker("tag", found["Id"], "#{kept(as[0], as[1])}:#{[as[2].gsub(/[^\w.-]/, "-"), digests(found).first&.slice(7, 8)].compact.join("-")}")
       end
 
-      # Gives back the space of versions that no backup needs any more. An image that still runs is never removed.
-      # except: the versions to keep
-      def forget(service_id, except:)
-        wanted = except.map { tag(it) }
+      # Gives back the space of images that Belay has kept and that nobody needs any more.
+      # needed: the digests of those that stay
+      def forget(service_id, needed:)
         names = @daemon.docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}", "--filter", "reference=#{KEPT}/#{service_id.downcase}/*").split
-        names.reject { wanted.include?(it[/[^:]+\z/]) }.each { @daemon.try("rmi", it) }
+        names.each do |name|
+          image = @daemon.image(name) or next
+          next if digests(image).empty? || digests(image).intersect?(needed)
+          @daemon.try("rmi", name)
+          delete_nameless(image["Id"])
+        end
       end
 
       private
 
-      def tag(version) = version.gsub(/[^\w.-]/, "-")
+      # An image that was fetched by its digest keeps that digest as a name for ever, and "docker image prune" leaves it alone.
+      # Without this, each update would cost the size of an image for good. An image with any other name belongs to somebody,
+      # and Docker itself refuses to delete one that a container uses.
+      def delete_nameless(id)
+        image = @daemon.image(id) or return
+        @daemon.try("rmi", id) if (image["RepoTags"] || []).all? { it.include?("@") }
+      end
+
+      def digests(image) = (image["RepoDigests"] || []).map { it[/sha256:\h{64}\z/] }.compact.uniq
 
       def kept(service_id, compose_service) = "#{KEPT}/#{service_id}/#{compose_service}".downcase
     end

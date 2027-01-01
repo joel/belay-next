@@ -17,7 +17,7 @@ RSpec.describe Belay::Engine::Worker do
     work(run) { ports.ledger.installed(run, service, digests: {"app" => "sha256:b"}) }
     expect(after.status).to eq :ok
     expect(told).to eq %w[update.started update.installed]
-    expect(workshop.forgotten).to eq ["wiki", []]
+    expect(workshop.forgotten).to eq ["wiki", ["sha256:b"]]
   end
 
   it "does not call an update bad because tidying up failed" do

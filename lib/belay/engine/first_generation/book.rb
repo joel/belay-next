@@ -13,6 +13,8 @@ module Belay
           @db = SQLite3::Database.new(path)
           @db.busy_timeout = 5000
           raise Fail, "#{path} is not a database of Belay 0.1" unless tables.include?("kv") && tables.include?("versions")
+        rescue SQLite3::Exception => e
+          raise Fail, "#{path} cannot be read as a database of Belay 0.1: #{e.message}"
         end
 
         def [](key)

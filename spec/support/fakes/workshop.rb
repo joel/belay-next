@@ -10,12 +10,13 @@ module Fakes
     def rescue(_story) = @stack
     def glance(_service) = @stack
     def live(_service) = @stack
+    def candidate(service) = live(service)
     def rehearse(_live, log:) = yield @copy
     def copies = "/copies"
     def disk(folder) = Disk.new(name: folder, free: 10 * 1024**4)
 
     Disk = Data.define(:name, :free)
     def images = self
-    def forget(service, except:) = @forgotten = [service, except]
+    def forget(service, needed:) = @forgotten = [service, needed.sort]
   end
 end

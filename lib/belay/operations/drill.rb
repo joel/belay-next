@@ -30,7 +30,7 @@ module Belay
         live.verify(pins)
         journal = open_journal("before-belay", live)
         keep_images(pins, run.from)
-        setup, digests = live.setup, pins.transform_values { it.image.digest }
+        setup, digests = live.setup, digests_of(pins)
         now = hop(live, journal).call(tally: healthy_now(live), facts: facts(setup:, digests:)) { it.pin(pins) }
         ledger.adopted(run, service, setup:, digests:, tally: now)
       end

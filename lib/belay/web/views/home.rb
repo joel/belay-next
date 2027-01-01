@@ -70,7 +70,7 @@ module Belay
         def empty
           section(class: "empty", id: "empty") do
             p { "One block in belay.yml is enough to begin with:" }
-            pre(tabindex: "0") { code { "services:\n  recipes:\n    folder: /srv/recipes   # where its compose.yaml is\n    update: [app]          # the service that carries the version\n    data: [./data]         # everything it writes\n" } }
+            pre(tabindex: "0") { code { "services:\n  recipes:\n    dir: /srv/recipes      # where its compose.yaml is\n    update: [app]          # the service that carries the version\n    data: [./data]         # everything it writes\n    check: { url: \"http://127.0.0.1:8000/\" }  # answers when it works\n" } }
             p(class: "quiet") { "Then restart the engine. Belay first practises on a copy, and touches nothing until you agree." }
           end
         end

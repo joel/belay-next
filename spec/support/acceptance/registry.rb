@@ -32,6 +32,13 @@ module Acceptance
       end
     end
 
+    # Everything was published from another machine: the server has only the images that somebody pulled.
+    def publisher_leaves
+      names = @daemon.docker!("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").split
+      @daemon.docker!("rmi", *names.select { it.start_with?("built:", "127.0.0.1:#{@port}/") })
+      @built.clear
+    end
+
     # Forgets every version, so that the next scenario starts with its own.
     def clear = @daemon.docker("exec", "registry", "sh", "-c", "rm -rf #{TAGS}/*")
 

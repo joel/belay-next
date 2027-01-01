@@ -42,13 +42,14 @@ module Belay
         enter(:download)
         say("downloading #{run.to}")
         pins.each_value { workshop.images.fetch(it.image) }
+        keep_images(pins, run.to)
         enter(:copy)
         model = @live.verify(pins)
         rehearse(@live) { |hop, tally| hop.call(tally:) { change(it, pins, steps) } }
         raise Fail, "the files in #{service.folder} changed while Belay was working" if @live.verify(pins) != model
         journal = open_journal("#{run.from}-to-#{run.to}", @live)
         keep_images(@before, run.from)
-        now = hop(@live, journal).call(tally: healthy_now(@live), facts: facts(digests: @release.digests, before: @before.transform_values { it.image.digest })) { change(it, pins, steps) }
+        now = hop(@live, journal).call(tally: healthy_now(@live), facts: facts(digests: @release.digests, before: digests_of(@before))) { change(it, pins, steps) }
         ledger.installed(run, service, digests: @release.digests, steps:, tally: now)
       end
 

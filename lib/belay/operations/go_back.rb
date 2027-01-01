@@ -12,8 +12,9 @@ module Belay
         live = workshop.live(service)
         ensure_known(live)
         ensure_room(live)
-        tally, digests = live_numbers(live), old["before"]
-        now = hop(live, open_journal("#{run.from}-back-to-#{run.to}", live)).call(tally:, facts: facts(digests:), trusting: true) do |stack|
+        tally, digests, left = live_numbers(live), old["before"], live.pins
+        keep_images(left, run.from)
+        now = hop(live, open_journal("#{run.from}-back-to-#{run.to}", live)).call(tally:, facts: facts(digests:, before: digests_of(left)), trusting: true) do |stack|
           stack.put(old["blocks"])
           stack.restore_data(found.journal.folder, old["saved"])
         end

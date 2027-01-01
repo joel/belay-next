@@ -6,8 +6,11 @@ require "standard/rake"
 RSpec::Core::RakeTask.new(:spec) { |task| task.rspec_opts = "--tag ~docker" }
 
 namespace :spec do
-  desc "The acceptance suite: real updates that fail in many ways, against a real Docker"
-  RSpec::Core::RakeTask.new(:docker) { |task| task.rspec_opts = "--tag docker --format documentation" }
+  desc "Everything that needs a real Docker: the parts of the engine, and then updates that fail in many ways"
+  task :docker do
+    sh "bundle exec rspec --tag docker spec/docker spec/plugins"
+    sh "spec/acceptance/run"
+  end
 end
 
 desc "Draw docs/diagrams/*.yml as SVG"

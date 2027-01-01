@@ -34,7 +34,7 @@ module Belay
       def now = @ports.clock.now
 
       def look(service, care)
-        live = service.watch? ? glance(service) : @ports.workshop.live(service)
+        live = service.watch? ? glance(service) : @ports.workshop.candidate(service)
         version = @tells.call(service) if service.running
         running = live ? live.running : {}
         found = @ports.sources.call(service, now:, care:, known: storage.releases.of(service.id), running:, version:)

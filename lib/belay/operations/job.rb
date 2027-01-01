@@ -86,7 +86,7 @@ module Belay
       # Everything that Belay decides rests on its last look. When somebody changed the service by hand since, a run could
       # bring an old version onto the data of a new one.
       def ensure_known(live)
-        return if storage.cares.fetch(service.id).digests == live.pins.transform_values { it.image.digest }
+        return if storage.cares.fetch(service.id).digests == digests_of(live.pins)
         storage.facts[:check_wanted] = true
         raise Refuse, "something else runs than at the last look, so somebody changed it in the meantime. Belay looks again now; then ask once more"
       end
@@ -96,7 +96,9 @@ module Belay
         {"run" => run.id, "kind" => run.kind.to_s, "title" => service.title, "from" => run.from, "to" => run.to}.merge(more.transform_keys(&:to_s))
       end
 
-      # The images of the way back must not depend on a registry.
+      def digests_of(pins) = pins.transform_values { it.image.digest }
+
+      # A way back must not depend on a registry, and a second try should not download everything again.
       def keep_images(pins, version) = pins.each { |name, pin| workshop.images.keep(pin.image, as: [service.id, name, version]) }
 
       def gigabytes(bytes) = "#{(bytes / 1024.0**3).round(1)} GB"

@@ -56,7 +56,7 @@ module Belay
 
       # Hidden before it is cut. Afterwards, nobody could tell that the rest of a line is a password.
       def last_words(id)
-        words = Redaction.hide(@daemon.logs(id, tail: 4)).lines.map(&:strip).reject(&:empty?).join(" / ")
+        words = Redaction.hide(@daemon.logs(id, tail: 4)).lines.map(&:strip).reject(&:empty?).uniq.join(" / ")
         words.empty? ? "nothing in its log" : words[-300..] || words
       end
     end

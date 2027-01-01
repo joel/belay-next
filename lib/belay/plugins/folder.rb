@@ -32,7 +32,7 @@ module Belay
       # were written.
       def digest
         lines = files.map do |name|
-          open(name) { |file| "#{Digest::SHA256.hexdigest(file.read)} #{(file.stat.mode & 0o111 == 0) ? "-" : "x"} #{name}\n" }
+          opened(name) { |file| "#{Digest::SHA256.hexdigest(file.read)} #{(file.stat.mode & 0o111 == 0) ? "-" : "x"} #{name}\n" }
         end
         "sha256:#{Digest::SHA256.hexdigest(lines.join)}"
       end
@@ -42,7 +42,7 @@ module Belay
         files.each do |name|
           to = File.join(target, name)
           FileUtils.mkdir_p(File.dirname(to), mode: 0o755)
-          open(name) do |file|
+          opened(name) do |file|
             IO.copy_stream(file, to)
             File.chmod((file.stat.mode & 0o111 == 0) ? 0o644 : 0o755, to)
           end
@@ -55,7 +55,7 @@ module Belay
 
       # Somebody can swap a file or a folder for a link after it was looked at. So what counts is the file that is open: Linux
       # tells where it really lies.
-      def open(name)
+      def opened(name)
         path = File.join(@path, name)
         File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK | File::BINARY) do |file|
           real = "/proc/self/fd/#{file.fileno}"

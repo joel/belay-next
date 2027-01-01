@@ -27,13 +27,19 @@ module Belay
 
       # Raises Refuse before anything is copied when this service cannot be copied safely.
       def build
-        raise Refuse, "a copy can only be locked in with Docker 28 or newer; this is Docker #{@daemon.version}" if @daemon.version < 28
+        ensure_possible
         FileUtils.mkdir_p([@root, *data.places], mode: 0o700)
         use(@live.model)
         write
         take_data
         hold_network if @isolation.host_network?
         self
+      end
+
+      # Raises Refuse when it is plain already that no copy of this service could be locked in.
+      def ensure_possible
+        raise Refuse, "a copy can only be locked in with Docker 28 or newer; this is Docker #{@daemon.version}" if @daemon.version < 28
+        @isolation.ensure_possible
       end
 
       def project_name = @name
