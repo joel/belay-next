@@ -33,12 +33,12 @@ Only the demo goes on pictures, never a real server.
 
 ## Contract
 
-The build fails, and lists everything at once, when
+The build fails when one of these is not true. It looks at the navigation first, then at the documents, then at the finished pages, and lists everything it finds in one of these steps:
 
-- a link leads nowhere, or to a place that is not on the page,
-- a picture is missing or has no text,
-- a page has no title,
-- a document is neither in the navigation nor in `left_out`.
+- every document is in the navigation or in `left_out`, and every page named there exists,
+- every page has a title,
+- every link leads somewhere, also to the right place on the page,
+- every picture exists and has a text.
 
 Addresses on other servers are not checked, because then somebody else's outage would stop a release.
 

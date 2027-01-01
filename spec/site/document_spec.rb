@@ -30,6 +30,10 @@ RSpec.describe Site::Document do
     expect(html).to include('class="table table-wide"', '<td><code>keep</code></td><td data-name="Meaning">How many</td><td data-name="Default">3</td>')
   end
 
+  it "shows a bar in the code of a table without its backslash, as GitHub does" do
+    expect(read("# A\n\n| a | b |\n| --- | --- |\n| `x \\| y` | d |\n").html).to include "<code>x | y</code>"
+  end
+
   it "leaves a table with two columns as it is" do
     expect(read("# A\n\n| a | b |\n| --- | --- |\n| c | d |\n").html).not_to include "table-wide"
   end

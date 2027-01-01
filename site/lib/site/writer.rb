@@ -43,7 +43,7 @@ module Site
     # Long names may break where a reader would break them, and an option such as --yes never.
     def convert_codespan(el, _indent)
       text = escape_html(el.value).gsub(/(?<=\s)--?[\w-]+/) { %(<span class="option">#{it}</span>) }
-      "<code>#{text.gsub(%r{(?<=\w[_./:])(?=\w)}, "<wbr>")}</code>"
+      "<code>#{text.gsub(%r{(?<=\w[_./:(]|\w::)(?=\w)}, "<wbr>")}</code>"
     end
 
     def convert_codeblock(el, _indent) = Code.new(el.value, el.options[:lang]).html

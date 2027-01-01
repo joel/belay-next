@@ -299,6 +299,7 @@ mark { background: none; color: inherit; font-weight: 700; }
   .table-wide td:empty { display: none; }
   .table-wide td[data-name]:not(:empty)::before { content: attr(data-name) ": "; color: var(--quiet); }
   .table td:first-child { min-width: 5.5rem; }
+  .table td + td code { overflow-wrap: anywhere; }
   .table :is(th, td) { padding-right: var(--space-3); }
 
   .line-large .line-rope { stroke-width: 7; }

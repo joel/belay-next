@@ -34,7 +34,13 @@ module Site
     def parse(markdown)
       document = Kramdown::Document.new(markdown, OPTIONS)
       raise Mistakes, document.warnings.map { "#{@source}: #{it}" } if document.warnings.any?
-      document.root
+      document.root.tap { free_bars(it) }
+    end
+
+    # Inside a table, code writes | as \|, because a bare one begins the next cell. Nobody should read the backslash.
+    def free_bars(element, table: false)
+      element.value = element.value.gsub("\\|", "|") if table && element.type == :codespan
+      element.children.each { free_bars(it, table: table || element.type == :table) }
     end
 
     def take_title(tree)

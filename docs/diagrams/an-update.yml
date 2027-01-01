@@ -5,7 +5,7 @@ flow:
   - step: It waits three days, so that others find the bad ones
     beside: { note: "A reader, if you have one, reads the notes of a major version" }
   - ask: Does it work on a copy, with a copy of your data?
-    "no": { leave: "Your service was not touched. This version is on hold" }
+    "no": { leave: "Your service runs on as before. This version is on hold" }
   - ask: Your service stops. Is its backup complete?
     "no": { leave: "The old version starts again. Nothing was changed" }
   - step: The new version starts
@@ -25,7 +25,7 @@ arrows:
 words:
   - Belay finds a new version.
   - It waits three days, so that others find the bad ones. In that time a reader, if you have one, reads the release notes of a major version.
-  - The new version starts on a copy of your service, with a copy of your data. If it does not work there, your service was not touched, and this version is on hold.
+  - The new version starts on a copy of your service, with a copy of your data. Your service stands still for as long as the copying takes. If the new version does not work on the copy, your service runs on as before, and this version is on hold.
   - Your service stops, and its data is backed up. If that fails, the old version starts again, and nothing was changed.
   - The new version starts. It has to answer, stay up, and still have all its data. If it does, it stays.
   - If it does not, the old version comes back with its data, and Belay checks it too. It runs as before, and the new version is on hold.

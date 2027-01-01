@@ -17,7 +17,7 @@ module Site
       ENDINGS = [
         Ending.new(title: "It works", text: "It answers, it stays up, and nothing is missing. You find a message, and the new version.",
           rope: Belay::Web::Rope.new(way: :climb, at: :arrived, copy: :passed, ring: :holds, from: "2.9.1", to: "2.9.2")),
-        Ending.new(title: "It fails on the copy", text: "Then nothing else happens. Your service never stopped, and this version is on hold.",
+        Ending.new(title: "It fails on the copy", text: "Then nothing else happens. Your service only stood still while its data was copied, and this version is on hold.",
           rope: Belay::Web::Rope.new(way: :climb, at: :stayed, copy: :failed, from: "0.53.1", to: "0.54.0")),
         Ending.new(title: "It fails for real", text: "The backup catches it. The old version runs again, with every byte it had before.", rope: Fall::ROPE)
       ].freeze
