@@ -47,6 +47,10 @@ RSpec.describe Belay::Redaction do
     expect(hide(once)).to eq once
   end
 
+  it "finds a password with a slash in an address" do
+    expect(hide("cannot reach postgres://u:ab/cd@db:5432/x")).to eq "cannot reach postgres://u:[hidden]@db:5432/x"
+  end
+
   it "survives text that is broken or has no spaces" do
     expect(hide("password=\xFFabc".b)).to eq "password=[hidden]"
     expect(hide(nil)).to eq ""

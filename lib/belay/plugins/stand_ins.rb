@@ -29,11 +29,13 @@ module Belay
         end.tap { |filled| check(filled) }
       end
 
-      # Takes the real secrets out of an answer, as they are and in the two ways that an address or JSON would write them.
-      def hide(text)
-        @entries.sort_by { -it.value.length }.reduce(text) do |so_far, entry|
-          [entry.value, URI.encode_uri_component(entry.value), inside_json(entry.value)].uniq.reduce(so_far) { |all, form| all.gsub(form, entry.word) }
-        end
+      # Takes the real secrets out of an answer, in every form in which they were sent.
+      #
+      # from: who answers. Only who got a secret can repeat it. In the answer of anybody else, a replaced word would tell the
+      # plugin that it has guessed right. The service itself (nil) is asked without secrets, but may know them.
+      def hide(text, from)
+        known = @entries.select { from.nil? || it.origins.include?(from) }
+        known.sort_by { -it.value.length }.reduce(text) { |so_far, entry| so_far.gsub(Regexp.union(forms(entry.value))) { entry.word } }
       end
 
       def in?(text) = @entries.any? { text.include?(it.word) }
@@ -45,7 +47,7 @@ module Belay
         if secret.header
           request.with(headers: request.headers.to_h { |name, text| [name, (name.downcase == secret.header) ? text.gsub(word) { value } : text] })
         elsif secret.place == "url"
-          request.with(url: request.url.gsub(word) { URI.encode_uri_component(value).gsub("%3A", ":") })
+          request.with(url: request.url.gsub(word) { in_address(value) })
         else
           request.with(body: request.body&.gsub(word) { in_body(value, request) })
         end
@@ -63,6 +65,15 @@ module Belay
       end
 
       def parts(request) = [request.url, request.body, *request.headers.to_a.flatten].compact
+
+      # Longest first, because a plain value can be a part of a longer form. Some servers write %2f and not %2F.
+      def forms(value)
+        written = [in_address(value), URI.encode_uri_component(value), URI.encode_www_form_component(value)]
+        [value, inside_json(value), *written, *written.map { |form| form.gsub(/%\h\h/, &:downcase) }].uniq.sort_by { -it.length }
+      end
+
+      # Telegram wants the colon in its token as it is.
+      def in_address(value) = URI.encode_uri_component(value).gsub("%3A", ":")
 
       def inside_json(value) = value.to_json[1..-2]
     end

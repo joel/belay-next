@@ -10,7 +10,8 @@ module Belay
       attr_reader :settings, :clock, :log
 
       def initialize(settings, clock: SystemClock.new, log: ->(text) { warn text }, env: ENV)
-        @settings, @clock, @log, @env = settings, clock, log, env
+        @settings, @clock, @env = settings, clock, env
+        @log = ->(text) { log.call(Plugins::PlainText.clean(Redaction.hide(text))) } # errors quote what was being read
       end
 
       # The outside world.
@@ -97,7 +98,9 @@ module Belay
       def work
         recover(rescue_services) # the services first: the database can be damaged too
         plugins.sweep
-        server = API::Server.new(settings.socket, actions, log:, group: @env["BELAY_SOCKET_GID"])
+        group = @env["BELAY_SOCKET_GID"]
+        share_door(group) if group
+        server = API::Server.new(settings.socket, actions, log:, group:)
         threads = [Thread.new { server.run }, Thread.new { dispatcher.run }]
         %w[TERM INT].each { |signal| trap(signal) { Thread.new { loop.stop } } }
         log.call("Belay #{ReleaseInfo::VERSION} looks after #{settings.services.size} services")
@@ -107,6 +110,16 @@ module Belay
         dispatcher.stop if @dispatcher
         server&.close
         threads&.each(&:kill)
+      end
+
+      # The page's container sees nothing but the folder with the socket, and has to enter it. Only a folder of Belay itself is
+      # opened: the owner may have put the socket into one that belongs to others, such as /run.
+      def share_door(group)
+        folder = File.dirname(settings.socket)
+        return unless folder.start_with?("#{settings.state}/")
+        FileUtils.mkdir_p(folder)
+        File.chown(nil, Integer(group), folder)
+        File.chmod(0o750, folder)
       end
 
       # The messengers work without Docker and without the database, so nothing that is wrong with a plugin may stop them.

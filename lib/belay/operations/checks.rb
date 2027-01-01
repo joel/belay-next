@@ -18,6 +18,8 @@ module Belay
         ->(path) do
           raise Refuse, "a check of a plugin needs check.url in belay.yml, to know which service to ask" unless service.check.url
           stack.fetch(URI.join(service.check.url, path).to_s).to_h
+        rescue URI::Error
+          raise Refuse, "a plugin asked for a path that is no address"
         end
       end
     end

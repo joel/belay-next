@@ -30,7 +30,7 @@ RSpec.describe "Nonsense from a plugin" do
   it "ends in a sentence" do
     contract = Belay::Plugins::Contract
     wire = web("GET https://api.example.org/" => page("hi"))
-    gate = Belay::Plugins::Gate.new(name: "tester", origins: Belay::Plugins::Gate.origins(["api.example.org"], {}), wire:, door: ->(_) { page("hi") })
+    gate = Belay::Plugins::Gate.new(name: "tester", origins: Belay::Plugins::Gate.origins(["api.example.org"], {}, []), wire:, door: ->(_) { page("hi") })
     ends = Hash.new(0)
     3000.times do
       said = line({%w[fetch answer error].sample(random:) => nonsense(1)})

@@ -23,7 +23,7 @@ module Belay
       def files
         found = walk(@path, "")
         raise Refuse, "#{@path} holds #{found.size} files. A plugin may have #{FILES}" if found.size > FILES
-        size = found.sum { File.size(File.join(@path, it)) }
+        size = found.sum { |name| File.size(File.join(@path, name)) }
         raise Refuse, "#{@path} holds #{size / 1024 / 1024} MB. A plugin may have #{BYTES / 1024 / 1024}" if size > BYTES
         found.sort
       end
@@ -32,8 +32,7 @@ module Belay
       # were written.
       def digest
         lines = files.map do |name|
-          file = File.join(@path, name)
-          "#{Digest::SHA256.file(file).hexdigest} #{File.executable?(file) ? "x" : "-"} #{name}\n"
+          open(name) { |file| "#{Digest::SHA256.hexdigest(file.read)} #{(file.stat.mode & 0o111 == 0) ? "-" : "x"} #{name}\n" }
         end
         "sha256:#{Digest::SHA256.hexdigest(lines.join)}"
       end
@@ -41,16 +40,31 @@ module Belay
       # Everybody may read the copy, because the program runs as a user without any rights.
       def copy_to(target)
         files.each do |name|
-          from, to = File.join(@path, name), File.join(target, name)
+          to = File.join(target, name)
           FileUtils.mkdir_p(File.dirname(to), mode: 0o755)
-          IO.copy_stream(from, to)
-          File.chmod(File.executable?(from) ? 0o755 : 0o644, to)
+          open(name) do |file|
+            IO.copy_stream(file, to)
+            File.chmod((file.stat.mode & 0o111 == 0) ? 0o644 : 0o755, to)
+          end
         end
         File.chmod(0o755, target)
         Folder.new(target, litter: [])
       end
 
       private
+
+      # Somebody can swap a file or a folder for a link after it was looked at. So what counts is the file that is open: Linux
+      # tells where it really lies.
+      def open(name)
+        path = File.join(@path, name)
+        File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK | File::BINARY) do |file|
+          real = "/proc/self/fd/#{file.fileno}"
+          raise Errno::ELOOP if !file.stat.file? || (File.symlink?(real) && File.readlink(real) != path)
+          yield file
+        end
+      rescue Errno::ELOOP, Errno::ENOENT
+        raise Refuse, "#{name} changed while Belay was reading it"
+      end
 
       def walk(folder, place)
         (Dir.children(folder) - @litter).flat_map do |name|

@@ -6,7 +6,10 @@ module Belay
   # The program gets only the environment that is named here. Docker Compose prefers the caller's variables to the .env file
   # of a project, so a variable that happens to be set for the engine could change somebody's service without a word.
   class Command
-    Result = Data.define(:status, :out, :err) do
+    # cut: the beginning of a very long output is missing
+    Result = Data.define(:status, :out, :err, :cut) do
+      def initialize(cut: false, **) = super
+
       def ok? = status == 0
 
       # The last lines a person would look at first.
@@ -17,6 +20,7 @@ module Belay
     KEPT = %w[PATH HOME USER LANG DOCKER_HOST DOCKER_CONFIG DOCKER_CONTEXT XDG_RUNTIME_DIR].freeze
 
     GRACE = 2 # seconds for the last words of a program that has ended
+    MOST = 32 * 1024 * 1024 # bytes of output to remember. A container can write faster than anybody reads
 
     def initialize(env: ENV) = @env = env.to_h.slice(*KEPT)
 
@@ -38,7 +42,7 @@ module Belay
       end
       # A child that it left behind can hold the pipes open for ever.
       stop(pid, waiting) unless workers.first(2).all? { it.join(GRACE) }
-      Result.new(status: waiting.value.exitstatus || 128 + waiting.value.termsig.to_i, out: text(said), err: text(complained))
+      Result.new(status: waiting.value.exitstatus || 128 + waiting.value.termsig.to_i, out: text(said.byteslice([said.bytesize - MOST, 0].max..)), err: text(complained), cut: said.bytesize > MOST)
     rescue Errno::ENOENT
       raise Fail, "the program #{words.first} is not installed"
     ensure
@@ -50,13 +54,18 @@ module Belay
     def out!(*words, **)
       result = call(*words, **)
       raise Fail, "#{words.first(3).join(" ")} failed: #{result.last_words}" unless result.ok?
+      raise Fail, "#{words.first(3).join(" ")} said more than #{MOST / 1024 / 1024} MB" if result.cut
       result.out
     end
 
     private
 
+    # Forgets the oldest, but always keeps more than MOST when there was more.
     def read(pipe, into)
-      loop { into << pipe.readpartial(65_536) }
+      loop do
+        into << pipe.readpartial(65_536)
+        into.replace(into.byteslice(-(MOST + 1)..)) if into.bytesize > 2 * MOST
+      end
     rescue IOError # the end, which is an EOFError, or closed by us
       nil
     end

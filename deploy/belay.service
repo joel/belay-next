@@ -17,11 +17,10 @@ User=belay
 # 10001 is the group of the web page's container. It lets the engine share the socket with the page.
 SupplementaryGroups=docker 10001
 Environment=BELAY_SOCKET_GID=10001
-StateDirectory=belay
+# The second one holds the socket. It is all that the page's container sees. systemd gives it to the user also when Docker has made
+# it as root, because the page was started first. The engine then opens it for the group of the page.
+StateDirectory=belay belay/run
 StateDirectoryMode=0750
-# The page's container sees only the folder with the socket, and needs the group to enter it. As root ("+"), because Docker
-# made the folder as root when the page was started first.
-ExecStartPre=+/usr/bin/install -d -m 0750 -o ${USER} -g 10001 /var/lib/belay/run
 
 Restart=always
 RestartSec=10

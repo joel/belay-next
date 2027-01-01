@@ -26,6 +26,14 @@ RSpec.describe Belay::Command do
     expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - began).to be < 10
   end
 
+  it "remembers the end of an endless output, and hands out no half one as if it were whole" do
+    stub_const("Belay::Command::MOST", 1000)
+    result = command.call("sh", "-c", "seq 1 300000; echo end")
+    expect([result.out.bytesize, result.out.end_with?("300000\nend\n"), result.cut]).to eq [1000, true, true]
+    expect { command.out!("seq", "1", "300000") }.to raise_error Belay::Fail, /said more than/
+    expect(command.call("head", "-c", "1000", "/dev/zero")).to have_attributes(cut: false)
+  end
+
   it "says in words what went wrong" do
     expect { command.out!("sh", "-c", "echo no space left >&2; exit 1") }.to raise_error Belay::Fail, /no space left/
     expect { command.out!("no-such-program") }.to raise_error Belay::Fail, /not installed/

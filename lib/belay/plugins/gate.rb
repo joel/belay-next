@@ -28,12 +28,13 @@ module Belay
         def to_s = "#{scheme}://#{host.include?(":") ? "[#{host}]" : host}#{":#{port}" unless port == URI.scheme_list[scheme.upcase]&.default_port}"
       end
 
-      # Where a plugin may go: {origin => true when the owner wrote that address, false when the manifest names it}
-      def self.origins(hosts, values)
+      # Where a plugin may go: {origin => true when the owner wrote that address, false when it comes from the manifest}
+      # written: the names of the settings that the owner wrote. The default of a setting is a word of the author.
+      def self.origins(hosts, values, written)
         hosts.filter_map do |host|
           name = host[ManifestReader::HOLE, 1]
           next [Origin.of(URI("https://#{host}")), false] unless name
-          [Origin.of(URI(values[name])), true] if values[name]
+          [Origin.of(URI(values[name])), written.include?(name)] if values[name]
         end.to_h
       end
 
@@ -72,7 +73,7 @@ module Belay
         rescue Fail => e
           raise Trouble.new("no_answer", PlainText.line(e.message, 300))
         end
-        reply(request.url, answer[:status], answer[:headers] || {}, answer[:body])
+        reply(request.url, answer[:status], answer[:headers] || {}, answer[:body], from: nil)
       end
 
       def from_web(request, seconds, first, hops = 0)
@@ -80,7 +81,7 @@ module Belay
         uri, origin = place(request.url)
         filled = @stand_ins.fill(request.with(headers: headers(request)), origin)
         answer = @wire.call(filled.method, place(filled.url).first, filled.headers, filled.body, home: @origins.fetch(origin), seconds: [seconds, Wire::SECONDS].min)
-        shown = reply(request.url, answer[:status], answer[:headers], answer[:body])
+        shown = reply(request.url, answer[:status], answer[:headers], answer[:body], from: origin)
         target = shown["headers"]["location"]
         return shown unless target && request.method == "GET" && REDIRECTS.include?(answer[:status])
         raise Trouble.new("no_answer", "#{origin} sends us round in circles") if hops == HOPS
@@ -119,12 +120,16 @@ module Belay
         end
       end
 
-      def reply(url, status, headers, body)
+      # from: the origin that answered, or nil for the service itself
+      def reply(url, status, headers, body, from:)
         body = body.to_s.dup.force_encoding(Encoding::UTF_8).scrub
         raise Trouble.new("too_large", "the answer is larger than #{Contract::REPLY / 1024 / 1024} MB") if body.bytesize > Contract::REPLY
-        shown = headers.first(SHOWN).to_h { |name, value| [name.to_s.downcase, @stand_ins.hide(PlainText.line(value, 2000))] }
-        {"status" => status, "url" => url, "headers" => shown.except("set-cookie"), "body" => @stand_ins.hide(body)}
+        shown = headers.first(SHOWN).to_h { |name, value| [name.to_s.downcase, header(value, from)] }
+        {"status" => status, "url" => url, "headers" => shown.except("set-cookie"), "body" => @stand_ins.hide(body, from)}
       end
+
+      # Cleaned, then searched for secrets, then cut. In any other order a piece of a secret could stay.
+      def header(value, from) = PlainText.cut(@stand_ins.hide(PlainText.line(value, Float::INFINITY), from), 2000)
     end
   end
 end

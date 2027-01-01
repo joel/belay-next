@@ -41,7 +41,7 @@ What it expects from the engine:
 - It gives its socket to the group in `BELAY_SOCKET_GID`, with the mode 0660. That is the only way in for the web page.
 - It writes nothing in `/etc/belay`, which is read-only for it here and in `compose.yaml`. Everything that Belay keeps, such as `plugins.lock`, belongs in
   `/var/lib/belay`.
-- On SIGTERM it finishes the running update and ends. After 15 minutes it is cut off, and repairs the rest at the next start.
+- On SIGTERM it finishes the running update and ends. After an hour it is cut off, and repairs the rest at the next start.
 
 ## Your own changes
 

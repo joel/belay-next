@@ -11,7 +11,7 @@ module Belay
 
       def initialize(stack, daemon, since:)
         @stack, @daemon, @since = stack, daemon, since
-        @restarts = {}
+        @restarts, @read_until = {}, {}
       end
 
       # Returns something that is equal as long as nothing restarted. Raises Fail when something is wrong right now, and
@@ -48,12 +48,15 @@ module Belay
       def read_log(name, id, started)
         pattern = @stack.service.check.log_fail
         return unless pattern && @stack.service.updates.include?(name)
-        line = @daemon.logs(id, since: [@since, started].max).lines.find { it.match?(pattern) }
-        raise Final, "#{name} logged: #{line.strip[0, 200]}" if line
+        now = Time.now
+        line = @daemon.logs(id, since: @read_until[id] || [@since, started].max).lines.find { it.match?(pattern) }
+        raise Final, "#{name} logged: #{Redaction.hide(line).strip[0, 200]}" if line
+        @read_until[id] = now - 1 # a line can arrive late
       end
 
+      # Hidden before it is cut. Afterwards, nobody could tell that the rest of a line is a password.
       def last_words(id)
-        words = @daemon.logs(id, tail: 4).lines.map(&:strip).reject(&:empty?).join(" / ")
+        words = Redaction.hide(@daemon.logs(id, tail: 4)).lines.map(&:strip).reject(&:empty?).join(" / ")
         words.empty? ? "nothing in its log" : words[-300..] || words
       end
     end

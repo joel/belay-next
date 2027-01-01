@@ -66,7 +66,7 @@ module Belay
         @checks.each do |name, check|
           verdict = check.call(@stack)
           @log.call("the check #{name} says: #{verdict.why}") unless verdict.state == :ok
-        rescue Fail => e
+        rescue => e # also a fault in Belay: what comes back must not depend on a plugin
           @log.call("the check #{name} gave no answer: #{e.message}")
         end
       end

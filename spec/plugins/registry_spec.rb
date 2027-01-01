@@ -28,6 +28,24 @@ RSpec.describe Belay::Plugins::Registry do
     File.umask(before)
   end
 
+  it "does not follow a link that somebody puts in place while the files are read" do
+    source = plugin("echo", files: {"lib/more.txt" => "x"})
+    swaps = {"plugin.sh" => "/etc/hosts"}
+    swaps["lib"] = Dir.mktmpdir("elsewhere-", plugin_room).tap { File.write(File.join(it, "more.txt"), "private") } if File.exist?("/proc/self/fd") # only Linux can tell
+    swaps.each do |name, target|
+      folder = Belay::Plugins::Folder.new(source)
+      names = folder.files
+      path = File.join(source, name)
+      File.rename(path, "#{path}.before")
+      File.symlink(target, path)
+      allow(folder).to receive(:files).and_return(names)
+      expect { folder.copy_to(Dir.mktmpdir("copy-", plugin_room)) }.to raise_error Belay::Refuse, /changed while Belay was reading it/
+      expect { folder.digest }.to raise_error Belay::Refuse, /changed while/
+      File.unlink(path)
+      File.rename("#{path}.before", path)
+    end
+  end
+
   it "notices every change of the files" do
     add(plugin("echo"))
     folder = registry.find("tester").folder

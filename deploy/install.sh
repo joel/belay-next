@@ -142,7 +142,7 @@ prepare() {
 # Puts a release in place. The engine has to stop first: one that is still working would otherwise load files of both releases.
 switch() {
   if systemctl is-active -q belay; then
-    say "Stopping the engine. If it is in the middle of an update, it finishes that first. This can take 15 minutes."
+    say "Stopping the engine. If it is in the middle of an update, it finishes that first. This can take up to an hour."
     stopped=yes
   fi
   [ ! -e $unit ] || systemctl stop belay # also one that keeps crashing, which systemd does not call active

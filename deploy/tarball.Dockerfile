@@ -17,7 +17,7 @@ ADD --checksum=sha256:b4ed8f26768cc343e27ec47277be0848f7c3c5643a4e559e9242fee8d7
 ARG TARGETARCH
 FROM ruby-$TARGETARCH AS upstream
 
-FROM ubuntu:26.04 AS build
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS build
 # binutils makes the files smaller. There is no compiler here on purpose: a gem that needs one cannot be in the engine.
 RUN apt-get update && apt-get install -y --no-install-recommends binutils ca-certificates
 WORKDIR /release

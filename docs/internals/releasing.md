@@ -25,7 +25,7 @@ git tag v1.2.3 && git push origin v1.2.3
 
 - **The engine** is packed once for each architecture, on a machine of that kind, because packing ends with starting it and loading all its files.
 - **The image** is built for both architectures, with provenance and a list of its contents.
-- **The release** comes last, so what people see is complete.
+- **The release** comes last, so what people see is complete. It takes the two tarballs only when their checksums are those that the packing jobs reported.
 - Both are attested. Anybody can check that this repository built them: `gh attestation verify FILE --repo joel/belay-next`, or for the image
   `gh attestation verify oci://ghcr.io/joel/belay-next:1.2.3 --repo joel/belay-next`.
 
@@ -57,7 +57,7 @@ Check changes with `actionlint`.
 
 The engine on a server and the image must use the same one.
 
-1. `.ruby-version`, the lock file, and both `FROM ruby:` lines in `Dockerfile`.
+1. `.ruby-version`, the lock file, and both `FROM ruby:` lines in `Dockerfile`, with the digest that `docker buildx imagetools inspect` shows.
 2. `deploy/tarball.Dockerfile`: the two addresses and the two checksums. Before you write down a checksum, check who built the file:
    `gh attestation verify ruby-4.0.10.x86_64_linux.tar.gz --repo jdx/ruby`
 3. With a new minor version: the lines there and in `Dockerfile` that delete libraries for other versions of Ruby, and the version in `deploy/NOTICES.md`.

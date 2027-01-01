@@ -42,7 +42,9 @@ module Belay
 
       def host(text)
         name = text[ManifestReader::HOLE, 1]
-        name ? "the address you write as '#{name}' (#{@manifest.settings[name].about})" : text
+        return text unless name
+        setting = @manifest.settings[name]
+        "#{"#{setting.default}, or " if setting.default}the address you write as '#{name}' (#{setting.about})"
       end
 
       def secret(secret)

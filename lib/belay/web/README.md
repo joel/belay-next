@@ -31,9 +31,11 @@ The page: what the owner sees and presses. It is a process of its own that asks 
 - **The page asks for a number every two seconds** instead of holding a connection open. A stream would occupy a thread of Puma for every open tab.
 - **What the owner saw is what the engine gets.** The question before an update sends back the release and its `approval`. When the offer has changed, the page shows the new one and says so.
 - **Signing in cannot be switched off.** Only a `Demo` is open, because nothing in it is real. No variable does it.
-- **Nobody can lock out the owner.** An address has 8 wrong tries in 15 minutes. When strangers together reach 60, each new one has a single try, but there is no total at which
+- **Nobody can lock out the owner**, as long as the page can tell visitors apart. An address has 8 wrong tries in 15 minutes. When strangers together reach 60, each new one has a single try, but there is no total at which
   everybody is refused. A browser that signed in before carries a sealed badge (`belay-known`), which opens nothing and has 8 tries of its own.
-- **The headers of proxies are believed only as far as `BELAY_PROXIES` says.** Rack's own helpers believe everybody, so `Visit` reads the raw headers.
+- **The headers of proxies are believed only as far as `BELAY_PROXIES` says.** Rack's own helpers believe everybody, so `Visit` reads the raw headers. Too low, and everybody
+  behind the proxy shares one address and its 8 tries. Too high, or with a port that is also open beside the proxy, and a visitor can invent an address for every guess.
+- **Belay needs a host name of its own.** Cookies do not know ports, so every other app at the same name receives the session. No setting of a cookie changes that. The first visit says so while `BELAY_URL` is missing.
 - **The session cookie is strict**, so it does not travel with a link from a message. Then the page asks for the same address once more, from itself (`Reply.once_more`).
 - **Release notes are hostile.** `Markdown` makes data, never HTML, and Phlex escapes it. Links must be https. Its patterns never try twice, because a pattern that does can be kept busy for hours.
 - **The files of the first generation stay valid**: `account.json`, `sessions.json`, `setup-code`, and the cookies `belay` and `__Host-belay`.

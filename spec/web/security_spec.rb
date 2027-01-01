@@ -30,6 +30,12 @@ RSpec.describe "who may do what" do
       expect(browser.text).to include "on their way"
     end
 
+    it "says that other apps at the same name would see the sign-in, until the page has a name" do
+      expect(browser.get("/setup").body).to include "BELAY_URL"
+      named = Browser.new(page_for(demo, door:, url: "https://belay.test"))
+      expect(named.get("/setup").body).not_to include "BELAY_URL"
+    end
+
     it "is over once there is a password" do
       door.claim(password)
       expect(browser.get("/setup")["location"]).to eq "/"

@@ -36,7 +36,8 @@ RSpec.describe "The lines of the owner", docker: true do
         after = live(folder).model["services"]
         expect(after["web"]["labels"].to_h.except(*Belay::Docker::Override::LABELS.keys)).to eq before["web"]["labels"].to_h
         expect(after["web"]["environment"]).to eq before["web"]["environment"]
-        expect { live(folder).model_with(pin.transform_values { it.with(image: Belay::Domain::ImageRef.parse("busybox:1@sha256:#{"b" * 64}")) }) }.not_to raise_error
+        following = live(folder).project.override.pin_of("web").with(image: Belay::Domain::ImageRef.parse("busybox:1@sha256:#{"b" * 64}"))
+        expect { live(folder).model_with("web" => following) }.not_to raise_error
         live(folder).put(blocks)
         expect(File.read("#{folder}/docker-compose.override.yml")).to eq text
       end
@@ -49,7 +50,7 @@ RSpec.describe "The lines of the owner", docker: true do
     "a variable on one line" => "services:\n  web:\n    environment: {HOST: \"${DOMAIN}\"}\n"
   }.each do |name, override|
     it "are refused, in words, when Belay cannot write beside them: #{name}" do
-      project(override) { |folder| expect { live(folder).model_with(pin) }.to raise_error Belay::Refuse, /would also change the (labels|environment) of (web|other)/ }
+      project(override) { |folder| expect { live(folder).model_with(pin) }.to raise_error Belay::Refuse, /would also change the (image|labels|environment) of (web|other)/ }
     end
   end
 

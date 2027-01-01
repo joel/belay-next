@@ -13,6 +13,7 @@ module Belay
       text = File.read(where.file)
       value = where.json.empty? ? text.strip : where.json.reduce(JSON.parse(text)) { |inside, key| inside.fetch(key) }
       raise Fail, "the secret in #{where.file} is empty" if value.to_s.empty?
+      raise Fail, "the secret in #{where.file} has more than one line" if value.to_s.match?(/[[:cntrl:]]/)
       value.to_s
     rescue JSON::ParserError, KeyError, TypeError, NoMethodError
       raise Fail, "there is no value at #{where.json.join(" > ")} in #{where.file}"

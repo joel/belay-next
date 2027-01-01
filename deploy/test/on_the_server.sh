@@ -106,6 +106,22 @@ the "somebody gives up while the engine is finishing an update"
 timeout --signal=INT 1 sh /files/install.sh --from file:///tmp/release 9.0.1 || true
 runs 9.0.0
 
+the "a link that the engine's user has planted opens no other folder"
+systemctl stop belay
+before=$(stat -c '%a %U %G' /etc/cron.d)
+mv /var/lib/belay/run /var/lib/belay/run-before
+ln -s /etc/cron.d /var/lib/belay/run
+systemctl start belay || true
+sleep 2
+[ "$(stat -c '%a %U %G' /etc/cron.d)" = "$before" ] || wrong "/etc/cron.d was opened: $(stat -c '%a %U %G' /etc/cron.d)"
+systemctl stop belay
+rm /var/lib/belay/run
+mv /var/lib/belay/run-before /var/lib/belay/run
+systemctl reset-failed belay || true
+systemctl start belay
+sleep 2
+runs 9.0.0
+
 the "the engine runs as the owner of the compose folders"
 useradd --create-home somebody
 mkdir -p /etc/systemd/system/belay.service.d

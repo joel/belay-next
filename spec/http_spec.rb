@@ -42,6 +42,22 @@ RSpec.describe Belay::HTTP do
     expect { http.get(server.url).json }.to raise_error Belay::Fail, /does not understand/
   end
 
+  it "does not wait for a server that sends a little again and again, and never ends" do
+    drip = TCPServer.new("127.0.0.1", 0)
+    talk = Thread.new { drip.accept.then { |guest| guest.write("HTTP/1.1 200 OK\r\n") && loop { guest.write("X-More: 1\r\n") && sleep(0.05) } } }
+    talk.report_on_exception = false
+    expect { described_class.new(wait: 2, total: 0.3).head("http://127.0.0.1:#{drip.addr[1]}/") }.to raise_error Belay::Fail, "127.0.0.1 took longer than 0.3 seconds"
+  ensure
+    talk&.kill
+    drip.close
+  end
+
+  it "does not repeat an address in an error, because a path can hold a token" do
+    ["https://api.example.org/bot123:AB CD/send", "https://me:hunter2@api.example.org/a b"].each do |address|
+      expect { http.post(address, "") }.to raise_error Belay::Fail, "what follows api.example.org is not a web address"
+    end
+  end
+
   it "does not wait for ever" do
     silent = TCPServer.new("127.0.0.1", 0)
     expect { described_class.new(wait: 0.05).get("http://127.0.0.1:#{silent.addr[1]}/") }.to raise_error Belay::Fail, /does not answer/

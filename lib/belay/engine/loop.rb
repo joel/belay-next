@@ -140,7 +140,7 @@ module Belay
         case plan.blocked
         when :asks then plan.because || "it is a major version"
         when :unread then "nobody could read its release notes" if @storage.opinions.tried(service.id, plan.id)
-        when :review then plan.opinion.hold? ? plan.opinion.summary : "it needs a change that you have to approve: #{plan.steps.map(&:in_words).join("; ")}"
+        when :review then plan.opinion.hold? ? "the reader says: #{plan.opinion.summary}" : "it needs a change that you have to approve: #{plan.steps.map(&:in_words).join("; ")}"
         end
       end
     end

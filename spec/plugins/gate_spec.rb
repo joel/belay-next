@@ -2,7 +2,7 @@
 
 RSpec.describe Belay::Plugins::Gate do
   let(:wire) { web("GET https://api.example.org/a" => page("hello"), "POST https://api.example.org/a" => page("done")) }
-  let(:origins) { described_class.origins(["api.example.org", "{server}"], {"server" => "http://192.0.2.5:8123/home"}) }
+  let(:origins) { described_class.origins(["api.example.org", "{server}"], {"server" => "http://192.0.2.5:8123/home"}, ["server"]) }
   let(:gate) { described_class.new(name: "tester", origins:, wire:) }
 
   def fetch(url, gate: self.gate, method: "GET", headers: {}, body: nil)
@@ -78,8 +78,26 @@ RSpec.describe Belay::Plugins::Gate do
     end
   end
 
+  it "takes the default of a setting for what it is: a word of the author" do
+    known = ->(written) { described_class.origins(["{server}"], {"server" => "http://192.168.1.1"}, written).values }
+    expect([known.call(["server"]), known.call([])]).to eq [[true], [false]]
+    home = tiny_server { [200, {}, "the page of the router"] }
+    heard = []
+    folder = plugin(%(read q; echo '{"fetch":{"url":"#{home.url}/"}}'; read r; echo '{"answer":{"versions":[]}}'), hosts: ["{server}"],
+      settings: {server: {type: "url", default: home.url, about: "the address of the wiki"}})
+    ask = ->(settings) do
+      Belay::Plugins::Talk.new(Belay::Plugins::Manifest.read(folder), folder, sandbox: PluginHelpers::LocalSandbox.new, wire: Belay::Plugins::Wire.new, settings:,
+        watcher: ->(*said) { heard << said.to_s }).ask("versions", service:)
+    end
+    ask.call({})
+    expect(home.requests).to be_empty
+    expect(heard.join).to include "Belay only goes there when the owner wrote the address"
+    ask.call({"server" => home.url})
+    expect(home.requests.size).to eq 1
+  end
+
   describe "a secret" do
-    let(:origins) { described_class.origins(["api.example.org", "other.example.org"], {}) }
+    let(:origins) { described_class.origins(["api.example.org", "other.example.org"], {}, []) }
 
     def stand_ins(place, value = "s3cret/va\"lue")
       secret = Belay::Plugins::Secret.new(name: "token", hosts: ["api.example.org"], place:)
@@ -120,6 +138,25 @@ RSpec.describe Belay::Plugins::Gate do
       reply = fetch("https://api.example.org/a", gate: gate_for(stand_ins, web("GET https://api.example.org/a" => echo)), headers: {"Authorization" => stand_ins.words["token"]})
       expect(reply.to_json).not_to include("s3cret")
       expect(reply["body"].scan(stand_ins.words["token"]).size).to eq 3
+    end
+
+    it "is taken out in every form in which it was sent, also where an answer is cut" do
+      value = "12:a b/c+d\"e"
+      forms = ["12:a%20b%2Fc%2Bd%22e", "12:a%20b%2fc%2bd%22e", "12%3Aa+b%2Fc%2Bd%22e", "12:a b/c+d\\\"e", value]
+      stand_ins = stand_ins("url", value)
+      forms.each { |form| expect(stand_ins.hide("<#{form}>", nil)).to eq "<#{stand_ins.words["token"]}>" }
+      (1960..2000).each do |place|
+        echo = page("", "X-Echo": "#{"a" * place}#{value}")
+        expect(fetch("https://api.example.org/a", gate: gate_for(stand_ins, web("GET https://api.example.org/a" => echo))).to_json).not_to match(/a12:/)
+      end
+      split = page("", "X-Echo": "12:a\e[0m b/c+d\"e")
+      expect(fetch("https://api.example.org/a", gate: gate_for(stand_ins, web("GET https://api.example.org/a" => split))).dig("headers", "x-echo")).to eq stand_ins.words["token"]
+    end
+
+    it "cannot be found by letting another server guess" do
+      guesses = page(%w[483919 483920 483921].join("\n"))
+      reply = fetch("https://other.example.org/", gate: gate_for(stand_ins("body", "483920"), web("GET https://other.example.org/" => guesses)))
+      expect(reply["body"]).to eq "483919\n483920\n483921"
     end
 
     it "is never part of a refusal" do

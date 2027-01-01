@@ -15,9 +15,10 @@ module Belay
       # Returns a value of the domain, or raises Fail; see Conversation#hold.
       def ask(question, own: {}, service: nil, event: nil, door: nil, extra: {})
         raise Refuse, "the plugin #{@manifest.name} does not answer '#{question}'. It answers: #{@manifest.answers.join(", ")}" unless @manifest.answers?(question)
-        values = @manifest.values(@settings.merge(own))
+        given = @settings.merge(own).compact
+        values = @manifest.values(given)
         stand_ins = stand_ins(values, own)
-        gate = Gate.new(name: @manifest.name, origins: Gate.origins(@manifest.hosts, values), wire: @wire, stand_ins:, door: (door if question == "check"))
+        gate = Gate.new(name: @manifest.name, origins: Gate.origins(@manifest.hosts, values, given.keys), wire: @wire, stand_ins:, door: (door if question == "check"))
         line = Contract.question(question, settings: values, secrets: stand_ins.words, service:, event:)
         @sandbox.start(@manifest, @folder, seconds: Contract::SECONDS.fetch(question)) do |program|
           Conversation.new(program, gate:, watcher: @watcher).hold(question, {**line, **extra})
@@ -40,7 +41,7 @@ module Belay
         elsewhere = secret.hosts.filter_map { it[ManifestReader::HOLE, 1] }.find { own.key?(it) && own[it] != @settings[it] }
         unless value.nil? || elsewhere
           raise Refuse, "the secret #{secret.name} of #{@manifest.name} must be one line with at least 6 characters" unless value.match?(/\A[^\r\n\0]{6,}\z/)
-          return StandIns.entry(secret, value, Gate.origins(secret.hosts, values).keys)
+          return StandIns.entry(secret, value, Gate.origins(secret.hosts, values, []).keys)
         end
         return if secret.optional
         raise Refuse, "the secret #{secret.name} of #{@manifest.name} is missing (#{secret.about})" unless elsewhere

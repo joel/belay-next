@@ -10,7 +10,7 @@ module Belay
         probe = service.running
         return plugin(service, *probe.plugin.first) if probe.plugin.any?
         answer = said(probe)
-        answer[probe.match, 1] or raise Fail, "it tells no version: #{answer.strip[0, 80].inspect}"
+        answer[probe.match, 1] or raise Fail, "it tells no version: #{Redaction.hide(answer).strip[0, 80].inspect}"
       end
 
       private

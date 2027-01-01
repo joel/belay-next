@@ -27,10 +27,13 @@ jobs:
       matrix: { runner: [ubuntu-24.04, ubuntu-24.04-arm] }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    outputs: { x86_64: "${{ steps.sum.outputs.x86_64 }}", aarch64: "${{ steps.sum.outputs.aarch64 }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: docker build -f deploy/tarball.Dockerfile --output dist .
+      - run: echo "$(uname -m)=$(sha256sum dist/*.tar.gz | cut -d ' ' -f 1)" >>"$GITHUB_OUTPUT"
+        id: sum
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine-${{ matrix.runner }}
@@ -83,7 +86,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { path: dist, merge-multiple: true }
+        with: { path: dist, pattern: "engine-ubuntu-*", merge-multiple: true }
+      # Every job of a run can leave files here, also a library that the tests load. Only what was packed above is released.
+      - run: |
+          name=belay-${GITHUB_REF_NAME#v}-linux
+          printf '%s  %s\n' "$X86_64" "$name-x86_64.tar.gz" "$AARCH64" "$name-aarch64.tar.gz" | sha256sum --check --strict
+          set -- *
+          [ $# = 2 ]
+        working-directory: dist
+        env: { X86_64: "${{ needs.engine.outputs.x86_64 }}", AARCH64: "${{ needs.engine.outputs.aarch64 }}" }
       - run: |
           cp deploy/install.sh compose.yaml dist/
           deploy/release-notes.sh "$GITHUB_REF_NAME" >notes.md

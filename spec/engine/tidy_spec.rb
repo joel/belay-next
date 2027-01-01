@@ -7,7 +7,7 @@ RSpec.describe Belay::Operations::Tidy do
     run = storage.runs.queue(service_id: "wiki", kind:, from:, to:)
     clock.sleep(60)
     journal = journals.open("wiki", "#{from}-to-#{to}")
-    journal.begin("from" => from, "to" => to, "data" => ["/srv/wiki/data"])
+    journal.begin("kind" => kind.to_s, "from" => from, "to" => to, "data" => ["/srv/wiki/data"])
     journal.backed_up("saved" => [])
     journal.done
     journal.close
@@ -23,6 +23,18 @@ RSpec.describe Belay::Operations::Tidy do
     described_class.new(ports, services["wiki"]).call
     expect(left).to eq %w[1.1-to-1.2 1.2-to-1.3]
     expect(workshop.forgotten).to eq ["wiki", %w[1.1 1.2 1.3]]
+  end
+
+  it "keeps what somebody gave up by going back, for a month" do
+    know("1.3")
+    backup("1.1", "1.0", kind: :go_back)
+    5.times { backup("1.#{it}", "1.#{it + 1}") }
+    tidy = described_class.new(ports, services["wiki"])
+    tidy.call
+    expect(left).to eq %w[1.1-to-1.0 1.3-to-1.4 1.4-to-1.5]
+    clock.sleep(31 * 86_400)
+    tidy.call
+    expect(left).to eq %w[1.3-to-1.4 1.4-to-1.5]
   end
 
   it "never touches a story that has no ending yet" do

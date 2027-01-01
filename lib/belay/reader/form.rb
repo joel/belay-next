@@ -9,6 +9,8 @@ module Belay
     class Form
       MOST_STEPS = 20
       # Nobody can see these, but they can change how the text around them looks.
+      # What the owner reads comes from strangers, and arrives on the phone in Belay's name. An address could be a trap.
+      ADDRESS = %r{\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s)\]>"']+}i
       INVISIBLE = /[[:cntrl:]\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/
       STEP = {
         type: "object", additionalProperties: false, required: %w[kind service why],
@@ -35,7 +37,7 @@ module Belay
         proposed = Array(answer["steps"])
         problems = proposed.filter_map { problem(it) }
         problems << "it asked for #{proposed.size} changes at once" if proposed.size > MOST_STEPS
-        facts = {summary: plain(answer["summary"], 1500), changes: Array(answer["changes"]).grep(String).first(6).map { plain(it, 300) }, read_at: at}
+        facts = {summary: told(answer["summary"], 1500), changes: Array(answer["changes"]).grep(String).first(6).map { told(it, 300) }, read_at: at}
         return Domain::Opinion.new(decision: answer["decision"], steps: proposed.map { step(it) }, **facts) if problems.empty?
         Domain::Opinion.new(decision: :hold, **facts, summary: "#{facts[:summary]} Belay does not follow this advice, because a part of it is not possible: #{problems.uniq.first(5).join("; ")}.")
       end
@@ -45,7 +47,7 @@ module Belay
       def step(proposal)
         proposal = proposal.transform_keys(&:to_sym).slice(:kind, :service, :name, :to, :value, :command, :why)
         needed = Domain::Step::NEEDS.fetch(proposal[:kind].to_s.to_sym, [])
-        Domain::Step.new(**proposal.slice(:kind, :service, *needed), why: plain(proposal[:why], 300))
+        Domain::Step.new(**proposal.slice(:kind, :service, *needed), why: told(proposal[:why], 300))
       end
 
       # What is wrong with a step, in words, or nil.
@@ -69,6 +71,8 @@ module Belay
         return "#{step.service} has no variable #{step.name}" unless names.include?(step.name)
         "#{step.service} already has a variable #{step.to}" if names.include?(step.to)
       end
+
+      def told(text, most) = plain(plain(text, 10_000).gsub(ADDRESS, "(an address)"), most)
 
       # One line, without characters that could play tricks in a terminal or a message.
       def plain(text, most) = text.to_s.scrub("").gsub(/[[:space:]]+/, " ").gsub(INVISIBLE, "").strip[0, most]

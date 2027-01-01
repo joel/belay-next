@@ -36,6 +36,7 @@ module Belay
       def hello
         lines = ["Belay #{ReleaseInfo::VERSION}: http://#{@settings.host}:#{port}"]
         lines << "No password yet. Read the setup code with: belay setup-code" if @door && !@door.account?
+        lines << "BELAY_URL is not set. Belay should have a host name of its own, because browsers show its sign-in to every port of the same name" if @door && @settings.url.nil?
         lines.join("\n")
       end
     end

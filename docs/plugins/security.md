@@ -41,7 +41,8 @@ A perfect container does not help if the answer is obeyed blindly.
 Belay fetches for the plugin, and checks each time:
 
 - **Where to.** Only the hosts in `plugin.yml`, with their scheme and port. A redirect to another server is not followed.
-- **Not into your home.** A name in `plugin.yml` that leads to a private address is refused. Only an address that *you* wrote in `belay.yml` may be at home. Link-local addresses, where clouds keep their keys, are refused unless you
+- **Not into your home.** A name in `plugin.yml` that leads to a private address is refused. Only an address that *you* wrote in `belay.yml` may be at home; the
+  default of a setting is the word of the author, and counts like a host in `plugin.yml`. Link-local addresses, where clouds keep their keys, are refused unless you
   wrote exactly that number.
 - **No swapping of names.** Belay looks a name up once, checks the address, and connects to exactly that one. A name that leads somewhere else a moment later changes nothing.
 - **Encrypted**, except to an address at home that you wrote with `http://`.
@@ -49,7 +50,8 @@ Belay fetches for the plugin, and checks each time:
 ## Secrets
 
 The program gets a random word in place of the secret. Belay replaces it on the way out, only towards the hosts of that secret, and only in the one place that `plugin.yml` names. The words are new for each question, and nobody can
-guess them, so release notes from outside cannot ask for a secret either. When an answer repeats the secret, it is replaced by the word again.
+guess them, so release notes from outside cannot ask for a secret either. When a host that got the secret repeats it, it is replaced by the word again. The answers of other hosts stay as they are: a word in the
+place of a guess would tell the plugin that it guessed right.
 
 ## Changes
 
@@ -60,7 +62,7 @@ Plugins are added on the server only. The web page shows them and cannot add one
 
 - **A plugin can pass on what it is told**: the names of your services, your settings for it, the events, and for a check whatever the service shows without a login. It can send that to every host you approved. Look at the line *It may
   talk to* before you say yes.
-- **An approved host sees the secret**, as it must. Give a token only the rights that it needs. Belay finds a secret in an answer when it is written plainly, in an address or in JSON; in any other form, such as Base64, the plugin would see it.
+- **An approved host sees the secret**, as it must. Give a token only the rights that it needs. Belay finds a secret in an answer when it is written plainly, or as an address, a form or JSON would write it. In any other form, such as Base64, the plugin would see it.
 - **A plugin can use a secret, without seeing it**, for any request to that host. One with a token that may delete things can delete things.
 - **A check can read from the service** with simple requests. When a service changes something on a `GET`, a check could do that too.
 - **A check can do harm by saying no.** It can hold back every update of its service. After an update it can also have the old version brought back, and what was written in those minutes is lost.

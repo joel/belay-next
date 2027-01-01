@@ -84,8 +84,9 @@ module Belay
 
     def ask(action, **) = client.call(action, **)
 
+    # What a container or a stranger wrote must not move the cursor of root's terminal.
     def say(text)
-      @out.puts(text)
+      @out.puts(Plugins::PlainText.clean(text))
       0
     end
 
@@ -149,7 +150,7 @@ module Belay
       seen = 0
       loop do
         run = ask(:run, run: answer[:run], after: seen)
-        run[:lines].each { |number, at, text| (seen = number) && @out.puts("#{Time.iso8601(at).strftime("%H:%M:%S")} #{text}") }
+        run[:lines].each { |number, at, text| (seen = number) && say("#{Time.iso8601(at).strftime("%H:%M:%S")} #{text}") }
         next sleep(1) if %w[queued running].include?(run[:status])
         say(run[:error]) if run[:error]
         return (run[:status] == "ok") ? 0 : 1

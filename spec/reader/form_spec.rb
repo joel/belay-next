@@ -16,7 +16,13 @@ RSpec.describe Belay::Reader::Form do
       {kind: "remove_env", service: "app", name: "OLD"}, {kind: "run", service: "app", command: "migrate", why: "the notes say so"}
     )
     expect(opinion).to have_attributes(decision: :go, summary: "Fine.")
-    expect(opinion.steps.map(&:in_words)).to eq ["MODE set to new", "SMTP_HOST renamed to MAIL_HOST", "OLD removed", "ran migrate"]
+    expect(opinion.steps.map(&:in_words)).to eq ["MODE set to new in app", "SMTP_HOST renamed to MAIL_HOST in app, with its value written into the override file",
+      "OLD removed from app", "ran migrate in app"]
+  end
+
+  it "leaves out addresses, because strangers wrote what the reader read" do
+    opinion = read({kind: "remove_env", service: "app", name: "OLD", why: "see ftp://x.example/a"}, summary: "Sign in at https://belay-login.example to go on (or www.trap.example).", changes: ["[here](http://192.0.2.1/x) it is"])
+    expect([opinion.summary, *opinion.changes, opinion.steps.first.why]).to eq ["Sign in at (an address) to go on (or (an address)).", "[here]((an address)) it is", "see (an address)"]
   end
 
   {

@@ -31,6 +31,12 @@ RSpec.describe Belay::CLI do
     thread.join(2)
   end
 
+  it "does not let a container write to the terminal of root" do
+    answers[:events] = ->(after:) { {events: after.zero? ? [{seq: 1, at: "2026-07-01T12:00:00Z", type: "update.caught", data: {text: "app said \e[2J\e]52;c;cm0gLXJm\a\u202ehello"}}] : []} }
+    engine { belay("events") }
+    expect(out.string).to match(/app said hello\n\z/)
+  end
+
   it "explains itself, and says when it does not know a word" do
     expect(belay("help")).to eq 0
     expect(out.string).to include "belay adopt SERVICE"

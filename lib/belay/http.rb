@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require "openssl"
+require "timeout"
 require "uri"
 
 module Belay
@@ -26,7 +27,7 @@ module Belay
     TROUBLE = [SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError,
       Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Zlib::Error].freeze
 
-    # wait: seconds without a sign of life · total: seconds for a whole body · most: bytes
+    # wait: seconds without a sign of life · total: seconds for a whole answer · most: bytes
     def initialize(wait: 30, total: 300, most: 30_000_000)
       @wait, @total, @most = wait, total, most
     end
@@ -53,31 +54,35 @@ module Belay
       raise Fail, "#{uri.host} sends Belay round in circles"
     end
 
+    # The limit counts for everything. A server that sends one header every few seconds always shows a sign of life.
     def ask(verb, uri, headers, payload = nil)
-      body = +""
-      deadline = clock + @total
-      request = verb.new(uri, {"User-Agent" => "Belay/#{ReleaseInfo::VERSION}"}.merge(headers))
-      request.body = payload if payload
-      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: @wait, read_timeout: @wait, write_timeout: @wait) do |http|
-        http.request(request) do |answer|
-          answer.read_body { |part| collect(body, part, uri, deadline) }
-          return Response.new(status: answer.code.to_i, headers: answer.to_hash.transform_values { it.join(", ") }, host: uri.host,
-            body: body.force_encoding(Encoding::UTF_8).scrub)
-        end
-      end
+      Timeout.timeout(@total) { exchange(verb, uri, headers, payload) }
     rescue *TROUBLE => e
       raise Fail, "#{uri.host} #{reason(e)}"
     end
 
-    def collect(body, part, uri, deadline)
+    def exchange(verb, uri, headers, payload)
+      body = +""
+      request = verb.new(uri, {"User-Agent" => "Belay/#{ReleaseInfo::VERSION}"}.merge(headers))
+      request.body = payload if payload
+      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: @wait, read_timeout: @wait, write_timeout: @wait) do |http|
+        http.request(request) do |answer|
+          answer.read_body { |part| collect(body, part, uri) }
+          return Response.new(status: answer.code.to_i, headers: answer.to_hash.transform_values { it.join(", ") }, host: uri.host,
+            body: body.force_encoding(Encoding::UTF_8).scrub)
+        end
+      end
+    end
+
+    def collect(body, part, uri)
       body << part
       raise Fail, "#{uri.host} sent more than #{@most / 1_000_000} MB" if body.bytesize > @most
-      raise Fail, "#{uri.host} took longer than #{@total} seconds" if clock > deadline
     end
 
     def reason(error)
       case error
-      when Timeout::Error, Errno::ETIMEDOUT then "does not answer"
+      when Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Errno::ETIMEDOUT then "does not answer"
+      when Timeout::Error then "took longer than #{@total} seconds"
       when Socket::ResolutionError then "cannot be found; is the server online?"
       when Errno::ECONNREFUSED then "refuses the connection"
       when OpenSSL::SSL::SSLError then "has no valid certificate, or does not speak https"
@@ -87,14 +92,15 @@ module Belay
 
     def address(text, from: nil)
       uri = from ? URI.join(from, text) : URI(text)
-      raise Fail, "'#{Redaction.hide(text)}' is not a web address" unless uri.is_a?(URI::HTTP) && !uri.host.to_s.empty?
+      raise URI::InvalidURIError unless uri.is_a?(URI::HTTP) && !uri.host.to_s.empty?
       uri
     rescue URI::Error
-      raise Fail, "'#{Redaction.hide(text)}' is not a web address"
+      raise Fail, "#{beginning(text)} is not a web address"
     end
 
-    def same_server?(one, other) = [one.scheme, one.host, one.port] == [other.scheme, other.host, other.port]
+    # Enough to know which one is meant. A path can hold a token, and so can what stands before the @.
+    def beginning(text) = text.to_s[%r{\A[a-z]+://(?:[^/\s]*@)?([^/\s:?#]+)}i, 1]&.then { "what follows #{it}" } || "'#{Redaction.hide(text)[0, 60]}'"
 
-    def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def same_server?(one, other) = [one.scheme, one.host, one.port] == [other.scheme, other.host, other.port]
   end
 end

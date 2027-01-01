@@ -252,6 +252,19 @@ RSpec.describe "What must never happen" do
     end
   end
 
+  describe "a plugin stands between the owner and a service that works" do
+    it "by asking for something that no address can hold" do
+      stack = live
+      allow(stack).to receive(:fetch)
+      verdicts = [-> { Belay::Domain::Verdict.new(state: :ok) }, -> { Belay::Domain::Verdict.new(state: :ok) }]
+      door = Belay::Operations::Checks.door(wiki.with(check: Belay::Domain::Check.new(url: "http://127.0.0.1:1/")), stack)
+      expect { door.call("/[") }.to raise_error Belay::Refuse, /no address/
+      watch = Belay::Operations::Watch.new(stack, clock:, log: lines.method(:<<), checks: {"strange" => ->(_) { verdicts.clear && raise(TypeError, "a fault") }})
+      expect { watch.healthy(since: clock.now, trusting: true) }.not_to raise_error
+      expect(lines).to include "the check strange gave no answer: a fault"
+    end
+  end
+
   describe "the engine ends, or falls silent" do
     it "when a run cannot be written down, without telling the owner" do
       live(sick: {"1.1.0" => "broken"})

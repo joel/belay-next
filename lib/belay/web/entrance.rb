@@ -7,8 +7,9 @@ module Belay
       TIRED = "Too many wrong tries. Wait 15 minutes."
       STALE = "Open this page again, and retry."
 
-      def initialize(door:, brake: Brake.new)
-        @door, @brake = door, brake
+      # named: the owner gave the page a host name of its own, in BELAY_URL
+      def initialize(door:, named: true, brake: Brake.new)
+        @door, @named, @brake = door, named, brake
       end
 
       def inside?(visit) = @door.knows?(visit.session)
@@ -85,7 +86,7 @@ module Belay
 
       def form(visit, kind, error = nil, back: nil, status: 200)
         frame = Frame.new(look: visit.look, path: visit.path)
-        Reply.page(Views::Entrance.new(frame:, kind:, error:, back:), status:)
+        Reply.page(Views::Entrance.new(frame:, kind:, error:, back:, named: @named), status:)
       end
     end
   end

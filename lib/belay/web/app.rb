@@ -15,7 +15,7 @@ module Belay
       # door: nil switches signing in off. Only the demo does that; see Server.
       def initialize(engine:, settings:, door:)
         @engine, @settings = engine, settings
-        @entrance = door && Entrance.new(door:)
+        @entrance = door && Entrance.new(door:, named: !settings.url.nil?)
         @routes = routes
         @guard = Guard.new(method(:serve), settings:, refuse: method(:refuse_foreign))
       end

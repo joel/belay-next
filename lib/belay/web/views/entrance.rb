@@ -6,9 +6,10 @@ module Belay
       # Signing in, the first visit, and a new password. Three small forms that look like one.
       class Entrance < Page
         # kind: :login, :setup or :password · error: what was wrong with the last try · back: where to go afterwards
-        def initialize(frame:, kind:, error: nil, back: nil)
+        # named: false when nobody said under which address the page lives
+        def initialize(frame:, kind:, error: nil, back: nil, named: true)
           super(frame:)
-          @kind, @error, @back = kind, error, back
+          @kind, @error, @back, @named = kind, error, back, named
         end
 
         private
@@ -60,6 +61,16 @@ module Belay
           end
           new_password
           button(class: "button button-main") { "Set the password" }
+          name_of_its_own unless @named
+        end
+
+        # Cookies do not know ports. Nothing in a cookie can change that, so the owner has to know.
+        def name_of_its_own
+          p(class: "small quiet") do
+            plain "Do other apps run at this host name, on other ports? Browsers show them your sign-in to Belay as well. Then give Belay a name of its own, and write it into "
+            code { "BELAY_URL" }
+            plain "."
+          end
         end
 
         def password_fields

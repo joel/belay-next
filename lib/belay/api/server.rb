@@ -10,7 +10,7 @@ module Belay
     # system, so there is no password in here.
     class Server
       LONGEST = 10_000 # bytes of a question
-      SILENCE = 60 # seconds
+      SILENCE = 5 # seconds, because a silent guest takes the place of somebody else
       AT_ONCE = 32
 
       # group: the number of a group that may use the door too, for a web process with another user

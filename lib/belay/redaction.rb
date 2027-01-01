@@ -20,7 +20,7 @@ module Belay
       /\bAKIA[A-Z0-9]{16}\b/
     ].freeze
 
-    LOGIN = %r{(://[^\s/:@"']*):[^\s/"']*@} # scheme://user:password@host, also without a user
+    LOGIN = %r{(://[^\s/:@"']*):[^\s"']*@} # scheme://user:password@host, also without a user. People do write / in a password
     TOKEN_AS_LOGIN = %r{://[^\s/:@"']{16,}@}
     HEADER = /\b((?:proxy-)?authorization["']?\s*[:=]\s*["']?(?:(?:basic|bearer|token|digest)\s+)?)[^\s"']+/i
     BEARER = /\b(bearer\s+)[\w.~+\/=-]{8,}/i

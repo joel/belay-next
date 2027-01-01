@@ -38,7 +38,7 @@ RSpec.describe Belay::Reader::ClaudeCode do
   it "turns the filled in form into an opinion" do
     opinion = reader(answers(go)).read(case_file)
     expect(opinion).to have_attributes(decision: :go, summary: "Mail moves.", changes: ["A new name."], read_at: DomainHelpers::NOON)
-    expect(opinion.steps.map(&:in_words)).to eq ["SMTP_HOST renamed to MAIL_HOST"]
+    expect(opinion.steps.map(&:in_words)).to eq ["SMTP_HOST renamed to MAIL_HOST in app, with its value written into the override file"]
     expect(said).to eq ["sonnet read the release notes for $0.02: go"]
   end
 
@@ -56,7 +56,7 @@ RSpec.describe Belay::Reader::ClaudeCode do
 
   it "tells the story of a failure without its secrets" do
     reader(answers(go)).read(case_file(failure: "no start: DB_PASS=hunter2", logs: "redis://:hunter2@cache\n", tried: [Belay::Domain::Step.new(kind: :run, service: "app", command: "migrate")]))
-    expect(JSON.parse(noted("input"))).to include("failure" => "no start: DB_PASS=[hidden]", "steps_already_tried" => ["ran migrate"])
+    expect(JSON.parse(noted("input"))).to include("failure" => "no start: DB_PASS=[hidden]", "steps_already_tried" => ["ran migrate in app"])
     expect(noted("args")).to include("An update of one of their self-hosted services failed")
     expect(noted("input")).not_to include("hunter2")
   end

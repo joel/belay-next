@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "json"
+require "time"
 
 module Belay
   module Storage
@@ -14,6 +15,9 @@ module Belay
       attr_reader :folder
 
       def initialize(folder) = @folder = folder
+
+      # When it was opened, as its name says.
+      def at = Time.strptime(File.basename(@folder)[0, 15], "%Y%m%d-%H%M%S")
 
       # Before anything stops. When this fails, nothing was touched.
       #

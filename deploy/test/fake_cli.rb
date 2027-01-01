@@ -23,8 +23,10 @@ module Belay
 
     # Like the real engine: for its own user, and the group of the web page.
     def self.share(path)
-      File.chown(nil, Integer(ENV.fetch("BELAY_SOCKET_GID")), path)
-      File.chmod(0o660, path)
+      {path => 0o660, File.dirname(path) => 0o750}.each do |door, mode|
+        File.chown(nil, Integer(ENV.fetch("BELAY_SOCKET_GID")), door)
+        File.chmod(mode, door)
+      end
     end
 
     def self.note(text) = File.write(DIARY, "#{ReleaseInfo::VERSION} #{text}\n", mode: "a")

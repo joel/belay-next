@@ -27,10 +27,10 @@ module Belay
 
       def in_words
         case kind
-        in :set_env then "#{name} set to #{value}"
-        in :rename_env then "#{name} renamed to #{to}"
-        in :remove_env then "#{name} removed"
-        in :run then "ran #{command}"
+        in :set_env then "#{name} set to #{value} in #{service}"
+        in :rename_env then "#{name} renamed to #{to} in #{service}, with its value written into the override file"
+        in :remove_env then "#{name} removed from #{service}"
+        in :run then "ran #{command} in #{service}"
         end
       end
     end

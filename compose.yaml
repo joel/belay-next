@@ -31,9 +31,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       BELAY_SOCKET: /run/belay/engine.sock
-      # The address in your browser. Set it when a reverse proxy adds https, and count the proxies in between.
+      # The address in your browser, with a host name that no other app uses: browsers show the sign-in to every port of one name.
+      # Behind a reverse proxy, also count the proxies in between.
       # BELAY_URL: https://updates.example.org
       # BELAY_PROXIES: "1"
+    # Keep 127.0.0.1 when you set BELAY_PROXIES. Who reaches this port without the proxy can invent an address for each guess.
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - web-data:/data
