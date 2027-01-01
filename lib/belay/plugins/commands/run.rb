@@ -24,7 +24,7 @@ module Belay
 
         def work(plugin, question)
           manifest, folder, given = find(plugin)
-          return replay(manifest, folder, Kit::Example.read(question)) if question.end_with?(".yml")
+          return replay(manifest, folder, Kit::Example.read(example(folder, question))) if question.end_with?(".yml")
           raise OptionParser::InvalidArgument, "#{question}; the questions are #{Contract::QUESTIONS.join(", ")}" unless Contract::QUESTIONS.include?(question)
           raise Refuse, "a check needs the address of the service, such as --url http://127.0.0.1:3000" if question == "check" && !@url
           secrets = (given&.secrets || {}).transform_values { @desk.reveal.call(it) }.merge(@secrets.transform_values { read(it) })
@@ -33,6 +33,11 @@ module Belay
             Talk.new(manifest, folder, sandbox: @desk.sandbox, wire: @desk.wire, settings: (given&.settings || {}).merge(@settings), secrets:, watcher:)
               .ask(question, door:, **about)
           end
+        end
+
+        # Seen from here, or from the folder of the plugin.
+        def example(folder, path)
+          [path, File.join(folder, path)].find { File.file?(it) } or raise Refuse, "there is no file #{path}, neither here nor in #{folder}"
         end
 
         def replay(manifest, folder, example)

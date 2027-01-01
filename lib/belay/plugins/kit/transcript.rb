@@ -8,10 +8,11 @@ module Belay
       # Shows a conversation while it happens, for somebody who wants to see what their plugin really says and hears.
       class Transcript
         WIDTH = 100
+        SHOWN = 5 # versions; the newest are enough to see whether it works
 
         def initialize(out, name)
           @out, @name = out, name
-          @margin = [name.length, 5].max + 2
+          @margin = [name.length, 7].max + 2
           @started = now
         end
 
@@ -20,7 +21,7 @@ module Belay
           in :question then question(facts)
           in :fetch then fetch(facts)
           in :reply then reply(facts)
-          in :answer then line(@name, "answers #{json(facts)}")
+          in :answer then answer(facts)
           in :error then line(@name, "reports an error#{" that will not go away" if facts["retry"] == false}: #{PlainText.line(facts["message"], 500)}")
           in :log then log(facts)
           end
@@ -51,7 +52,14 @@ module Belay
           facts.except("belay", "ask", "seconds").each { |name, value| more("#{name}: #{json(value)}") unless value.respond_to?(:empty?) && value.empty? }
         end
 
+        def answer(facts)
+          line(@name, "answers #{PlainText.line(JSON.generate(facts), WIDTH * 2)}")
+          versions = facts["versions"]
+          @left_out = versions.is_a?(Array) ? versions.grep(Hash).map { it["version"] }.grep(String).reject { Contract.version?(it) } : []
+        end
+
         def fetch(facts)
+          @asked = facts["url"].to_s.start_with?(Gate::SERVICE) ? "service" : "web"
           line(@name, "wants #{facts["method"] || "GET"} #{PlainText.line(facts["url"], 500)}")
           facts["headers"].each { |name, value| more(PlainText.line("#{name}: #{value}", WIDTH)) } if facts["headers"].is_a?(Hash)
           more(PlainText.line(facts["body"], WIDTH * 3))
@@ -59,8 +67,8 @@ module Belay
 
         def reply(facts)
           return line("Belay", "says no: #{facts["error"]["message"]} (#{facts["error"]["code"]})") if facts["error"]&.[]("code") == "not_allowed"
-          return line("web", "#{facts["error"]["message"]} (#{facts["error"]["code"]})") if facts["error"]
-          line("web", "#{facts["status"]}, #{facts["body"].bytesize} bytes, #{facts["headers"]["content-type"] || "of an unknown kind"}")
+          return line(@asked, "#{facts["error"]["message"]} (#{facts["error"]["code"]})") if facts["error"]
+          line(@asked, "#{facts["status"]}, #{facts["body"].bytesize} bytes, #{facts["headers"]["content-type"] || "of an unknown kind"}")
           more(PlainText.line(facts["body"], WIDTH))
         end
 
@@ -71,8 +79,10 @@ module Belay
           case value
           in Hash
             @out.puts "Belay understood #{value.size} #{(value.size == 1) ? "version" : "versions"}:"
-            value.first(20).each { |version, note| @out.puts "  #{[version.ljust(12), note.published_at&.strftime("%Y-%m-%d"), note.url, notes(note)].compact.join("  ")}" }
-            @out.puts "  and #{value.size - 20} more" if value.size > 20
+            newest = value.sort_by { |version, _| Domain::Version[version] }.reverse
+            newest.first(SHOWN).each { |version, note| @out.puts "  #{[version.ljust(12), note.published_at&.strftime("%Y-%m-%d"), note.url, notes(note)].compact.join("  ")}".rstrip }
+            @out.puts "  and #{value.size - SHOWN} older ones" if value.size > SHOWN
+            @out.puts "It left out #{PlainText.line(@left_out.join(", "), 300)}, because it can only compare one to four numbers." if @left_out.any?
           in String then @out.puts "Belay understood that #{value} runs."
           in Domain::Verdict
             @out.puts "Belay understood: #{[value.state, value.why].compact.join(", ")}"

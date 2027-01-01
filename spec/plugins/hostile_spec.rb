@@ -74,11 +74,11 @@ RSpec.describe "A hostile plugin", :docker do
   end
 
   it "stops at a few dozen processes" do
-    bomb = <<~'SH'
+    bomb = <<~SH
       (while :; do sleep 30 & echo x >> /tmp/count; done) 2> /dev/null
       n=0
       while read -r _; do n=$((n + 1)); done < /tmp/count
-      echo "{"answer": {"versions": [{"version": "1.0", "notes": "$n"}]}}"
+      printf '{"answer": {"versions": [{"version": "1.0", "notes": "%s"}]}}\n' "$n"
     SH
     given.clear
     registry.stage(plugin(bomb)) { registry.install(it, source: "x") }

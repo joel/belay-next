@@ -54,7 +54,7 @@ RSpec.describe Belay::Plugins::CommandLine do
   it "shows every word of a conversation" do
     status, said = belay("run", folder, "versions", "--set", "app=wiki")
     expect(status).to eq 0
-    expect(said).to match(/Belay   asks versions\n.*settings: \{"app":"wiki"\}.*tester  wants GET https:\/\/api\.example\.org\/v\nweb     200, 5 bytes.*stderr  looking.*Belay understood 1 version:\n  1\.2\.0/m)
+    expect(said).to match(/Belay    asks versions\n.*settings: \{"app":"wiki"\}.*tester   wants GET https:\/\/api\.example\.org\/v\nweb      200, 5 bytes.*stderr   looking.*Belay understood 1 version:\n  1\.2\.0/m)
   end
 
   it "explains a run that did not work" do
