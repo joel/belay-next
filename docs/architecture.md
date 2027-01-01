@@ -104,6 +104,10 @@ It can do five things: find `versions`, tell what is `running`, `check` a servic
 Two locks hold, not one. The container limits what the code can do. The engine limits what its *answer* can do: a source of versions cannot name an image or
 shorten the waiting, a check can only say no, and a warning is only shown and told.
 
+Plugins come from **registries**: signed folders, a public one and any number of private ones, on a web server, in a git repository or on the disk. Belay fetches the whole list and searches it here, so no registry learns what somebody looks for.
+A plugin belongs to the registry it came from. Another one with the same name gets neither its settings nor its secrets. How that works is in [registries.md](internals/registries.md), and why in
+[ADR-0015](decisions/0015-a-registry-is-a-signed-folder.md) and [ADR-0016](decisions/0016-the-page-may-add-what-a-trusted-registry-signed.md).
+
 ## Live pages
 
 Every stored change moves a counter, the pulse. A visible page asks for it every two seconds, and when it is another one, fetches itself again and swaps the part that

@@ -10,7 +10,7 @@
 - Recovery after a power cut at every single step, twice in a row (`spec/operations/hop_spec.rb`), and without the database (ADR-0014).
 - The engine, its socket and command line, and the page with the same API contract on both sides. The page was used in a browser against a real engine, also for a service that nobody could bring back.
 - Plugins in locked containers, twelve of them in the public registry, most of them written from the documentation alone.
-- Registries: signed, public or private, over https with and without a token, over git with ssh, and from a folder, each against a real server. The page adds what a registry has signed, and the engine holds the rules.
+- Registries: signed, public or private, over https with and without a token, over git with ssh, and from a folder, each against a real server. A stop was tried with the real commands: the plugin is not started any more. The page adds what a registry has signed, and the engine holds the rules.
 - Warnings about holes and last days, on a real server with 22 services.
 - The installation on a clean Ubuntu in a container, with a Ruby of its own (`deploy/test/`).
 - A look at 22 real services beside the running first generation, read only, with the same result.
@@ -21,7 +21,6 @@
 
 - A proposal from a fork, by somebody without rights in the registry (BELAY-0023).
 - `home-assistant` against a real Home Assistant, since it learned to find versions. Its stand-in follows the documentation.
-- A registry that stops a plugin, on a real server. The acceptance suite does it with a registry of its own.
 - An update of a real app that goes in by itself at its planned time. One is planned for 5 January, and it is refused until its owner has repaired the service (BELAY-0013 is about how that looks).
 - The repair of a service that Belay could not bring back, outside of the acceptance suite and the guide's walk-through.
 
