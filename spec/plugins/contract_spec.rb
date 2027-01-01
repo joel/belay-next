@@ -12,6 +12,11 @@ RSpec.describe Belay::Plugins::Contract do
       expect { described_class.message('{"answer": "1.2"}') }.to raise_error Belay::Fail, /answer must hold an object/
     end
 
+    it "refuses half a letter, also when Ruby's parser does not" do
+      allow(JSON).to receive(:parse).and_return({"fetch" => {"headers" => {"X" => ["\xED\xB0\x80"]}}})
+      expect { described_class.message('{"fetch":{"headers":{"X":["\udc00"]}}}') }.to raise_error Belay::Plugins::Contract::Broken, /a letter that does not exist/
+    end
+
     it "refuses a line that is not UTF-8" do
       expect { described_class.message("{\"answer\":{\"version\":\"\xFF\"}}") }.to raise_error Belay::Plugins::Contract::Broken, /not written in UTF-8/
     end

@@ -67,9 +67,9 @@ RSpec.describe "A hostile plugin", :docker do
     found = inside(<<~'RUBY')
       status = File.read("/proc/self/status")
       {user: Process.uid, group: Process.gid, rights: status[/CapEff:\s*(\h+)/, 1].hex + status[/CapBnd:\s*(\h+)/, 1].hex, more: status[/NoNewPrivs:\s*(\d)/, 1],
-       env: ENV.reject { |_, value| value.empty? }.keys}
+       processor: File.read("/sys/fs/cgroup/cpu.max").split.map(&:to_i).uniq.size, env: ENV.reject { |_, value| value.empty? }.keys}
     RUBY
-    expect(found).to include("user" => 65_534, "group" => 65_534, "rights" => 0, "more" => "1")
+    expect(found).to include("user" => 65_534, "group" => 65_534, "rights" => 0, "more" => "1", "processor" => 1)
     expect(found["env"].grep(/BELAY|TOKEN|SECRET|DOCKER/i)).to be_empty
   end
 

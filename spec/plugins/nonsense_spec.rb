@@ -3,9 +3,9 @@
 # Whatever a plugin says, the engine must end up with an answer or a Fail, and never with an error that nobody expects.
 RSpec.describe "Nonsense from a plugin" do
   random = Random.new(42)
-  pieces = [nil, true, 0, -1, 1e300, 10**40, "", "a", "1.0", "v1", "\u0000", "\xFF", "\\ud800", "\u202E", "https://api.example.org/", "https://[::1", "http://a b/", "service:/", "service:", "GET", "ok",
+  pieces = [nil, true, 0, -1, 1e300, 10**40, "", "a", "1.0", "v1", "\u0000", "\xFF", "\\ud800", "\\udc00", "\\ud800x", "\u202E", "https://api.example.org/", "https://[::1", "http://a b/", "service:/", "service:", "GET", "ok",
     "2027-01-01", "2027-99-99T00:00:00Z", [], {}, [[]], "x" * 3000].freeze
-  keys = %w[fetch answer error url method headers body versions version published notes state why numbers message retry Host \\ud800]
+  keys = %w[fetch answer error url method headers body versions version published notes state why numbers message retry Host \\ud800 \\udc00]
 
   define_method(:nonsense) do |depth = 0|
     case random.rand((depth > 3) ? 1 : 4)

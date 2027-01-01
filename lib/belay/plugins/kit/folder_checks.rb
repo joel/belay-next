@@ -14,7 +14,7 @@ module Belay
           @folder, @manifest, @sandbox = folder, manifest, sandbox
         end
 
-        def call = [files, programs, readme, icon, examples, secrets, *image].compact
+        def call = [files, readable, programs, readme, icon, examples, secrets, *image].compact
 
         private
 
@@ -27,6 +27,15 @@ module Belay
           check("it holds only plain files, and not too many")
         rescue Refuse => e
           check("it holds only plain files, and not too many", e.message)
+        end
+
+        # Belay's own copy can be read by everybody. Here the folder itself goes into the container.
+        def readable
+          closed = Folder.new(@folder).files.reject { File.world_readable?(path(it)) }
+          return if closed.empty?
+          check("the program may read its files", "Only you may read #{closed.first(3).join(", ")}, and the program runs as another user. If it cannot open them: chmod -R a+rX on the folder", state: :hint)
+        rescue Refuse
+          nil # the check before this one says it
         end
 
         def programs

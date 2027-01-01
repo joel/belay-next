@@ -16,6 +16,18 @@ RSpec.describe Belay::Plugins::Registry do
     expect(Dir.children(place)).to contain_exactly("plugins.lock", "tester")
   end
 
+  it "makes a copy that the program may read, however private the original and the habits of the owner are" do
+    source = plugin("echo", files: {"lib/more.txt" => "x"})
+    FileUtils.chmod_R("go=", source)
+    before = File.umask(0o077)
+    add(source)
+    folder = registry.find("tester").folder
+    modes = ["", "lib", "lib/more.txt", "plugin.sh", "plugin.yml"].map { File.stat(File.join(folder, it)).mode & 0o777 }
+    expect(modes).to eq [0o755, 0o755, 0o644, 0o644, 0o644]
+  ensure
+    File.umask(before)
+  end
+
   it "notices every change of the files" do
     add(plugin("echo"))
     folder = registry.find("tester").folder

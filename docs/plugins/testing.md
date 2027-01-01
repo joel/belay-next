@@ -18,6 +18,8 @@ export BELAY_PLUGIN_IMAGE=belay:dev
 
 Any local image with Ruby, `sh` and `jq` will do.
 
+Your folder is mounted as it is, and the program runs as a user without rights. When it "cannot open" a file on Linux, run `chmod -R a+rX my-plugin`. On a server this does not matter, because Belay's copy can be read by everybody.
+
 ## Examples
 
 Each file in `examples/` that ends in `.yml` is one question. Write one for every question that your plugin answers, and one for each mistake that an owner can make, such as a wrong token.

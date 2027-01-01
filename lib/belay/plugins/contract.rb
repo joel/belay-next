@@ -56,6 +56,8 @@ module Belay
       def message(line)
         raise Broken, "this line is not written in UTF-8: #{sample(line)}" unless line.valid_encoding?
         said = JSON.parse(line)
+        # Valid JSON can still hold half a letter, such as \udc00. Some versions of Ruby's parser let it through.
+        raise Broken, "this line holds a letter that does not exist: #{sample(line)}" unless whole?(said)
         raise Broken, "each line must be a JSON object such as {\"answer\": …}, not #{sample(line)}" unless said.is_a?(Hash)
         kinds = said.keys & %w[fetch answer error]
         raise Broken, "each line must hold exactly one of fetch, answer and error; this one has #{kinds.any? ? kinds.join(" and ") : "none"}: #{sample(line)}#{Mistakes.hint(said.keys.first, %w[fetch answer error]) if kinds.none?}" unless kinds.one?
@@ -127,6 +129,15 @@ module Belay
         found = (said.keys - FIELDS.fetch(place)).map { "#{kind}.#{it}" }
         return found unless place == "versions" && said["versions"].is_a?(Array)
         found + said["versions"].grep(Hash).each_with_index.flat_map { |entry, i| (entry.keys - FIELDS["versions[]"]).map { "answer.versions[#{i}].#{it}" } }
+      end
+
+      def whole?(value)
+        case value
+        when Hash then value.all? { |name, inside| whole?(name) && whole?(inside) }
+        when Array then value.all? { whole?(it) }
+        when String then value.valid_encoding?
+        else true
+        end
       end
 
       def texts?(headers) = headers.is_a?(Hash) && headers.values.all? { it.is_a?(String) || it.is_a?(Numeric) }
