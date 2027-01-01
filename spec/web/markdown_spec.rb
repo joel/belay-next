@@ -41,7 +41,7 @@ RSpec.describe Belay::Web::Markdown do
   end
 
   it "stays fast with a text that was written to keep it busy" do
-    attacks = ["[x](a " * 10_000, "[x](#{"a" * 59_000}", "<!--" * 15_000, "**a " * 15_000, "```a" * 15_000, "[" * 59_000, "# #{" #" * 29_000}x", "* " * 29_000, "- #{" " * 59_000}x", "<a" * 29_000, "__a" * 20_000]
+    attacks = ["[x](a " * 10_000, "[x](" * 15_000, "![](<" * 12_000, "https://a[" * 6_000, "[x](#{"a" * 59_000}", "<!--" * 15_000, "**a " * 15_000, "```a" * 15_000, "[" * 59_000, "# #{" #" * 29_000}x", "* " * 29_000, "- #{" " * 59_000}x", "<a" * 29_000, "__a" * 20_000]
     attacks.each do |attack|
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       html(attack)

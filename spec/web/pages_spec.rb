@@ -3,6 +3,10 @@
 require_relative "web_helper"
 
 RSpec.describe "the pages" do
+  answers = {
+    overview: APIShape::OVERVIEW, service: APIShape::DETAIL, run: APIShape::RUN,
+    plugins: {installed: APIShape.list(APIShape::INSTALLED), available: APIShape.list(APIShape::AVAILABLE), messengers: APIShape.list(APIShape::MESSENGER)}
+  }
   let(:clock) { TurnedClock.new }
   let(:demo) { Belay::Web::Demo.new(clock:) }
   let(:browser) { Browser.new(page_for(demo)) }
@@ -27,6 +31,42 @@ RSpec.describe "the pages" do
         ahead |= browser.last.body.scan(/<a[^>]* href="(\/[^"#]*)"/).flatten - seen
       end
       expect(seen).to include("/history", "/plugins")
+    end
+  end
+
+  def self.nullable(shape)
+    case shape
+    when APIShape::Maybe, APIShape::List then nullable(shape.shape)
+    when Hash then shape.flat_map { |key, inner| (inner.is_a?(APIShape::Maybe) ? [key] : []) + nullable(inner) }
+    else []
+    end
+  end
+
+  def without(fact, answer, shape)
+    case shape
+    when APIShape::Maybe then answer && without(fact, answer, shape.shape)
+    when APIShape::List then answer.map { without(fact, it, shape.shape) }
+    when Hash
+      answer.to_h do |key, value|
+        gone = key == fact && shape[key].is_a?(APIShape::Maybe)
+        [key, gone ? nil : without(fact, value, shape[key])]
+      end
+    else answer
+    end
+  end
+
+  # "A missing fact is null", says the contract. The demo knows nearly everything, so here it forgets one thing at a time.
+  # These three are left out, because the status or a button promises them.
+  (answers.values.flat_map { nullable(it) }.uniq - %i[next slot back]).each do |fact|
+    it "can do without #{fact}" do
+      forgetful = ->(action, **arguments) { without(fact, demo.call(action, **arguments), answers[action]) }
+      browser = Browser.new(page_for(forgetful))
+      demo.call(:overview)[:services].each do |service|
+        ["", *service[:can].intersection(%w[update adopt drill go_back]).map { "/#{it}" }].each do |page|
+          expect(browser.get("/services/#{service[:id]}#{page}").status).to eq(200), "#{service[:id]}#{page}"
+        end
+      end
+      ["/", "/history", "/plugins", *demo.call(:overview)[:history].map { "/runs/#{it[:id]}" }].each { |path| expect(browser.get(path).status).to eq(200), path }
     end
   end
 
