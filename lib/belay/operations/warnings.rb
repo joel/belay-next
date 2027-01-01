@@ -11,7 +11,7 @@ module Belay
 
       def initialize(ports, services:, log: ->(_) {})
         @ports, @services, @log = ports, services, log
-        @round, @silent, @refused = [], {}, {}
+        @round, @silent, @refused, @answers = [], {}, {}, {}
       end
 
       # Asks one plugin about one service, when that is due. Returns true when it did, so that more important work can come
@@ -74,7 +74,7 @@ module Belay
       def ask(question)
         service, plugin = question.service, question.warner.name
         store.wait(service.id, plugin, about: question.about, till: now + HOUR)
-        list = question.warner.call(service)
+        list = answer(question)
         storage.transaction { keep(service, plugin, list) }
       rescue Refuse => e
         # Only the owner can help, so once a day is enough. It is not written down: after a repair comes a restart, and then
@@ -86,6 +86,12 @@ module Belay
         @round.reject! { it.warner.name == plugin } # it would say the same about the next service
         @silent[plugin] = now + HOUR
         @log.call("#{service.id}: no warnings: #{e.message}")
+      end
+
+      # Five proxies of one kind need one answer, and many who give it count the requests.
+      def answer(question)
+        @answers.select! { |_, (at, _)| (now - at).between?(0, HOUR) }
+        @answers.fetch([question.warner.name, question.about]) { |same| @answers.store(same, [now, question.warner.call(question.service)]) }.last
       end
 
       # The first answer, and the first one about another version, can hold very much. That is one piece of news.

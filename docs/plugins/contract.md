@@ -233,7 +233,7 @@ that have one), `type` is `update.installed`, `subject` is `wiki`, `data.title` 
 
 ## warnings
 
-What is known about the versions of a service: security holes, and the last day of a version line. Belay asks once a day, and about every service for which it can fill your settings, so
+What is known about the versions of a service: security holes, and the last day of a version line. Belay asks once a day, and about every service for which it can fill your settings (services with the same settings, source and image share one answer, so do not use `service` for it), so
 [`from`](manifest.md#what-it-wants-to-know) saves the owner a line for each.
 
 ```json

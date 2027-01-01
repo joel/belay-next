@@ -30,12 +30,24 @@ RSpec.describe Belay::Operations::Warnings do
   end
 
   it "does one thing at a time, so that an update never waits for more than one question" do
-    services["news"] = service(id: "news")
+    services["news"] = service(id: "news", github: "team/news")
     storage.cares.change("news") { it.with(version: Belay::Domain::Version["3.0"]) }
     warnings.call
     expect(warner.asked.size).to eq 1
     settle
     expect(warner.asked).to contain_exactly("wiki", "news")
+  end
+
+  it "asks once for services that are made of the same, such as five proxies, and keeps the answer for each" do
+    services["door"] = service(id: "door", title: "Door")
+    storage.cares.change("door") { it.with(version: Belay::Domain::Version["3.0"]) }
+    list["door"] = list["wiki"]
+    settle
+    expect(warner.asked.size).to eq 1
+    expect(%w[wiki door].map { storage.warnings.of(it)["some-list"].size }).to eq [1, 1]
+    expect(texts).to eq ["Wiki 1.5.0 has a known security hole: Hole A-1"]
+    later(86_400)
+    expect(warner.asked.size).to eq 2
   end
 
   it "sums up what it learns on the first day, and then tells each new one" do
@@ -73,7 +85,7 @@ RSpec.describe Belay::Operations::Warnings do
   end
 
   it "keeps the last answer when none comes, and asks that plugin again in an hour, not for each service" do
-    services["news"] = service(id: "news")
+    services["news"] = service(id: "news", github: "team/news")
     storage.cares.change("news") { it.with(version: Belay::Domain::Version["3.0"]) }
     settle
     list["wiki"] = list["news"] = Belay::Fail.new("the server is down")
