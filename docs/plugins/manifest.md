@@ -104,8 +104,9 @@ services:
     running: { plugin: { some-router: { room: attic } } }
 ```
 
-**A service without an image** has nothing for `from: image`. That is a service that Belay only watches, unless `belay.yml` says its `image:`. Is the setting needed, the plugin for warnings is not asked about that
-service, unless `belay.yml` names the plugin there or gives the setting. Is it `optional` or has it a default, the service **is asked**, and an optional one is missing from the question. So look whether it is there.
+**A service without an image** has nothing for `from: image`. That is a service that Belay only watches, unless `belay.yml` says its `image:`. If the setting is needed, the plugin for warnings is asked about such a
+service only when `belay.yml` gives the setting, for the service or under `plugins`. To name the plugin at the service without the setting is a mistake that the owner gets to read, and nothing is started. If the setting
+is `optional` or has a default, the service **is asked**, and an optional one is missing from the question. So look whether it is there.
 
 A plugin for events needs no line under `services`. One for warnings needs none either when `from` or a default fills all its settings. Otherwise, or to have it quiet for one service:
 
