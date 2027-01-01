@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+require "time"
 require "zeitwerk"
 
 # Belay updates self-hosted services, and takes an update back when it goes wrong.

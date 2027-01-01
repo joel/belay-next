@@ -38,6 +38,9 @@ module Belay
 
       def empty? = text.empty?
 
+      # The services that Belay has pinned in this file.
+      def managed = @services.keys.select { pin_of(it) }
+
       # The pin of a service, or nil when Belay did not pin it.
       def pin_of(service)
         parts = sections(service)
