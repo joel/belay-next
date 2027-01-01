@@ -51,6 +51,13 @@ RSpec.describe "docs/plugins" do
     expect(checks.reject { it.state == :ok }.map { [it.name, it.advice] }).to be_empty
   end
 
+  it "says of each range in the table of the contract what Belay says" do
+    rows = pages["contract"][/^\| Text \| Why \|\n.*?\n\n/m].lines.drop(2)
+    texts = rows.flat_map { it.split(/(?<!\\)\|/)[1].to_s.scan(/`"(.+?)"`/).flatten }.map { it.gsub("\\|", "|") }
+    expect(texts.size).to be > 15
+    expect(texts.select { Belay::Domain::VersionRange.new(it).readable? }).to be_empty
+  end
+
   describe "the contract" do
     it "shows only what Belay says and understands" do
       ask = nil
