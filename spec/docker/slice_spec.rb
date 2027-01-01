@@ -156,6 +156,16 @@ RSpec.describe "A service on a real Docker", :docker do
     daemon.try("rm", "-f", "belay-slice-other-#{@web}")
   end
 
+  it "does not look after what something else has started from another image" do
+    live = workshop.live(service)
+    live.pin(live.pins)
+    expect { workshop.candidate(service) }.not_to raise_error
+    File.write("#{@folder}/compose.yaml", File.read("#{@folder}/compose.yaml").sub(":1.0", ":2.0"))
+    sh("docker", "compose", "-f", "compose.yaml", "up", "-d", dir: @folder)
+    expect { workshop.candidate(service) }.to raise_error Belay::Refuse, /app runs another image than its pin.*pin this one: #{@images}:2\.0@#{@digests["2.0"]}/
+    expect { workshop.live(service).verify(live.pins) }.to raise_error Belay::Refuse, /too old for the data/
+  end
+
   it "does not update what was edited and never applied" do
     live = workshop.live(service)
     File.write("#{@folder}/compose.yaml", File.read("#{@folder}/compose.yaml").sub(":1.0", ":2.0"))

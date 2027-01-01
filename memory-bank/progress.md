@@ -13,10 +13,13 @@
 - The installation on a clean Ubuntu in a container, with a Ruby of its own (`deploy/test/`).
 - A look at 22 real services beside the running first generation, read only, with the same result.
 
+- Releases: image and tarballs for two architectures, with attestations, published only when every check has passed.
+- A real server with 22 services, moved over from 0.1.2, back and forward again.
+
 ## Not proven yet
 
-- The workflows on GitHub, and a release.
-- An update on a real server.
+- An update of a real app that goes in by itself at its planned time. The first ones are due three days after the move.
+- The repair of a service that Belay could not bring back, outside of the acceptance suite and the guide's walk-through.
 
 ## Verified milestones
 
@@ -24,3 +27,4 @@
 - 2027-01-01: the engine and the demo pass the same API contract.
 - 2027-01-01: two independent reviews, repaired.
 - 2027-01-01: the whole acceptance suite.
+- 2027-01-01: 1.0.0 released and in production, with a proven way back.

@@ -62,12 +62,24 @@ module Belay
       # {compose service => the names of its variables}. Names only: this goes to the reader, and values can be secrets.
       def variable_names = @service.members.to_h { [it, (model["services"][it]["environment"] || {}).keys.sort] }
 
+      # Something else may have started a service without the override file, such as a script with "docker compose -f". Then the
+      # pinned image can be too old for the data by now, and nobody but the owner can tell which of the two is right.
+      def ensure_pinned
+        running.slice(*@service.updates).each do |name, now|
+          pin = @project.override.pin_of(name)
+          next if pin.nil? || pin.image.digest == now.image.digest
+          raise Refuse, "#{name} runs another image than its pin in #{Project::OVERRIDE} says. Something started it without that file, or the file was " \
+            "not applied. The pinned one may be too old for the data. To keep what runs, pin this one: #{now.image}"
+        end
+      end
+
       # Before anything stops: what runs must be what the files say. An edit that nobody applied would otherwise go in
       # together with the update, and would not be undone with it.
       def verify(pins)
         @project.refresh
         strangers = @project.override.managed - @project.model_with(Override.new)["services"].keys
         raise Refuse, "the override file pins #{strangers.join(", ")}, which the compose file does not have any more; remove that block" if strangers.any?
+        ensure_pinned
         containers.each do |name, (container)|
           raise Fail, "#{name} has no container" unless container
           named = model["services"][name]["image"]

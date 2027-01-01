@@ -189,6 +189,15 @@ RSpec.describe "the pages" do
     expect(browser.text).to include("Everything is paused, so nothing updates by itself.")
   end
 
+  it "says in the overview that the last look at a service with a coming update did not work" do
+    overview = demo.call(:overview)
+    photos = overview[:services].find { it[:id] == "photos" }
+    allow(demo).to receive(:call).and_call_original
+    allow(demo).to receive(:call).with(:overview).and_return(overview.merge(services: [photos.merge(error: "app runs another image than its pin says")]))
+    browser.get("/")
+    expect(browser.text).to include("The last look did not work. Open it to see why.", "Tuesday")
+  end
+
   it "shows plugins, and the command that adds one" do
     browser.get("/plugins")
     expect(browser.text).to include("belay plugin add pypi", "There is no button for this, on purpose.", "It rests until today at 21:00", "It took longer than 20 seconds.", "ntfy")

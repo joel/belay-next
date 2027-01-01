@@ -5,18 +5,18 @@
 
 ## Current focus
 
-Everything is on `next`, and both reviews are repaired. Now: the whole acceptance suite once more, the page against a real engine, and then the release and the first server.
+Belay is released, and it looks after the first server. Nothing is in progress.
 
 ## Recent changes
 
-- Recovery is split: services first, books second (ADR-0014).
-- The default of a plugin's setting counts as a word of its author. Secrets are hidden before every cut.
-- Images that nobody needs are deleted; services that could never be copied are refused at the first look.
-- The guide, the website and the acceptance suite are merged.
+- 1.0.1: Belay notices when something else has replaced a service in its care, and does not choose between the two images.
+- The first server moved from 0.1.2, back, and forward again. 0.1.2 stays there, switched off.
+- The acceptance suite runs on Linux in CI, for every push to `main` and before every release.
 
 ## Next
 
-Release 1.0.0 (BELAY-0010), then move the first server (BELAY-0011).
+- BELAY-0012: phlex 3 and rouge 5.
+- After some weeks in service: read what owners and authors of plugins ask, and then decide about a marketplace. The contract is ready for one (`docs/plugins/`), and `belay plugin add URL#COMMIT` works already.
 
 ## Open questions
 

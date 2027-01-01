@@ -30,7 +30,8 @@ module Acceptance
         "N1" => Weakness.new("there is no file that says an update has begun", /ended before it came to this moment/),
         "N2" => Weakness.new("without its database it does not know what it has to finish", /no answer/),
         "N3" => Weakness.new("Docker starts a service at boot that was stopped on purpose", /expected: value != "always"/),
-        "N4" => Weakness.new("of two images that belong together it asks for the first one only", /expected: nil\s+got: .*"release" => "1\.1\.0"/m)
+        "N4" => Weakness.new("of two images that belong together it asks for the first one only", /expected: nil\s+got: .*"release" => "1\.1\.0"/m),
+        "N5" => Weakness.new("it does not notice that something else has replaced a service", /expected nil to match/)
       }.freeze
 
       ACTIONS = {"service" => "detail", "go_back" => "rollback"}.freeze

@@ -7,6 +7,11 @@ RSpec.describe "What we tell people" do
   commands = Belay::CLI::HELP.scan(/^\s+belay ([a-z-]+)/).flatten + %w[help version rollback]
   heading = ->(line) { line.delete_prefix("#").sub(/\A#*\s*/, "").strip.downcase.gsub(/[^\p{Alnum} _-]/, "").tr(" ", "-") }
 
+  it "installs the version that is being released, wherever a command names one" do
+    named = (pages - ["#{root}/CHANGELOG.md"]).flat_map { File.read(it).scan(%r{(?:belay-next:|/v|install\.sh |/belay-|gh attestation verify belay-)(\d+\.\d+\.\d+)\b}) }
+    expect(named.flatten.uniq).to eq [Belay::ReleaseInfo::VERSION]
+  end
+
   pages.each do |path|
     text = File.read(path)
 

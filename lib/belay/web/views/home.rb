@@ -87,8 +87,11 @@ module Belay
           li(class: ["move", "move-#{service[:status]}"], id: "move-#{service[:id]}") do
             div(class: "move-name") do
               h2 { a(href: service_path(service)) { service[:title] } }
-              p(class: "quiet") { @story.state(service) } unless service[:status] == "planned"
-              p(class: "quiet") { extra(service) } if service[:status] == "planned"
+              if service[:error]
+                p(class: "item-wrong") { "The last look did not work. Open it to see why." }
+              else
+                p(class: "quiet") { (service[:status] == "planned") ? extra(service) : @story.state(service) }
+              end
             end
             div(class: "move-line") { render Line.new(Rope.of_service(service), name: "move-line-#{service[:id]}") }
             p(class: "move-when") { date(service) }

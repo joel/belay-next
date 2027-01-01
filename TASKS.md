@@ -2,9 +2,48 @@
 
 ## Active
 
+### BELAY-0012 — New major versions of two libraries
+
+- Status: ready
+- Priority: low
+- Owner: main
+- Created: 2027-01-01
+- Updated: 2027-01-01
+- Requested-by: main
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: none yet
+
+#### Objective
+
+phlex 3 (the page) and rouge 5 (the website), proposed by Dependabot in pull request 1.
+
+#### Acceptance criteria
+
+- The pages and the website look the same, in light and dark, also on a phone
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+Look at the pull request with the page in a browser. Its specs pass.
+
+## Waiting
+
+- None.
+
+## Known issues
+
+- None.
+
+## Completed
+
 ### BELAY-0002 — Acceptance suite
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -13,7 +52,7 @@
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: spec/acceptance/: all 17 files pass on a real Docker
+- Evidence: spec/acceptance/: all 17 files pass on a real Docker, on a Mac and in CI on Linux, where the move from 0.1 and back is tested too
 
 #### Objective
 
@@ -31,11 +70,11 @@ Every failure scenario of the first generation as a black-box test, proven again
 
 #### Next action
 
-See it pass in CI, where it also tests the move from 0.1 and back.
+None.
 
 ### BELAY-0003 — Installation and delivery
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -44,7 +83,7 @@ See it pass in CI, where it also tests the move from 0.1 and back.
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: merge of `work/delivery`, deploy/README.md, docs/internals/releasing.md, ADR-0013
+- Evidence: deploy/README.md, docs/internals/releasing.md, ADR-0013; the release workflow of v1.0.0; installed on a real x86_64 server
 
 #### Objective
 
@@ -62,7 +101,7 @@ An engine that installs on a clean server without a compiler, one image, and rel
 
 #### Next action
 
-Merged into `next`. Open: the workflows on GitHub, and the installation on a real x86_64 server.
+None.
 
 ### BELAY-0004 — Settings
 
@@ -185,7 +224,7 @@ None.
 
 ### BELAY-0008 — Documentation website
 
-- Status: in-progress
+- Status: completed
 - Priority: normal
 - Owner: main
 - Created: 2027-01-01
@@ -194,7 +233,7 @@ None.
 - Depends-on: BELAY-0005
 - Approval: not-required
 - Approval-packet: none
-- Evidence: docs/guide/, site/, spec/documentation_spec.rb
+- Evidence: https://joel.github.io/belay-next/, docs/guide/, site/, spec/documentation_spec.rb
 
 #### Objective
 
@@ -211,7 +250,7 @@ A website for users and plugin authors, with hand-drawn diagrams, from the Markd
 
 #### Next action
 
-New pictures, then publish with the release.
+None.
 
 ### BELAY-0009 — Security and code review
 
@@ -244,7 +283,7 @@ None. What is known and stays is in SECURITY.md.
 
 ### BELAY-0010 — Release 1.0.0
 
-- Status: ready
+- Status: completed
 - Priority: normal
 - Owner: main
 - Created: 2027-01-01
@@ -253,7 +292,7 @@ None. What is known and stays is in SECURITY.md.
 - Depends-on: BELAY-0009
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: https://github.com/joel/belay-next/releases/tag/v1.0.0: image pulled without signing in, checksums and attestations verified
 
 #### Objective
 
@@ -269,11 +308,11 @@ Repository, release, image and website are public.
 
 #### Next action
 
-Create `joel/belay-next`, push `main`, tag `v1.0.0`.
+None.
 
 ### BELAY-0011 — Move the first server over, with a way back
 
-- Status: ready
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -282,7 +321,7 @@ Create `joel/belay-next`, push `main`, tag `v1.0.0`.
 - Depends-on: BELAY-0010
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: sessions/2027/01/01-100435Z-session.md: 22 services taken over, back to 0.1.2 and forward again, a real proxy adopted, a throwaway service updated, caught and taken back
 
 #### Objective
 
@@ -290,7 +329,7 @@ The new engine runs in production and the first generation can be brought back.
 
 #### Acceptance criteria
 
-- All services show the same version, status and next release as before
+- All services show the same version as before, and the same ones are looked after. New releases wait again, by design (ADR-0009)
 - The way back was done for real, and forward again
 - One throwaway service was updated and caught live
 
@@ -300,17 +339,7 @@ The new engine runs in production and the first generation can be brought back.
 
 #### Next action
 
-Follow `docs/guide/from-the-first-generation.md`.
-
-## Waiting
-
-- None.
-
-## Known issues
-
-- None.
-
-## Completed
+None. The first generation stays on that server, switched off, until the owner no longer wants it.
 
 ### BELAY-0001 — Discovery, contracts and the domain
 

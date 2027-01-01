@@ -42,6 +42,24 @@ RSpec.describe "What Belay refuses to look after", :docker do
     expect_refusal(/stranger/)
   end
 
+  # An old backup script did this on a real server: its pin said 2.75, and 2.77 had changed the data since.
+  it "notices that something else has replaced the service, and does not choose between the two" do
+    an_adopted_service
+    publish "1.1.0", "1.2.0"
+    project.edit { it["app"]["image"].sub!("1.0.0", "1.1.0") }
+    project.compose!("-f", "compose.yaml", "up", "-d", "--wait", "app")
+    before = project.containers
+    look
+    unless_weak("N5") { expect(belay.service(:notes)["error"]).to match(/app runs another image than its pin.*pin this one: .*notes:1\.1\.0@sha256:/) }
+    expect(try_update(to: "1.2.0")).to have_ended "refused"
+    expect(project.containers).to eq before
+
+    running = belay.service(:notes)["error"][/pin this one: (\S+)/, 1]
+    project.write(Acceptance::Project::OVERRIDE, project.override.sub(/(app:\n(?:.*\n)*?\s+image: ).*/) { "#{$1}#{running}" })
+    look
+    expect(belay.service(:notes)).to include("error" => nil, "version" => "1.1.0")
+  end
+
   # Somebody answers there, but it is not this service. So the copy could never be asked.
   it "refuses at once when the check leads to another service" do
     a_new_service(world.layouts.notes(check: {url: "#{world.registry.url}/v2/"}, ready_seconds: 6))
