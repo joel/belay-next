@@ -4,7 +4,7 @@ module Belay
   module Plugins
     class Registries
       module Carriers
-        # A registry that lies on this server, such as /srv/plugins. All carriers can do these two things, and raise Fail.
+        # A registry that lies on this server, such as /srv/plugins.
         class Folder
           def initialize(path) = @path = path
 

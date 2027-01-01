@@ -16,12 +16,13 @@ module Belay
 
       RESOLVER = ->(host, port) { Addrinfo.getaddrinfo(host, port, nil, :STREAM, timeout: 10).map(&:ip_address).uniq }
 
-      def initialize(resolver: RESOLVER) = @resolver = resolver
+      # trust: certificates to believe in place of those of the system; for specs
+      def initialize(resolver: RESOLVER, trust: nil) = (@resolver, @trust = resolver, trust)
 
-      # home: the owner wrote this address, so it may be at home.
+      # home: the owner wrote this address, so it may be at home. most: bytes of an answer
       # Returns {status:, headers:, body:}. Raises Gate::Trouble; its message never holds anything of the request but the host.
-      def call(method, uri, headers, body, home:, seconds:)
-        Timeout.timeout(seconds) { attempt(method, uri, headers, body, allowed(uri, home), seconds) }
+      def call(method, uri, headers, body, home:, seconds:, most: Contract::REPLY)
+        Timeout.timeout(seconds) { attempt(method, uri, headers, body, allowed(uri, home), seconds, most) }
       rescue Timeout::Error
         trouble(uri, "did not answer in time")
       rescue OpenSSL::SSL::SSLError => e
@@ -41,8 +42,8 @@ module Belay
         good = found.select { allowed?(Address.kind(it), uri, home) }
         return good if good.any?
         raise Gate::Trouble.new("no_answer", "#{uri.hostname} has no address") if found.empty?
-        raise Gate::Closed, "#{uri.hostname} leads into a private network. Belay only goes there when the owner wrote the address" unless home
         raise Gate::Closed, "#{uri.hostname} is on the internet, so the address must start with https://" if found.any? { Address.kind(it) == :public }
+        raise Gate::Closed, "#{uri.hostname} leads into a private network. Belay only goes there when the owner wrote the address" unless home
         raise Gate::Closed, "#{uri.hostname} leads to an address that Belay does not talk to"
       end
 
@@ -58,17 +59,17 @@ module Belay
 
       # A name can have several addresses, and the first may be one that this server cannot reach, often an IPv6 one. Only the
       # connection is tried again. A request is sent once.
-      def attempt(method, uri, headers, body, addresses, seconds)
+      def attempt(method, uri, headers, body, addresses, seconds, most)
         address, *others = addresses
         http = connection(uri, address, seconds)
         begin
           http.start
         rescue SystemCallError, Net::OpenTimeout
           raise if others.empty?
-          return attempt(method, uri, headers, body, others, seconds)
+          return attempt(method, uri, headers, body, others, seconds, most)
         end
         begin
-          exchange(http, method, uri, headers, body)
+          exchange(http, method, uri, headers, body, most)
         ensure
           http.finish if http.started?
         end
@@ -78,6 +79,7 @@ module Belay
         Net::HTTP.new(uri.hostname, uri.port, nil).tap do |http| # nil: no proxy, which would look the name up again
           http.ipaddr = address
           http.use_ssl = uri.scheme == "https"
+          http.cert_store = @trust if @trust
           http.open_timeout = [5, seconds].min
           http.read_timeout = http.write_timeout = seconds
           http.max_retries = 0
@@ -85,14 +87,14 @@ module Belay
       end
 
       # "identity" because a small packed answer could become a huge one.
-      def exchange(http, method, uri, headers, body)
+      def exchange(http, method, uri, headers, body, most)
         request = Net::HTTPGenericRequest.new(method, !body.nil?, true, uri.request_uri, {"User-Agent" => AGENT, **headers, "Accept-Encoding" => "identity"})
         request.body = body if body
         http.request(request) do |response|
           text = "".b
           response.read_body do |chunk|
             text << chunk
-            raise Gate::Trouble.new("too_large", "the answer of #{uri.hostname} is larger than #{Contract::REPLY / 1024 / 1024} MB") if text.bytesize > Contract::REPLY
+            raise Gate::Trouble.new("too_large", "the answer of #{uri.hostname} is larger than #{most / 1024 / 1024} MB") if text.bytesize > most
           end
           return {status: response.code.to_i, headers: response.each_header.to_h, body: text}
         end
