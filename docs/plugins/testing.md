@@ -9,7 +9,8 @@ status 0 when nothing is wrong, so it fits into any CI. `✓` is fine, `✗` mus
 
 ## The image
 
-`image: belay` means the image of the Belay that you use. If it is not here, `belay plugin test` says so. Fetch it as it says, or build it from a copy of the repository and name it:
+`image: belay` means the image of the Belay that you use. If it is not here, `belay plugin test` says so and how to get it. In a copy of the repository, build it once. `plugins/_dev/belay` looks for it under this
+name; for any other `belay`, name it as well:
 
 ```sh
 docker build -t belay:dev .
@@ -44,18 +45,18 @@ expect:
 | | |
 | --- | --- |
 | `name` | what it shows; without it, the name of the file |
-| `ask` | **needed.** `versions`, `running`, `check` or `event` |
+| `ask` | **needed.** `versions`, `running`, `check`, `event` or `warnings` |
 | `settings` | all of them together, whether they belong to the plugin or to a service |
 | `secrets` | invented values with at least 6 letters. Your program gets stand-ins for them, as on a server |
 | `service` | `id` and `title`; a wiki if you do not say. Not for an event |
-| `event` | for `ask: event`: `type`, `subject`, `text`, and more facts in `data` |
+| `event` | for `ask: event`: `type`, `subject`, `text`, `id`, `time`, and more facts in `data`. What you leave out has [fixed values](contract.md#in-the-test-kit) |
 | `moment` | for `ask: check`: `before` or `after` the update; `after` if you do not say. The test also asks at the other moment |
 | `web` | what you get from outside |
 | `expect` | **needed.** What should come out |
 
 ### web
 
-The key is the address, exactly as your program asks for it. For anything but `GET`, write the method in front: `POST https://…`. In a check, the service is there as well: `service:/api/stats`.
+The key is the address, as your program asks for it, [to the letter](contract.md#how-an-address-is-written). For anything but `GET`, write the method in front: `POST https://…`. In a check, the service is there as well: `service:/api/stats`.
 When a secret is part of the address, write the invented secret there, not a stand-in: `POST https://chat.example.org/hooks/an-invented-key`.
 
 Each answer has a `status` (200 if you do not say), `headers`, and its content as one of `json`, `body` (a text) or `file` (a file in `examples/`). `{ error: no_answer }` plays a server that is not there.
@@ -74,6 +75,7 @@ curl -s "https://git.example.org/api/v1/repos/team/wiki/releases?limit=30" > my-
 | `running` | `version` |
 | `check` | `state`, `why`, `numbers` |
 | `event` | none; use `requests` |
+| `warnings` | `warnings` |
 | all | `error` with `message` and `retry`, when an error is the right answer |
 | all | `requests`: what your plugin sent, in this order, each with `method`, `url`, `headers`, `body`, or `json` for a body that is JSON |
 
@@ -98,6 +100,8 @@ expect:
 ## A bad day
 
 For every question, your first example that expects an answer, and gets it, is played again while something goes wrong. You write nothing more for it. When all examples of a question expect an error, the test tells you to add another one.
+
+**The web** here is every address that your plugin asks, your own hosts too. A check that reads from `service:` sees "the service" in the names of these tests instead.
 
 | What happens | What is right |
 | --- | --- |
@@ -132,9 +136,9 @@ It took 0.15 seconds.
 - Write to **stderr** whatever you want to see. It shows up as `stderr` at the end.
 - **"it took longer than 60 seconds. Did you flush stdout?"** In Ruby write `$stdout.sync = true`, in Python `print(…, flush=True)`. With `jq` it happens by itself.
 - **"this line is not complete JSON"**: a message must be on one line. With `jq`, use `jq -c`. A library that prints to stdout has to be told to be quiet.
-- **"the example has no answer"**: the address in `web` must be the same to the letter, also the order after the `?`.
+- **"the example has no answer"**: the address in `web` must be the same to the letter, also capitals, a `/` at the end and the order after the `?`.
 
-For a real question, name the settings and the *files* with the secrets, and for a check the address of the service:
+For a real question, name the settings and the *files* with the secrets, and for a check that reads from the service its address:
 
 ```sh
 belay plugin run ./my-plugin versions --set server=https://git.example.org --set repo=team/wiki --secret token=./token.txt
@@ -143,3 +147,12 @@ belay plugin run ./my-plugin event --set server=https://chat.example.org --secre
 ```
 
 This talks to the real server: an `event` really sends its message.
+
+An event can come twice, and late. To try that, give `run` the id and the time yourself, and say what else the event holds:
+
+```sh
+belay plugin run ./my-plugin event --set server=https://chat.example.org --secret token=./token.txt \
+  --event update.caught --subject wiki --id try-1 --time 2027-01-10T11:00:00Z --data run=41 --data to=1.25.0
+```
+
+`--subject` is the service that the event is about. `--url` is only needed when a check reads from `service:`.

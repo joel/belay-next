@@ -21,6 +21,7 @@ names. It has no files but its own, and it never sees a password. So people can 
 | [contract.md](contract.md) | every question, answer, field and limit |
 | [manifest.md](manifest.md) | everything that can stand in `plugin.yml` |
 | [testing.md](testing.md) | examples, the test kit, finding mistakes |
+| [events.md](events.md) | a plugin for events that copes with twice and late |
 | [security.md](security.md) | the two locks, and what they do not do |
 | [publishing.md](publishing.md) | giving your plugin to others |
 
@@ -36,8 +37,7 @@ Docker, and the command `belay`.
 git clone https://github.com/joel/belay-next
 cd belay-next
 bundle install
-docker build -t belay:dev .                  # the image in which plugins run: Ruby, sh and jq
-export BELAY_PLUGIN_IMAGE=belay:dev
+docker build -t belay:dev .                  # the image in which plugins run. Without it, nothing starts
 alias belay="$PWD/plugins/_dev/belay"        # knows "belay plugin ..." and nothing else
 ```
 
@@ -75,7 +75,7 @@ It works already. Try it:
 Then make it yours, starting with plugin.yml.
 ```
 
-There is a template for each question: `belay plugin new my-check --answers check`.
+There is a template for each question: `belay plugin new my-check --answers check`. The title is made from the name; `--title "JSON feed"` says it your way.
 
 ### 2. Say what it is, and what it needs
 

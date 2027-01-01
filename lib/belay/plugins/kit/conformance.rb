@@ -84,12 +84,19 @@ module Belay
             list << attempt.call("the text holds quotes, a line break and $(…)", ->(outcome) { judge.faithful(good, outcome) }, with: example.saying(Judge::ODD_TEXT))
           end
           return list if good.requests.empty? # it asks nobody, so nobody can let it down
-          outside = (example.ask == "check") ? "the service" : "the web"
+          outside = outside(good.requests)
           Trial::REFUSALS.each { |name, answer| list << attempt.call("#{outside} #{name}", judge.method(:honest), instead: answer) }
           Trial::NONSENSE.each { |name, answer| list << attempt.call("#{outside} #{name}", ->(outcome) { judge.noticed(good, outcome) }, instead: answer) }
           Trial::ODD.each { |name, answer| list << attempt.call("#{outside} #{name}", judge.method(:proper), instead: answer) }
           (2..[good.requests.size, 4].min).each { |number| list << attempt.call("only request number #{number} fails", judge.method(:proper), instead: Trial::BROKEN, at: number) }
           list
+        end
+
+        # Who lets the plugin down on a bad day: its own hosts are the web, and only "service:" is the service.
+        def outside(requests)
+          service, web = requests.partition { it["url"].start_with?(Gate::SERVICE) }
+          return "the web" if service.empty?
+          web.empty? ? "the service" : "every address"
         end
 
         # [[thing, result]] in the same order

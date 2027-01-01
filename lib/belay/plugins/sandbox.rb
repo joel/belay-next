@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "securerandom"
+require "shellwords"
 
 module Belay
   module Plugins
@@ -19,6 +20,14 @@ module Belay
 
       # The image of the Belay that runs. A developer can name any local one that has Ruby, sh and jq.
       def self.image(env = ENV) = env.fetch("BELAY_PLUGIN_IMAGE", "#{ReleaseInfo::IMAGE}:#{ReleaseInfo::VERSION}")
+
+      # What to do about an image that is not here. Belay's own can be built in a checkout, which a released image has no
+      # .git of. own: the plugin names the image itself. root: where Belay is.
+      def self.how_to_get(image, own:, root: ROOT)
+        ours = !own && (image.start_with?("#{ReleaseInfo::IMAGE}:") || image == "belay:dev")
+        return "Build it with: docker build -t #{image} #{Shellwords.escape(root)}" if ours && File.exist?(File.join(root, ".git"))
+        "Fetch it with: docker pull #{image}#{", or name a local one in BELAY_PLUGIN_IMAGE" unless own}"
+      end
 
       # image: what "belay" means in a manifest. owner: whose containers these are; sweep only touches those.
       def initialize(image:, owner:, command: Command.new, env: ENV)
@@ -77,7 +86,7 @@ module Belay
         image, log = image_of(manifest), program.log
         case program.status
         when 125
-          return Refuse.new("the image #{image} is not on this server. Fetch it with: docker pull #{image}") if log.match?(/No such image/i)
+          return Refuse.new("the image #{image} is not on this server. #{Sandbox.how_to_get(image, own: manifest.own_image?)}") if log.match?(/No such image/i)
           Fail.new("Docker could not start it: #{PlainText.line(log, 300)}")
         when 126, 127 then Contract::Broken.new("#{manifest.run.first} cannot be started in the image #{image}. Is it there, and is 'run' right? #{PlainText.line(log, 200)}".strip)
         when 137 then Contract::Broken.new("it was ended by force, most likely because it used more than 256 MB of memory")
