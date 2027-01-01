@@ -125,10 +125,17 @@ module Belay
           wrong("there is no file examples/#{facts["file"]}", "")
         end
 
+        # YAML 1.1 reads the word "on" as true, also where it is the name of a field: the last day of a warning.
+        def last_day(warning)
+          return warning unless warning.is_a?(Hash)
+          warning.transform_keys { (it == true) ? "on" : it }
+        end
+
         def expect(ask)
           facts = block("expect")
           wrong("expect is missing. Say what the plugin should answer, such as versions: [{ version: \"1.25.0\" }]") if facts.empty?
           unknown(facts, [*EXPECT.fetch(ask, []), "error", "requests"], "expect.")
+          facts = facts.merge("warnings" => facts["warnings"].map { last_day(it) }) if ask == "warnings" && facts["warnings"].is_a?(Array)
           requests = facts["requests"]
           return facts if requests.nil?
           return wrong("expect.requests must be a list", facts) unless requests.is_a?(Array) && requests.all?(Hash)
