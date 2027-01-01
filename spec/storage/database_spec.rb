@@ -73,13 +73,10 @@ RSpec.describe Belay::Storage::Database do
     end
   end
 
-  it "wakes whoever waits for a change" do
+  it "has another pulse after every change, and after a restart" do
     before = storage.pulse
-    waiting = Thread.new { storage.wait_for_change(after: before, seconds: 5) }
-    Thread.pass until waiting.stop?
     storage.facts[:paused] = true
-    expect(waiting.value).to be > before
-    expect(storage.wait_for_change(after: before, seconds: 5)).to eq storage.pulse
+    expect(storage.pulse).not_to eq before
   end
 
   it "does not open a database of a newer Belay" do

@@ -65,7 +65,7 @@ module Belay
         updates = @section.list("update", like: %w[web]).uniq
         {
           folder: folder, file: @section.text("file"), updates:,
-          with: @section.list("with", like: %w[db]).uniq - updates,
+          companions: @section.list("with", like: %w[db]).uniq - updates,
           data: data, ignore: @section.list("ignore", like: %w[./cache])
         }
       end

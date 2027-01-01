@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+module Belay
+  module Engine
+    # Does one run, and writes down how it ended, whatever happens in between.
+    class Worker
+      JOBS = {
+        update: Operations::Update, adopt: Operations::Drill, drill: Operations::Drill,
+        go_back: Operations::GoBack, review: Operations::Review
+      }.freeze
+
+      def initialize(ports, services:, log:) = (@ports, @services, @log = ports, services, log)
+
+      def call(run)
+        service = @services[run.service_id] or return refuse_unknown(run)
+        @ports.ledger.started(run, service)
+        JOBS.fetch(run.kind).new(@ports, service, run).call
+      rescue Operations::Fell => e
+        fell(run, service, e)
+      rescue Fail => e
+        @ports.ledger.refused(current(run), service, Redaction.hide(e.message))
+      rescue => e
+        @log.call("run #{run.id} of #{run.service_id}: #{e.class}: #{e.message}\n#{e.backtrace.first(8).join("\n")}")
+        settle(run)
+      end
+
+      private
+
+      def fell(run, service, error)
+        why = Redaction.hide(error.message)
+        case error.outcome
+        when :down then halt(current(run), service, why)
+        when :caught then @ports.ledger.caught(current(run), service, why)
+        when :untouched then @ports.ledger.refused(current(run), service, why, to_blame: true, touched: true)
+        else @ports.ledger.refused(current(run), service, why, to_blame: true)
+        end
+      end
+
+      # When the disk is full, nothing can be stored. But the owner has to hear of it all the same.
+      def halt(run, service, why)
+        @ports.ledger.halted(run, service, why)
+      rescue => e
+        @log.call("cannot store that #{service.id} is down: #{e.message}")
+        raise Stuck, Operations::Ledger.alarm(service, why, run.backup)
+      end
+
+      # Something broke in Belay itself, or while the end was written down. The journal knows what is true.
+      def settle(run)
+        Operations::Recover.new(@ports, services: @services, say: @log).call
+        again = @ports.storage.runs.find(run.id)
+        raise Stuck, "a run of #{run.service_id} ended, but Belay cannot write it down" unless again.over?
+      end
+
+      def current(run) = @ports.storage.runs.find(run.id)
+
+      def refuse_unknown(run)
+        service = Domain::Service.new(id: run.service_id)
+        @ports.ledger.refused(run, service, "belay.yml has no service #{run.service_id} any more")
+      end
+    end
+  end
+end

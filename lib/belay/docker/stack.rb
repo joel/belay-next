@@ -34,7 +34,7 @@ module Belay
 
       # Starts what the others depend on first, and waits for it. Never downloads: every image is already here.
       def up
-        first, last = @service.with, @service.updates
+        first, last = @service.companions, @service.updates
         first, last = last, first if first.any? { depends_on(it).intersect?(@service.updates) } # a database is updated, and the app waits for it
         start(first, wait: true)
         start(last)
@@ -43,7 +43,7 @@ module Belay
 
       # A command such as a migration, in its own container of the new version. The container never outlives this call.
       def run_once(compose_service, words)
-        start(@service.with, wait: true)
+        start(@service.companions, wait: true)
         name = "belay-once-#{SecureRandom.hex(4)}"
         compose("run", "--rm", "--no-deps", "-T", "--name", name, "--label", "#{Daemon::HELPER}=1", compose_service, *words, timeout: 3600)
       ensure

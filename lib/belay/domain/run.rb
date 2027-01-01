@@ -4,12 +4,12 @@ module Belay
   module Domain
     # One job for one service, from the moment somebody asked for it until its end.
     Run = Data.define(:id, :service_id, :kind, :status, :asked_by, :from, :to, :release_id, :created_at, :started_at, :finished_at,
-      :stages, :error, :backup, :touched_live, :caught, :opinion, :steps, :approval) do
+      :stages, :error, :backup, :touched_live, :caught, :opinion, :steps, :covers) do
       def initialize(id:, service_id:, kind:, created_at:, status: :queued, asked_by: :plan, from: nil, to: nil, release_id: nil, started_at: nil,
-        finished_at: nil, stages: [], error: nil, backup: nil, touched_live: false, caught: false, opinion: nil, steps: [], approval: nil)
+        finished_at: nil, stages: [], error: nil, backup: nil, touched_live: false, caught: false, opinion: nil, steps: [], covers: [])
         raise ArgumentError, "unknown kind #{kind}" unless Run::KINDS.include?(kind.to_sym)
         super(id:, service_id:, kind: kind.to_sym, status: status.to_sym, asked_by: asked_by.to_sym, from:, to:, release_id:, created_at:,
-              started_at:, finished_at:, stages: stages.freeze, error:, backup:, touched_live:, caught:, opinion:, steps: steps.freeze, approval:)
+              started_at:, finished_at:, stages: stages.freeze, error:, backup:, touched_live:, caught:, opinion:, steps: steps.freeze, covers: covers.freeze)
       end
 
       def stage = stages.last&.id

@@ -19,7 +19,7 @@ RSpec.describe Belay::Settings::ServiceEntry do
       "commands" => {"migrate" => ["app", "migrate"]}, "may_change" => ["MAIL_HOST"], "ready_seconds" => 1200, "stable_seconds" => 0
     )
     expect(found).to have_attributes(title: "Photos", about: "Pictures", group: "Apps", link: "https://photos.example.org", mode: :auto, majors: :ask,
-      major_parts: 2, wait: 604_800, keep: 5, file: "photos.yml", updates: %w[web worker], with: %w[db], data: ["./files", "volume:db"], ignore: ["./cache"],
+      major_parts: 2, wait: 604_800, keep: 5, file: "photos.yml", updates: %w[web worker], companions: %w[db], data: ["./files", "volume:db"], ignore: ["./cache"],
       github: "example/photos", commands: {"migrate" => %w[app migrate]}, may_change: ["MAIL_HOST"], ready_seconds: 1200, stable_seconds: 0)
     expect(found.tags.releases(%w[2.1.0-alpine 2.1.0 3.0.0-alpine]).values).to eq ["2.1.0-alpine"]
     expect(found.check).to have_attributes(url: "http://192.0.2.7/", host: "photos.example.org", status: [403], contains: "ok",

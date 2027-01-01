@@ -15,7 +15,7 @@ storage.opinions.of(service_id)                   # => {release id => Domain::Op
 storage.opinions.save(service_id, release_id, opinion)
 storage.opinions.tried(service_id, release_id)    # => Time of the last attempt to have it read, or nil
 storage.runs.queue(service_id:, kind:, **facts)   # => Domain::Run; Fail when one is waiting or running
-storage.runs.find(id) / .change(id, **facts) { |run| run } / .next_queued / .queued / .unfinished / .recent(limit:, service_id: nil)
+storage.runs.find(id) / .change(id, **facts) { |run| run } / .queued / .open?(service_id) / .drop(id) / .unfinished / .recent(limit:, service_id: nil)
 storage.runs.say(id, text) / .lines(id, after: 0) # => [[number, time, text]]
 storage.facts[key] / storage.facts[key] = value   # small things: paused, halted, last look; nil deletes
 storage.events.publish(event, subscribers:)       # => the event with seq and id
@@ -69,18 +69,23 @@ stack.logs / stack.size / stack.setup             # setup: a fingerprint of what
 `Operations::Watch` turns looks into "healthy": it waits, leaves the service alone for a while, looks again, compares the counts, and asks the plugin checks.
 On the way back, and when the owner says that it works again, plugin checks are only reported. A plugin may never stand between the owner and a running service.
 
-## sources, `Sources::Registry`, `Sources::GitHub`
+## sources, `Sources::Look`, `Sources::Registry`, `Sources::GitHub`
 
 ```ruby
 registry.tags(repository) / registry.digest(repository, tag) / registry.created_at(repository, tag)
-notes.of(service)                                 # => {version text => Domain::Note}
+                                                  # all tags or Fail / nil when the tag is gone, Fail when nobody answered / nil without a believable date
+notes.of(service, running: nil, newest: nil) { |remark| }   # => {version text => Domain::Note}; reads back to running; the remark says that the answer is old
+look.call(service, now:, care:, known: [], running: {}, version: nil)   # => Look::Found(version:, digests:, releases:, remarks:, notes_missing:)
 ```
+
+`known` is `storage.releases.of(id)`, `running` is `stack.running`, and `version` is for a watched service only. Keep `found.releases` as a whole, and install `release.digests` without asking
+for the tag again: those are the images that have waited. `remarks` are sentences for the log. With `notes_missing`, do not have the notes read this time.
 
 ## reader, `Reader::ClaudeCode` or `Reader::Nobody`
 
 ```ruby
 reader.reads?
-reader.read(case_file)                            # => Domain::Opinion, or nil when it could not be asked; never raises
+reader.read(case_file)                            # Domain::CaseFile => Domain::Opinion, or nil when it could not be asked; never raises
 ```
 
 ## plugins, `Plugins::Host`

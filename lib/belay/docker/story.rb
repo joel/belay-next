@@ -5,7 +5,7 @@ module Belay
     # A service, small enough to lie beside its backup. It holds what is needed to stop, start and check it, so that Belay can
     # bring it back also when belay.yml was changed or lost.
     module Story
-      PLAIN = %i[id title folder file updates with data ready_seconds stable_seconds].freeze
+      PLAIN = %i[id title folder file updates companions data ready_seconds stable_seconds].freeze
 
       module_function
 

@@ -41,11 +41,11 @@ RSpec.describe Belay::Domain::Planner do
 
   describe "decisions of the owner" do
     it "skips a release and the older ones of its line" do
-      expect(plan([release("1.0.1"), release("1.1.0")], care: care.skip(release("1.1.0"), [release("1.0.1"), release("1.1.0")], nil, "you skipped it"))).to be_nil
+      expect(plan([release("1.0.1"), release("1.1.0")], care: care.skip(plan([release("1.0.1"), release("1.1.0")]).covers, "you skipped it"))).to be_nil
     end
 
     it "still offers a fix that comes out after a newer release was skipped" do
-      skipped = care.skip(release("1.1.0"), [release("1.0.1"), release("1.1.0")], nil, "you skipped it")
+      skipped = care.skip(plan([release("1.0.1"), release("1.1.0")]).covers, "you skipped it")
       expect(plan([release("1.0.1"), release("1.0.2"), release("1.1.0")], care: skipped).id).to eq "1.0.2"
     end
 
@@ -67,7 +67,7 @@ RSpec.describe Belay::Domain::Planner do
   end
 
   describe "a release that failed" do
-    let(:burnt) { care.hold(release("1.1.0"), [release("1.0.1"), release("1.1.0")], nil, "it did not start") }
+    let(:burnt) { care.hold(plan([release("1.0.1"), release("1.1.0")]).covers, "it did not start") }
 
     it "stays on hold until a newer one of its line is out" do
       expect(plan([release("1.0.1"), release("1.1.0")], care: burnt)).to have_attributes(id: "1.1.0", blocked: :held, because: "it did not start", slot: nil)
