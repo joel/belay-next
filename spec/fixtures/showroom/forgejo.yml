@@ -1,0 +1,69 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/forgejo
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#d07a1f" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="19" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7v10M17 10c0 4-10 3-10 7"/></svg>
+versions:
+  - version: 0.1.1
+    added: "2026-12-19T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.9"
+      name: forgejo
+      version: 0.1.1
+      title: Forgejo, Gitea and Codeberg
+      about: Finds versions and their notes in the releases of a repository on a Forgejo or Gitea server.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/forgejo
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [versions]
+
+      settings:
+        server: { type: url, default: https://codeberg.org, about: "the address of the server" }
+        repo: { per: service, about: "owner/repository, such as team/wiki" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { optional: true, about: "only for private repositories; an access token that may read them" }
+  - version: 0.1.0
+    added: "2026-12-01T09:00:00Z"
+    review: ours
+readme: |
+  # Forgejo, Gitea and Codeberg
+
+  Finds versions, their dates and their notes in the releases of a repository on a [Forgejo](https://forgejo.org) or [Gitea](https://about.gitea.com) server. [Codeberg](https://codeberg.org) is one of them.
+
+  ## Settings
+
+  ```yaml
+  plugins:
+    forgejo:
+      settings: { server: "https://git.example.org" }
+      secrets: { token: /etc/belay/secrets/forgejo-token }
+  services:
+    wiki:
+      versions: { forgejo: { repo: team/wiki } }
+  ```
+
+  | Setting | Where | Meaning | Default |
+  | --- | --- | --- | --- |
+  | `server` | plugin, or a service when it differs there | The address of the server | `https://codeberg.org` |
+  | `repo` | service | `owner/repository` | |
+  | `token` | plugin, a secret | Only for private repositories. Create one on the server under *Settings, Applications* with the right to read repositories | none |
+
+  The token belongs to the `server` beside it. A service that names another server does not get it.
+
+  ## Good to know
+
+  - It reads the newest 30 releases. Drafts and releases marked as *pre-release* are left out, and so are tags without a plain version number, such as `nightly` or `2.0.0-rc1`.
+  - `v1.25.0`, `1.25.0` and `wiki-1.25.0` all count as 1.25.0.
+  - Tags without a release are not seen.
+
+  ## Try it
+
+  ```sh
+  belay plugin test forgejo
+  belay plugin run forgejo versions --set server=https://gitea.com --set repo=gitea/tea
+  ```

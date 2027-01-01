@@ -1,0 +1,46 @@
+publisher: { name: "Belay", url: "https://github.com/joel/belay-next" }
+source: https://github.com/joel/belay-next/tree/main/plugins/github-advisories
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6b5bb0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6z"/><path d="M12 8v4.5M12 15.8v.2"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-30T09:00:00Z"
+    review: ours
+    manifest: |
+      contract: "0.10"
+      name: github-advisories
+      version: 0.1.0
+      title: GitHub advisories
+      about: Warns when a project has published a security hole that is in the version you run.
+      homepage: https://github.com/joel/belay-next/tree/main/plugins/github-advisories
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [warnings]
+
+      settings:
+        repo: { per: service, about: "owner/repository, such as team/wiki" }
+
+      hosts: [api.github.com]
+
+      secrets:
+        token: { optional: true, about: "a token without any rights; GitHub then answers more often" }
+readme: |
+  # GitHub advisories
+
+  Reads the security advisories that a project publishes beside its code, and tells Belay which versions they are about.
+
+  ## Settings
+
+  ```yaml
+  services:
+    wiki:
+      warnings: { github-advisories: { repo: team/wiki } }
+  ```
+
+  ## Good to know
+
+  - A project that publishes no advisories looks the same as one without holes. Silence is **not** a promise.
+  - Advisories that are still a draft cannot be seen.
+  - Without a token GitHub answers 60 questions in an hour, which is enough for most homes.

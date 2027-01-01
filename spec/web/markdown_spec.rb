@@ -13,6 +13,19 @@ RSpec.describe Belay::Web::Markdown do
     )
   end
 
+  it "understands a table, and keeps its shape when a row is too short or too long" do
+    expect(html("| Name | Means |\n| --- | :-: |\n| `a\\|b` | **x** |\n| c |\n| d | e | f |")).to eq(
+      '<div class="notes"><div class="notes-table" tabindex="0"><table><thead><tr><th scope="col">Name</th><th scope="col">Means</th></tr></thead>' \
+      "<tbody><tr><td><code>a|b</code></td><td><strong>x</strong></td></tr><tr><td>c</td><td></td></tr><tr><td>d</td><td>e</td></tr></tbody></table></div></div>"
+    )
+    expect(html("| only | words |")).to include("<p>| only | words |</p>")
+  end
+
+  it "knows a stressed word from a star that stands for something else" do
+    expect(html("open *Apps* first")).to include("open <em>Apps</em> first")
+    expect(html("2 * 3 * 4, and *.rb or *.py")).to include("2 * 3 * 4, and *.rb or *.py")
+  end
+
   it "keeps a link to a secure address" do
     expect(html("[the guide](https://example.org/guide)")).to include('<a href="https://example.org/guide" rel="noopener noreferrer nofollow"', ">the guide</a>")
     expect(html("see https://github.com/example/photos/pull/1204")).to include(">#1204</a>")
@@ -41,7 +54,8 @@ RSpec.describe Belay::Web::Markdown do
   end
 
   it "stays fast with a text that was written to keep it busy" do
-    attacks = ["[x](a " * 10_000, "[x](" * 15_000, "![](<" * 12_000, "https://a[" * 6_000, "[x](#{"a" * 59_000}", "<!--" * 15_000, "**a " * 15_000, "```a" * 15_000, "[" * 59_000, "# #{" #" * 29_000}x", "* " * 29_000, "- #{" " * 59_000}x", "<a" * 29_000, "__a" * 20_000]
+    attacks = ["[x](a " * 10_000, "[x](" * 15_000, "![](<" * 12_000, "https://a[" * 6_000, "[x](#{"a" * 59_000}", "<!--" * 15_000, "**a " * 15_000, "```a" * 15_000, "[" * 59_000, "# #{" #" * 29_000}x", "* " * 29_000, "- #{" " * 59_000}x", "<a" * 29_000, "__a" * 20_000, "*a " * 19_000, "*#{"a " * 29_000}",
+      "|" * 59_000, "|a" * 29_000, "|a|\n|#{"-" * 50_000}", "|a|\n|-|\n#{"|\\" * 25_000}", "|\n" * 25_000]
     attacks.each do |attack|
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       html(attack)

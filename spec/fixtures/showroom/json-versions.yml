@@ -1,0 +1,61 @@
+publisher: { name: "M. Vale", url: "https://git.example.org/mvale" }
+source: https://git.example.org/mvale/belay-json-versions
+icon: null
+versions:
+  - version: 0.2.1
+    added: "2026-12-27T09:00:00Z"
+    review: checked
+    manifest: |
+      contract: "0.9"
+      name: json-versions
+      version: 0.2.1
+      title: Any JSON address
+      about: Finds versions where there is no repository, in the answer of a device or a download server.
+      homepage: https://git.example.org/mvale/belay-json-versions
+      licence: 0BSD
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [versions, running]
+
+      settings:
+        url: { type: url, per: service, about: "the address that answers with JSON" }
+        path: { per: service, about: "the way to the version in there, such as release.version" }
+
+      hosts: ["{url}"]
+  - version: 0.2.0
+    added: "2026-12-23T09:00:00Z"
+    review: checked
+  - version: 0.1.0
+    added: "2026-12-10T09:00:00Z"
+    review: checked
+    manifest: |
+      contract: "0.9"
+      name: json-versions
+      version: 0.1.0
+      title: Any JSON address
+      about: Finds versions where there is no repository, in the answer of a device or a download server.
+      homepage: https://git.example.org/mvale/belay-json-versions
+      licence: 0BSD
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [versions]
+
+      settings:
+        url: { type: url, per: service, about: "the address that answers with JSON" }
+        path: { per: service, about: "the way to the version in there, such as release.version" }
+
+      hosts: ["{url}"]
+readme: |
+  # Any JSON address
+
+  For programs and devices that tell their newest version somewhere, and have no repository that Belay could read.
+
+  ```yaml
+  services:
+    heat-pump:
+      versions: { json-versions: { url: "https://updates.example.org/pump.json", path: stable.version } }
+  ```
+
+  An address with a login does not work yet.

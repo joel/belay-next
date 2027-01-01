@@ -1,0 +1,39 @@
+publisher: { name: "M. Vale", url: "https://git.example.org/mvale" }
+source: https://git.example.org/mvale/belay-task-list
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3f8a5a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5l1.5 1.5L8 5M4 13l1.5 1.5L8 11.5M4 19.5L5.5 21 8 18M11.5 6.5H20M11.5 13H20M11.5 19.5H17"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-29T09:00:00Z"
+    review: checked
+    manifest: |
+      contract: "0.9"
+      name: task-list
+      version: 0.1.0
+      title: A task for what waits
+      about: Puts an update that needs your decision on your task list, and ticks it off when it is done.
+      homepage: https://git.example.org/mvale/belay-task-list
+      licence: 0BSD
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event]
+      events:
+        - update.waiting
+        - update.installed
+
+      settings:
+        server: { type: url, about: "the address of your task list, which has to speak CalDAV" }
+        list: { default: home, about: "the list that the tasks go into" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        login: { about: "name and password for this one list, as the header Authorization wants them" }
+readme: |
+  # A task for what waits
+
+  Some people look at their messages, and some at their list. This is for the second kind.
+
+  - One task for each service, never two.
+  - If you tick it off yourself, nothing happens to the update. Belay still waits for you.
