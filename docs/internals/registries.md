@@ -94,7 +94,7 @@ never comes from another one, and no other one can stop it. Changing the registr
 | --- | --- |
 | `belay plugin search [WORDS]` | looks in all lists, at home |
 | `belay plugin show NAME` | everything about one: permissions, versions, where it is from, what it needs in `belay.yml` |
-| `belay plugin add WHAT` | `NAME`, `REGISTRY/NAME`, each with `@VERSION`; a folder; `URL#COMMIT`, and `URL#COMMIT:folder/in/it`. What was stopped is not added |
+| `belay plugin add WHAT` | `NAME`, `REGISTRY/NAME`, each with `@VERSION`; a folder; `URL#COMMIT`, and `URL#COMMIT:folder/in/it`. It says where the plugin is from above its rights, and then asks. What was stopped is not added |
 | `belay plugin update [NAME]` | shows what is newer, and what it wants more; asks for each |
 | `belay plugin publish FOLDER` | for authors; see below |
 | `belay registry new FOLDER` | a registry of one's own: `registry.yml`, a key outside of the folder, a README for its people |

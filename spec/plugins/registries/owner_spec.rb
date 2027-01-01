@@ -33,6 +33,14 @@ RSpec.describe "plugins from registries on the command line" do
     expect(belay("show", "gotfy")).to match [1, /Did you mean gotify/]
   end
 
+  it "says which registry a bare name is from, before it asks" do
+    team.publish(plugin("echo", name: "borg", title: "Borg"))
+    expect(belay("add", "borg", answer: "n\n")).to match [1, /Borg 0\.1\.0, from the registry team\n.*It may talk to.*Add it\?/m]
+    belay("add", "gotify", "--yes")
+    home.publish(gotify("1.1.0"))
+    expect(belay("update", answer: "n\n").last).to match(/Gotify 1\.1\.0, from the registry home\n.*Add it\?/m)
+  end
+
   it "adds a version that is named, and says when it is an older one" do
     home.publish(gotify("1.1.0"))
     expect(belay("add", "gotify@1.0.0", "--yes").first).to eq 0

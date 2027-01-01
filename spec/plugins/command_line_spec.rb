@@ -24,7 +24,7 @@ RSpec.describe Belay::Plugins::CommandLine do
   end
 
   it "shows what a plugin may touch, and adds it only after a yes" do
-    expect(belay("add", folder, answer: "\n")).to match [1, /It may talk to  api\.example\.org.*Add it\? \[y\/N\] Nothing was added/m]
+    expect(belay("add", folder, answer: "\n")).to match [1, /, from #{Regexp.escape(File.realpath(folder))}, and no registry has looked at it\n.*It may talk to  api\.example\.org.*Add it\? \[y\/N\] Nothing was added/m]
     expect(belay("list")).to match [0, /No plugin was added yet/]
     expect(belay("add", folder, answer: "y\n")).to match [0, /These lines belong in belay\.yml.*versions: \{ tester: \{ app: "…" \} \}/m]
     expect(belay("list")).to match [0, /Added\n  tester/]

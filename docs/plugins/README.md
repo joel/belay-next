@@ -307,7 +307,7 @@ On the server:
 ```console
 $ belay plugin add ./pypi
 
-PyPI 0.1.0
+PyPI 0.1.0, from /home/you/pypi, and no registry has looked at it
 Finds the versions of a Python package on pypi.org.
 
   It answers      which versions are out, with their notes. It cannot choose an image or shorten the waiting
