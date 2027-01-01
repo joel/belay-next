@@ -30,3 +30,8 @@ A major version whose notes nobody could read waits as well.
 
 * Good, because text from a stranger can no longer change a setting without a person.
 * Bad, because fewer major versions go in by themselves. Those without steps still do.
+
+## Made stricter by the review, 2027-01-01
+
+`belay.yml` can allow the name of a variable, but it cannot know which value a stranger will propose. So a new value always waits for the owner. Only renaming and removing allowed variables, and running declared
+commands, can happen without asking.

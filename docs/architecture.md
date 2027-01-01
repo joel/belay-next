@@ -38,12 +38,13 @@ There is no framework and no container library. `Engine::System` builds every ob
 ## The compose folder is the unit
 
 Several services can live in one Compose project: an app, its database, its proxy. They share the file in which versions are pinned, and often the data.
-So the **project** (`Docker::Project`) owns these, and not the service:
+So the **project** (`Docker::Project`) owns these, and not the service. One engine does one run at a time, and a lock on its state folder keeps a second engine away.
 
 - **The pins.** `docker-compose.override.yml` is the only place where pins are kept. Belay reads it, changes the block of one service, and leaves everything
   else as it is. The database never holds a second opinion.
 - **The rehearsal.** The new override is first written beside the old one and resolved by Compose itself. The copy is made from that model, and after the switch
   the live project must resolve to the same model. So Belay never rehearses one thing and installs another.
+- **What runs.** Before anything stops, the images that run must be the ones that the files name. Otherwise an edit that was never applied would go in unnoticed.
 - **The history of the data.** Going back is offered only while no later run has touched the same data.
 
 ## The update is one transaction
@@ -58,13 +59,19 @@ thing.
 
 It keeps its progress in files beside the backup, because a power cut can come at any moment and the database can be on a full disk:
 
-| File | Meaning |
-| --- | --- |
-| `backup.json` | the backup is complete, so there is a way back. It holds everything needed for it, also without `belay.yml` |
-| `returned` | the data was put back. That never happens twice, because the service may have written since |
-| `done` | the new version was healthy. From now on its data counts, and Belay never goes back by itself |
+| File | Written | Meaning |
+| --- | --- | --- |
+| `begun` | before the stop | this service is stopped on purpose. Names the folder, the containers and the old lines of the override file |
+| `backup.json` | after the archives | there is a way back. It holds everything needed for it, also without `belay.yml` |
+| `returned` | after restoring | the data was put back. That never happens twice, because the service may have written since |
+| `done` | after the check | the new version was healthy. From now on its data counts, and Belay never goes back by itself |
+| `closed` | at every ending | the story is over, good or bad. Nobody may act on this folder again |
 
-Each is flushed to the disk before the next step. At the start, `Operations::Recover` reads them and finishes the story.
+Each is flushed to the disk before the next step, and so are the archives before `backup.json` and the restored files before `returned`. At the start,
+`Operations::Recover` finishes every story that has `begun` and no `closed`. It needs no database for that.
+
+While a service is stopped, its containers lose their restart policy. Otherwise Docker would start them again when the server starts, for example a version that
+just failed on data that was just restored.
 
 This part is **not** event-driven, on purpose. A transaction that protects data must be one readable sequence, in one place, in one thread.
 
@@ -76,17 +83,20 @@ What happened is stored as an event **in the same database transaction** as its 
  operation ──▶ [ state + event + one delivery per subscriber ]  one SQLite transaction
                                   │
                        Engine::Dispatcher, its own thread
-                       ├──▶ ReadAhead        has the notes of a new major version read
-                       ├──▶ events.jsonl     a changelog that any script can follow
-                       └──▶ plugins          Telegram, ntfy, a webhook, yours
+                       ├──▶ messengers       Telegram, ntfy, a webhook: part of the engine
+                       └──▶ plugins          yours
 ```
 
 - **At least once.** A subscriber can see an event twice, always with the same id.
 - **Never in the way.** A subscriber cannot veto, delay or fail an update. What must be able to say no is a *check*, not a subscriber.
 - **Patient.** A failed delivery is tried again after 1, 5 and 30 minutes, 2 and 6 hours, then daily for three days. Then the page says so.
 
+The messengers are part of the engine, because "I cannot go on" must arrive also when Docker or the disk is what broke. When such an event cannot even be stored, it
+is sent once, directly.
+
 The catalogue is `Domain::Event::TYPES`. Old backups are **not** pruned by a subscriber: that happens at the end of a run, under the project's lock, and never
-touches the backup of an unfinished run or of the current way back.
+touches the backup of an unfinished run or of the current way back. Having notes read is not a subscriber either: it is work that the loop does when there is a major
+version without an opinion.
 
 ## Plugins
 
@@ -98,6 +108,5 @@ shorten the waiting, and a check can only say no.
 
 ## Live pages
 
-Every stored change moves a counter. `API::Actions#changes` answers when the counter moves, or after 25 seconds. The web process asks that once for all
-browsers and passes it on as server-sent events; the browser then fetches the page again and swaps the part that changed. Without JavaScript, every page and every
-button still works.
+Every stored change moves a counter, the pulse. A visible page asks for it every two seconds, and when it is another one, fetches itself again and swaps the part that
+changed. There are no open streams that could go silent without anybody noticing. Without JavaScript, every page and every button still works.
