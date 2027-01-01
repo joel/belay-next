@@ -38,6 +38,12 @@ RSpec.describe Belay::CLI do
     expect(err.string).to include "does not know the command upgrade"
   end
 
+  it "says where the page is, on a server that has only the engine" do
+    allow(Belay::Web::Server).to receive(:start).and_raise(LoadError, "cannot load such file -- rack")
+    expect(belay("demo")).to eq 1
+    expect(err.string).to include "It comes as a container"
+  end
+
   it "says that the engine is not running" do
     expect(belay("status")).to eq 1
     expect(err.string).to include "not running"

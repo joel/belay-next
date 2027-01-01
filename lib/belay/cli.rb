@@ -66,6 +66,10 @@ module Belay
     rescue Fail => e
       @err.puts(e.message)
       1
+    rescue LoadError
+      raise unless %w[web demo].include?(command)
+      @err.puts("The page is not part of this release. It comes as a container: docker run --rm ghcr.io/joel/belay-next:#{ReleaseInfo::VERSION} belay #{command}, or better with compose.yaml, see the guide.")
+      1
     rescue Interrupt
       130
     end
