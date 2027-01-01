@@ -1,0 +1,73 @@
+# Copy this to belay.yml. "belay config" checks it and tells you what is missing. All settings: docs/settings.md
+box: homeserver # the name in the page and in messages
+
+schedule:
+  time: "10:30" # updates start at this time, when somebody is awake to notice
+  days: [mon, tue, wed, thu, fri, sat, sun]
+  wait_days: 3 # let others find the bad releases
+  quiet: ["02:00-06:00"] # nothing starts now, for example because of your backups
+
+# Every result, good or bad, as a message. All of this is optional.
+notify:
+  ntfy: { url: "https://ntfy.example.org/choose-a-long-name" }
+  # telegram: { chat: "123456", token: /etc/belay/secrets/telegram-token } # the path of a file, never the secret itself
+  # webhook: { url: https://example.org/hook }
+
+# Claude Code reads the release notes of major versions. Without it, major versions wait for you.
+# reader: { command: /usr/local/bin/claude }
+
+services:
+  # An app with a database.
+  paperwork:
+    title: Paperwork
+    about: Scanned documents of the family
+    link: https://paperwork.example.org
+    dir: /srv/apps/paperwork # the folder of compose.yaml
+    mode: auto # auto = by itself, manual = only when you press the button, watch = only show the versions
+    update: [web, worker] # the compose services that carry the version
+    with: [db] # stopped and started together with them
+    data: [./files, "volume:db"] # everything they write. Belay refuses to start when something is missing here
+    github: example/paperwork # where the release notes are
+    check: { url: "http://127.0.0.1:8001/api/status", contains: version }
+    counts: # numbers that may never fall during an update
+      - in: db
+        what: the number of documents
+        run: [psql, -U, paperwork, -Atc, "select count(*) from documents"]
+
+  # The database of that app. Only 17.x, because a new major version of Postgres needs a dump and a restore.
+  paperwork-db:
+    title: Postgres for Paperwork
+    dir: /srv/apps/paperwork
+    mode: auto
+    update: [db]
+    with: [web, worker]
+    tag: "{v}-alpine"
+    only: '^17\.'
+    data: [./files, "volume:db"]
+    check: { url: "http://127.0.0.1:8001/api/status", contains: version }
+
+  # Something that stores nothing. "&proxy" gives these lines a name.
+  photos-proxy: &proxy
+    title: Proxy of Photos
+    dir: /srv/apps/photos
+    mode: auto
+    update: [proxy]
+    data: none
+    github: example/proxy
+    check: { url: "http://127.0.0.1:8002/ping", log_fail: '\bERR\b' }
+
+  # The same lines again, except for those written here.
+  recipes-proxy:
+    <<: *proxy
+    title: Proxy of Recipes
+    dir: /srv/apps/recipes
+    check: { url: "http://127.0.0.1:8003/ping", log_fail: '\bERR\b' }
+
+  # Only shown, with a link to its release notes.
+  heating:
+    title: Heating
+    mode: watch
+    why: It is updated by hand, and not in winter.
+    running: { container: heating }
+    image: registry.example.org/example/heating
+    github: example/heating

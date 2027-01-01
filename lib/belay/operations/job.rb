@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+module Belay
+  module Operations
+    # What the jobs have in common: a log, the progress, and a way to watch and to move a stack.
+    #
+    # A job either ends well and tells the ledger, or raises: Fell when a version failed, any other Fail when it could not
+    # even begin. The engine turns both into the end of the run.
+    class Job
+      SPARE = 3 * 1024**3 # bytes that stay free on every disk
+
+      def initialize(ports, service, run) = (@ports, @service, @run = ports, service, run)
+
+      private
+
+      attr_reader :service, :run
+
+      def storage = @ports.storage
+      def workshop = @ports.workshop
+      def journals = @ports.journals
+      def ledger = @ports.ledger
+      def clock = @ports.clock
+
+      def log = method(:say)
+
+      # A log that cannot be written is no reason to leave a service down.
+      def say(text)
+        storage.runs.say(run.id, Redaction.hide(text))
+      rescue
+        nil
+      end
+
+      def enter(stage) = storage.runs.change(run.id) { it.enter(stage, at: clock.now) }
+
+      def watch(stack) = Watch.new(stack, clock:, log:, checks: Checks.of(service, @ports.plugins))
+
+      def hop(stack, journal, stage: method(:enter)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
+
+      # Nothing starts from a service that is already ill: nobody could tell afterwards who broke it. Asked again right before
+      # the service stops, because people go on using it during the rehearsal, and what they delete is not lost data.
+      def healthy_now(live)
+        watch(live).healthy(since: clock.now, ready: 60, stable: 3)
+      rescue Fail => e
+        raise Fail, "it is not healthy now, so nothing was started: #{e.message}"
+      end
+
+      # Room for the copy and for the backup, which can be on one disk or on two.
+      def ensure_room(live)
+        size = live.size
+        [workshop.copies, journals.root].map { workshop.disk(it) }.group_by(&:name).each do |name, disks|
+          needed = size * disks.size + SPARE
+          next if disks.first.free >= needed
+          raise Fail, "not enough space on #{name}: #{gigabytes(disks.first.free)} free, #{gigabytes(needed)} needed"
+        end
+      end
+
+      # Yields a hop of a copy, and the Tally of that copy. First the version that runs has to be healthy on it: when that
+      # does not work, the new version is not to blame.
+      def rehearse(live)
+        workshop.rehearse(live, log:) do |copy|
+          since = clock.now
+          copy.up
+          tally = watch(copy).healthy(since:, stable: 3)
+          yield hop(copy, journals.beside(copy), stage: ->(name) { say("copy: #{name}") }), tally
+        end
+      end
+
+      def open_journal(label)
+        journals.open(service.id, label).tap { |journal| storage.runs.change(run.id, backup: journal.folder) }
+      end
+
+      # For the history, and for the recovery after a power cut, which has nothing else.
+      def facts(**more)
+        {"run" => run.id, "kind" => run.kind.to_s, "title" => service.title, "from" => run.from, "to" => run.to}.merge(more.transform_keys(&:to_s))
+      end
+
+      # The images of the way back must not depend on a registry.
+      def keep_images(pins, version) = pins.each { |name, pin| workshop.images.keep(pin.image, as: [service.id, name, version]) }
+
+      def gigabytes(bytes) = "#{(bytes / 1024.0**3).round(1)} GB"
+    end
+  end
+end

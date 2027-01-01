@@ -41,7 +41,12 @@ RSpec.describe Belay::Domain::Planner do
 
   describe "decisions of the owner" do
     it "skips a release and the older ones of its line" do
-      expect(plan([release("1.0.1"), release("1.1.0")], care: care(skips: {"1.1.0" => "you skipped it"}))).to be_nil
+      expect(plan([release("1.0.1"), release("1.1.0")], care: care.skip(plan([release("1.0.1"), release("1.1.0")]).covers, "you skipped it"))).to be_nil
+    end
+
+    it "still offers a fix that comes out after a newer release was skipped" do
+      skipped = care.skip(plan([release("1.0.1"), release("1.1.0")]).covers, "you skipped it")
+      expect(plan([release("1.0.1"), release("1.0.2"), release("1.1.0")], care: skipped).id).to eq "1.0.2"
     end
 
     it "still offers a security fix for the running line after a major version was skipped" do
@@ -56,20 +61,26 @@ RSpec.describe Belay::Domain::Planner do
       expect(plan(newer, service: service(mode: :manual)).blocked).to eq :manual
       expect(plan(newer, service: service(mode: :watch)).blocked).to eq :watch
       expect(plan(newer, care: care(adopted_at: nil)).blocked).to eq :new
+      expect(plan(newer, care: care(setup: "drilled like this", setup_now: "changed since")).blocked).to eq :changed
       expect(due(newer, paused: true)).to be_nil
     end
   end
 
   describe "a release that failed" do
-    let(:burnt) { care(holds: {"1.1.0" => "it did not start"}) }
+    let(:burnt) { care.hold(plan([release("1.0.1"), release("1.1.0")]).covers, "it did not start") }
 
     it "stays on hold until a newer one of its line is out" do
-      expect(plan([release("1.0.1"), release("1.1.0")], care: burnt)).to have_attributes(id: "1.1.0", blocked: :held, slot: nil)
+      expect(plan([release("1.0.1"), release("1.1.0")], care: burnt)).to have_attributes(id: "1.1.0", blocked: :held, because: "it did not start", slot: nil)
       expect(plan([release("1.1.0"), release("1.1.1")], care: burnt)).to have_attributes(id: "1.1.1", blocked: nil)
     end
 
-    it "does not stand in the way of the next line" do
-      expect(plan([release("1.1.0"), release("2.0.0")], care: burnt).id).to eq "2.0.0"
+    it "lets nobody jump over it without the owner" do
+      held = care(holds: {"2.0.0" => "it did not start"})
+      notes = {"2.0.0" => opinion, "3.0.0" => opinion}
+      jump = plan([release("2.0.0"), release("3.0.0")], care: held, opinions: notes)
+      expect(jump).to have_attributes(id: "3.0.0", blocked: :asks, because: "2.0.0 lies in between: it did not start")
+      expect(plan([release("1.1.0"), release("2.0.0")], care: burnt, opinions: notes).blocked).to eq :asks
+      expect(plan([release("2.0.0"), release("2.0.1")], care: held, opinions: {"2.0.1" => opinion}).blocked).to be_nil
     end
   end
 
@@ -105,6 +116,15 @@ RSpec.describe Belay::Domain::Planner do
     it "goes in like any other release, also while a major version waits" do
       plan = plan([rebuild, release("2.0.0")], service: service(majors: :ask))
       expect(plan).to have_attributes(id: rebuild.id, major: false, blocked: nil)
+    end
+
+    it "does not keep the next line away when there is another one every night" do
+      restless = release("1.0.0", seen: 0.5, rebuild: true, digests: {"app" => "sha256:tonight"})
+      expect(due([restless, release("2.0.0")], opinions: {"2.0.0" => opinion}).id).to eq "2.0.0"
+    end
+
+    it "is nothing new when its images already run" do
+      expect(plan([rebuild], care: care(digests: {"app" => "sha256:another"}))).to be_nil
     end
 
     it "can be skipped without skipping the version" do

@@ -4,34 +4,35 @@ module Belay
   module Domain
     # What Belay remembers about one service between two looks: what runs, and what the owner and past failures decided.
     #
-    # Skips and holds name releases by their id. They hide that release and the older ones of the same line, and nothing
-    # else: skipping 2.0 never hides a security fix for the 1.x that runs.
+    # Skips and holds are lists of release ids with a reason. Whoever decides about a release also decides about the older ones
+    # of its line that are known at that moment (Plan#covers). One that comes out later is a new question: it may be the
+    # security fix.
     Care = Data.define(:service_id, :version, :digests, :since, :checked_at, :error, :failing_since,
-      :adopted_at, :setup, :paused, :skips, :holds) do
+      :adopted_at, :drilled_at, :setup, :setup_now, :paused, :skips, :holds) do
       def initialize(service_id:, version: nil, digests: {}, since: nil, checked_at: nil, error: nil, failing_since: nil,
-        adopted_at: nil, setup: nil, paused: false, skips: {}, holds: {})
+        adopted_at: nil, drilled_at: nil, setup: nil, setup_now: nil, paused: false, skips: {}, holds: {})
         super(service_id:, version: version && Version[version], digests: digests.freeze, since:, checked_at:, error:, failing_since:,
-              adopted_at:, setup:, paused:, skips: skips.freeze, holds: holds.freeze)
+              adopted_at:, drilled_at:, setup:, setup_now:, paused:, skips: skips.freeze, holds: holds.freeze)
       end
 
       def adopted? = !adopted_at.nil?
 
-      def skipped?(release, parts) = hidden_by?(skips, release, parts)
+      # The fire drill proved one way of being set up: these data folders, these containers. After a change it proves nothing.
+      def setup_changed? = adopted? && !setup.nil? && !setup_now.nil? && setup != setup_now
 
-      def held?(release, parts) = hidden_by?(holds, release, parts)
+      def skipped?(release) = skips.key?(release.id)
 
-      # Why a release is on hold, in words.
-      def hold_on(release) = holds[release.id]
+      def held?(release) = holds.key?(release.id)
 
-      private
+      def skip(ids, why) = with(skips: skips.merge(ids.to_h { [it, why] }))
 
-      def hidden_by?(list, release, parts)
-        return list.key?(release.id) if release.rebuild
-        list.each_key.any? do |id|
-          next if id.include?("@")
-          decided = Version[id]
-          decided.line(parts) == release.version.line(parts) && release.version <= decided
-        end
+      def hold(ids, why) = with(holds: holds.merge(ids.to_h { [it, why] }))
+
+      # After an update or a way back: decisions about versions that are behind us are forgotten.
+      def runs(version, digests, since)
+        version = Version[version]
+        ahead = ->(id, _) { id.include?("@") ? Version[id[/[^@]+/]] >= version : Version[id] > version }
+        with(version:, digests:, since:, skips: skips.select(&ahead), holds: holds.select(&ahead))
       end
     end
   end

@@ -3,28 +3,20 @@
 - Updated: 2027-01-01
 - Updated-by: main
 
-The file that changes most. It holds focus, recent changes, and open questions. The next action lives on the task in `TASKS.md`; the closing session record's Handoff points at it.
-
 ## Current focus
 
-- Workspace initialised; substantive project context has not yet been confirmed.
+The engine, the command line and the page are on `next`. In parallel branches: the acceptance suite, the plugins, the website and the guide. See `TASKS.md`; each open task names its branch.
 
 ## Recent changes
 
-- 2027-01-01: workspace created with `unknown` placeholders in every memory-bank file.
+- The engine runs real updates. Nine of the first ten acceptance scenarios passed at the first try; the tenth found a fault, which is repaired.
+- `belay move-in` and `belay move-out` carry the knowledge of Belay 0.1 over and back (ADR-0012).
+- Each folder of the core has a README.
+
+## Next
+
+Wire the plugins in, run the whole acceptance suite, have code and security reviewed by somebody who did not write it, then release.
 
 ## Open questions
 
-- Purpose, scope, outcomes, and policies await project-owner confirmation.
-
-## Waiting for
-
-- Project-owner confirmation.
-
-## Patterns and preferences
-
-- Unknown
-
-## Learnings and insights
-
-- None yet.
+- Does the name `belay-next` stay until the first repository is retired? The owner decides.

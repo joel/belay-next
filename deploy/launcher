@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs this release with its own Ruby, whatever the shell or the server has set up for another one.
+unset RUBYOPT RUBYLIB GEM_HOME GEM_PATH BUNDLE_GEMFILE
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/ruby/bin/ruby" "$here/bin/belay" "$@"

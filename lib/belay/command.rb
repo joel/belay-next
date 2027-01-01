@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+module Belay
+  # Runs a program and waits for it, but not for ever.
+  #
+  # The program gets only the environment that is named here. Docker Compose prefers the caller's variables to the .env file
+  # of a project, so a variable that happens to be set for the engine could change somebody's service without a word.
+  class Command
+    Result = Data.define(:status, :out, :err) do
+      def ok? = status == 0
+
+      # The last lines a person would look at first.
+      def last_words = (err.strip.empty? ? out : err).strip.lines.last(4).join.strip
+    end
+
+    # TZ is not among them: many projects set it in their .env, and the engine has one of its own.
+    KEPT = %w[PATH HOME USER LANG DOCKER_HOST DOCKER_CONFIG DOCKER_CONTEXT XDG_RUNTIME_DIR].freeze
+
+    def initialize(env: ENV) = @env = env.to_h.slice(*KEPT)
+
+    # Returns the result, whatever the exit code. Raises Fail when the program is missing or takes too long.
+    # `to` is an open file for the output, when it is too large for the memory.
+    def call(*words, env: {}, input: nil, dir: Dir.pwd, timeout: 900, to: nil)
+      stdin, feed = IO.pipe(binmode: true)
+      out, out_end = IO.pipe
+      err, err_end = IO.pipe
+      pid = Process.spawn(@env.merge(env), *words.map(&:to_s), in: stdin, out: to || out_end, err: err_end, chdir: dir,
+        pgroup: true, unsetenv_others: true)
+      [stdin, out_end, err_end].each(&:close)
+      waiting = Process.detach(pid)
+      workers = [Thread.new { read(out) }, Thread.new { read(err) }, Thread.new { feed(feed, input) }]
+      unless waiting.join(timeout)
+        stop(pid, waiting)
+        raise Fail, "#{words.first(3).join(" ")} took longer than #{timeout} seconds"
+      end
+      Result.new(status: waiting.value.exitstatus || 128 + waiting.value.termsig.to_i, out: workers[0].value, err: workers[1].value)
+    rescue Errno::ENOENT
+      raise Fail, "the program #{words.first} is not installed"
+    ensure
+      [stdin, feed, out, out_end, err, err_end].compact.each { it.close unless it.closed? }
+      workers&.each(&:kill)
+    end
+
+    # Returns the output, or raises Fail with the last words of the program.
+    def out!(*words, **)
+      result = call(*words, **)
+      raise Fail, "#{words.first(3).join(" ")} failed: #{result.last_words}" unless result.ok?
+      result.out
+    end
+
+    private
+
+    def read(pipe) = pipe.read.force_encoding(Encoding::UTF_8).scrub
+
+    def feed(pipe, input)
+      pipe.write(input) if input
+    rescue Errno::EPIPE, IOError
+      nil # it did not want to read everything, or was stopped meanwhile
+    ensure
+      pipe.close
+    end
+
+    # The whole group, because a program such as `docker compose` starts others.
+    def stop(pid, waiting)
+      %w[TERM KILL].each do |signal|
+        Process.kill(signal, -pid)
+        break if waiting.join(5)
+      end
+    rescue Errno::ESRCH
+      nil
+    end
+  end
+end

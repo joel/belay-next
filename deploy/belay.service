@@ -1,0 +1,53 @@
+# The engine of Belay. deploy/install.sh puts this file in place and replaces it with every version.
+# For your own changes use: sudo systemctl edit belay
+[Unit]
+Description=Belay, careful updates for Docker Compose services
+Documentation=https://github.com/joel/belay-next
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/belay/belay.yml
+
+[Service]
+Type=exec
+ExecStart=/opt/belay/current/belay engine
+Environment=BELAY_CONFIG=/etc/belay/belay.yml
+# The user must be able to write in your compose folders, because the versions are pinned there.
+User=belay
+# The group docker is as good as root, so only this process gets it, not the user.
+# 10001 is the group of the web page's container. It lets the engine share the socket with the page.
+SupplementaryGroups=docker 10001
+Environment=BELAY_SOCKET_GID=10001
+StateDirectory=belay
+StateDirectoryMode=0750
+# The page's container sees only the folder with the socket, and needs the group to enter it. As root ("+"), because Docker
+# made the folder as root when the page was started first.
+ExecStartPre=+/usr/bin/install -d -m 0750 -o ${USER} -g 10001 /var/lib/belay/run
+
+Restart=always
+RestartSec=10
+# Ask only the engine to stop, and give a running update the time to finish. Whatever is cut off is put right at the next start.
+KillMode=mixed
+TimeoutStopSec=15min
+
+# What can be taken away from a program that has Docker, edits compose folders anywhere, and may start Claude Code.
+# Not here: ProtectSystem=strict and ProtectHome, since nobody knows where the compose folders are, and
+# MemoryDenyWriteExecute, since both Ruby and Node compile while they run.
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

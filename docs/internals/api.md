@@ -13,9 +13,9 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 | `overview` | | `box`, `belay`, `now`, `pulse`, `checked_at`, `checking`, `paused`, `quiet`, `halted`, `schedule`, `reader`, `running` (a run or null), `queue` (runs), `services`, `history` (40 runs) |
 | `service` | `service` | a service, plus `notes`, `back`, `safety`, `steps`, `history` |
 | `run` | `run`, `after` | a run, plus `lines`: `[[number, time, text]]` after that number |
-| `plugins` | | `installed`, `available` |
+| `plugins` | | `installed`, `available`, `messengers` |
 | `events` | `after` | `events`, newest last |
-| `changes` | `after` | `pulse`, as soon as it is higher than `after`, or after 25 seconds |
+| `pulse` | | `pulse`: another number after every stored change |
 
 **A service**
 
@@ -28,7 +28,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
   "skips": { "3.1.0": "you skipped it" }, "busy": null,
   "next": {
     "release": "3.0.1", "version": "3.0.1", "rebuild": false, "major": true, "url": "https://example.org/3.0.1", "published_at": "2027-01-07T09:00:00+01:00",
-    "ready_at": "2027-01-10T09:20:00+01:00", "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "held_because": null,
+    "ready_at": "2027-01-10T09:20:00+01:00", "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "because": null,
     "newest": "3.0.1", "later": ["4.0.2"], "approval": "5f0c9a7e21d8",
     "opinion": { "decision": "go", "summary": "…", "changes": ["…"], "steps": ["SMTP_HOST renamed to MAIL_HOST"], "read_at": "…" }
   },
@@ -37,15 +37,15 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 }
 ```
 
-`status`, the first that fits: `halted`, `running`, `unknown` (Belay cannot tell its version), `new`, `current`, `watched` (something newer is out, and the owner installs it),
+`status`, the first that fits: `halted`, `running`, `unknown` (Belay cannot tell its version), `new` (also when the set-up changed), `current`, `watched` (something newer is out, and the owner installs it),
 `held`, `waiting` (for the owner), `paused`, `planned`. `error` can accompany any of them; a page must never say "up to date" next to an error.
 
 `can`: `adopt`, `drill`, `update`, `skip`, `unskip`, `pause`, `resume`, `go_back`. A page shows exactly these buttons.
 
-`blocked` is one of the reasons in `Domain::Plan`. `approval` is a fingerprint of the proposed steps, or null when there are none to approve. `update` must send back the
-one that the owner saw.
+`blocked` is one of the reasons in `Domain::Plan`, and `because` a sentence when there is more to say. `approval` stands for exactly what is on offer: these images and these steps.
+`update` must send back the one that the owner saw.
 
-**More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first · `back` `{run, version, from, at, data}` or null ·
+**More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first · `back` `{run, version, from, at, data, files_changed}` or null ·
 `safety` `{data, check, counts, with, updates, plugins, wait_days, backups, keep, drilled_at}` · `steps` `["in words"]`
 
 **A run**
@@ -64,13 +64,26 @@ one that the owner saw.
 `check`, `back`, `drill`. `caught` is true when the new version ran for real, failed, and the old one is back.
 
 **Plugins**: `installed` `[{name, title, about, version, homepage, answers, events, hosts, secrets, used_by, resting, last_error, last_used_at}]`, `available` the same without the last four:
-plugins that come with Belay and can be added on the server.
+plugins that come with Belay and can be added on the server. `messengers` `[{name, last_error, last_sent_at}]`.
+
+**The smaller shapes**
+
+| Field | Shape |
+| --- | --- |
+| `halted` | `{service, title, run, at, why, folder}`, or null. `folder` is where the backup is, or null |
+| `schedule` | `{at, days, quiet}`: `"10:30"`, `[0, 1, …]` with 0 for Sunday, `[["03:00", "07:00"]]` |
+| `checking`, `paused`, `quiet`, `reader` | true or false; `quiet` is true during quiet hours, `reader` when somebody reads the notes of major versions |
+| `busy` | `{run, kind, status, stage}` of the run that is waiting or running for this service, or null |
+| `last`, and the runs in `history` and `queue` | a run, as above, without `lines` |
+| `safety` | `data`, `counts`, `with`, `updates`, `plugins`: lists of text · `check`: what has to be true, in words, or null · `wait_days`, `backups`, `keep`: numbers · `drilled_at`: a time or null |
+| `events` | `[{seq, id, type, subject, at, data}]` |
+| a plugin | `answers`: `versions`, `running`, `check`, `event` · `events`, `hosts`, `secrets`, `used_by` (ids of services): lists of text · `resting`: the time until which it rests, or null · `last_error`: text or null |
 
 ## Acting
 
 | Action | Arguments | Refused when |
 | --- | --- | --- |
-| `update` | `service`, `release`, `approval` | the release is not on offer now; `approval` is not the one of the steps proposed now; not adopted; quiet hours; halted; busy |
+| `update` | `service`, `release`, `approval` | the release is not on offer now; `approval` is another one now; not adopted or set up differently; quiet hours; halted; busy |
 | `adopt`, `drill` | `service` | quiet hours; halted; busy |
 | `go_back` | `service`, `run` | that backup is no longer the last one for this data |
 | `skip` | `service`, `release` | not on offer now |
