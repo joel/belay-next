@@ -14,11 +14,15 @@ RSpec.describe "Belay installed in containers, the way its README says", :docker
     found
   end
 
-  # Built on the daemon of the developer, for its cache, and handed over as a file.
+  # Built on the daemon of the developer, for its cache, and handed over as a file. There it must not get the name of a release.
   def install(image)
-    archive = "#{world.root}/belay-image.tar"
-    Acceptance::Shell.run!("docker", "build", "-q", "-o", "type=docker,dest=#{archive}", "-t", image, world.driver.home)
+    archive, name = "#{world.root}/belay-image.tar", "belay-acceptance:#{Process.pid}"
+    Acceptance::Shell.run!("docker", "build", "-q", "-t", name, world.driver.home)
+    Acceptance::Shell.run!("docker", "save", "-o", archive, name)
     docker!("load", "-q", "-i", archive)
+    docker!("tag", name, image)
+  ensure
+    Acceptance::Shell.run("docker", "rmi", name)
   end
 
   it "adopts a service, updates it, and survives a restart" do
