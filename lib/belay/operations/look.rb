@@ -49,6 +49,7 @@ module Belay
           care.with(since:, checked_at: now, error: nil, failing_since: nil, setup: care.setup || (setup if care.adopted?), setup_now: setup)
         end
         storage.facts["failing:#{service.id}"] = nil
+        storage.facts["notes_missing:#{service.id}"] = found.notes_missing || nil
       end
 
       def announce(service, fresh, found)

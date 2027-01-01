@@ -15,7 +15,7 @@ storage.opinions.of(service_id)                   # => {release id => Domain::Op
 storage.opinions.save(service_id, release_id, opinion)
 storage.opinions.tried(service_id, release_id)    # => Time of the last attempt to have it read, or nil
 storage.runs.queue(service_id:, kind:, **facts)   # => Domain::Run; Fail when one is waiting or running
-storage.runs.find(id) / .change(id, **facts) { |run| run } / .next_queued / .queued / .unfinished / .recent(limit:, service_id: nil)
+storage.runs.find(id) / .change(id, **facts) { |run| run } / .queued / .open?(service_id) / .drop(id) / .unfinished / .recent(limit:, service_id: nil)
 storage.runs.say(id, text) / .lines(id, after: 0) # => [[number, time, text]]
 storage.facts[key] / storage.facts[key] = value   # small things: paused, halted, last look; nil deletes
 storage.events.publish(event, subscribers:)       # => the event with seq and id

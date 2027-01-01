@@ -28,7 +28,10 @@ module Belay
         end
       end
 
-      def next_queued = select("WHERE status = 'queued' ORDER BY id LIMIT 1").first
+      # A planned run that is not wanted any more leaves no trace.
+      def drop(id) = @database.change("DELETE FROM runs WHERE id = ? AND status = 'queued'", id)
+
+      def open?(service_id) = select("WHERE service_id = ? AND status IN ('queued', 'running')", service_id).any?
 
       def queued = select("WHERE status = 'queued' ORDER BY id")
 

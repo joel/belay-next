@@ -10,6 +10,12 @@ module Belay
         super(seq:, id:, type:, subject:, at:, data: data.transform_keys(&:to_s).freeze)
       end
 
+      # How an event looks outside of Belay, after https://cloudevents.io.
+      def envelope
+        {"specversion" => "1.0", "id" => id, "source" => "belay", "type" => "belay.#{type}", "subject" => subject,
+         "time" => at.iso8601, "datacontenttype" => "application/json", "data" => data}.compact
+      end
+
       # The finished sentence for a message.
       def text = data["text"]
     end
