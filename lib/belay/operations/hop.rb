@@ -28,7 +28,7 @@ module Belay
         switch(->(stack) { stack.pin(pins) }) { @watch.healthy(since: it, base: tally, stable: 5) }
         @stack.stop
         @stack.spoil
-        @log.call("the copy was damaged on purpose; now back")
+        @log.call("the data was damaged on purpose. Now it has to come back")
         undo("the drill")
         close
       end

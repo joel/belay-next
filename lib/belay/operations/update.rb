@@ -23,6 +23,7 @@ module Belay
       def attempt(steps)
         pins = pins_with(steps)
         enter(:download)
+        say("downloading #{run.to}")
         pins.each_value { workshop.images.fetch(it.image) }
         enter(:copy)
         model = @live.verify(pins)
