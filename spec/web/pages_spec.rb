@@ -216,6 +216,17 @@ RSpec.describe "the pages" do
     expect(ways.grep(%r{/add})).to be_empty
   end
 
+  it "has no button for a new plugin that gets something from belay.yml, but the reason and the command" do
+    why = "belay.yml gives settings or secrets to pypi already, and only the owner can say that they are for this one"
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      (action == :plugin) ? answer.merge(can: nil, why:, command: "belay plugin add belay/pypi") : answer
+    end
+    browser.get("/plugins/belay/pypi")
+    expect(browser.text).to include("This needs your server", why, "belay plugin add belay/pypi")
+    expect(ways.grep(%r{/add})).to be_empty
+  end
+
   it "finds a plugin under the name that its registry gives itself, and goes on with the one of belay.yml" do
     allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
       answer = original.call(action, **more)

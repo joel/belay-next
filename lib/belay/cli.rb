@@ -181,6 +181,7 @@ module Belay
     # Looks at everything that belay.yml names, and changes nothing.
     def config
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
+      system.registries # a mistake there is one for all services, so it is told once
       bad = settings.services.values.reject { proven?(system, it) }
       system.plugin_host({}).advice.each { say("note     #{it}") }
       bad.empty? ? say("\n#{settings.services.size} services, and Belay can look after all of them.") : 1

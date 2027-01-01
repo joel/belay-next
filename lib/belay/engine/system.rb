@@ -95,6 +95,7 @@ module Belay
 
       # Runs until somebody stops it, and finishes a running job first.
       def run
+        registries # refuses what belay.yml says about them, like every other mistake in it, before anything starts
         lock
         work
       rescue => e
