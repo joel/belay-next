@@ -30,15 +30,5 @@ module Belay
         updates.include?(step.service) && step.variables.all? { may_change.include?(it) }
       end
     end
-
-    # How Belay knows that a service works. Running is not the same as working.
-    Check = Data.define(:url, :host, :status, :contains, :log_fail, :plugins) do
-      def initialize(url: nil, host: nil, status: [], contains: nil, log_fail: nil, plugins: {})
-        super(url:, host:, status: Array(status), contains:, log_fail: log_fail && Regexp.new(log_fail), plugins:)
-      end
-    end
-
-    # A number that may never fall across an update, such as the number of rows in a table.
-    Count = Data.define(:service, :command, :what)
   end
 end
