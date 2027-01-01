@@ -111,5 +111,8 @@ RSpec.describe Belay::Plugins::CommandLine do
     expect(made).to have_attributes(name: "paper-pages", title: "Paper pages", answers: ["check"])
     expect(belay("new", "paper-pages", "--in", plugin_room)).to match [1, /is already there/]
     expect(belay("new", "Paper Pages")).to match [1, /small letters, digits and dashes/]
+    belay("new", "json", "--title", 'JSON: the "feed"', "--in", plugin_room)
+    expect(Belay::Plugins::Manifest.read(File.join(plugin_room, "json")).title).to eq 'JSON: the "feed"'
+    expect(File.read(File.join(plugin_room, "json/README.md"))).to start_with "# JSON: the \"feed\"\n"
   end
 end
