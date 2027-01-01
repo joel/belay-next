@@ -122,7 +122,7 @@ What the page may ask for, in the form of [api.md](api.md). The engine checks ev
 
 | Action | |
 | --- | --- |
-| `plugins` | as before; each installed one with `registry`, `newer` ({version, more: [sentences]} or null), `stopped` ({level, why, link} or null). `available` goes away |
+| `plugins` | as before; each installed one with `registry`, `newer` (`{version, more: [sentences]}` or null), `stopped` (`{level, why, link}` or null). `available` goes away |
 | `market` | `registries`: name, title, private (not `belay`), fetched_at, stale, error, page. `plugins`: registry, name, title, about, answers, publisher, review, version, icon, installed |
 | `plugin` | `registry`, `name`: all facts, `readme`, `versions`, `told` (what it will hear about), `more`, `lines` (for `belay.yml`), and `can`: `add`, `update`, or null with `why` and `command` |
 | `add_plugin` | `registry`, `name`, `version`, `digest`. Adds or updates, within the rules |
