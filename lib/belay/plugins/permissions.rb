@@ -47,9 +47,9 @@ module Belay
           *(@manifest.answers - ["event"]).map { [[:answers, it], "It answers: #{ANSWERS.fetch(it)}"] },
           *@manifest.events.map { [[:hears, it], "It hears of, and may pass on: #{it}: #{Domain::Event::TYPES.fetch(it)}"] },
           *@manifest.hosts.map { [[:host, place(it)], "It may talk to: #{host(it)}"] },
-          *@manifest.secrets.values.flat_map { |one| one.hosts.map { [[:secret, one.name, one.place, place(it)], "Its secrets: #{secret(one)}"] } },
+          *@manifest.secrets.values.flat_map { |one| one.hosts.product(asked(one)).map { |host, question| [[:secret, one.name, one.place, place(host), question], "Its secrets: #{secret(one)}"] } },
           *([[[:image, @manifest.image], "It runs in: an image of its own: #{@manifest.image}"]] if @manifest.own_image?),
-          *sources.map { [[:told, it], "It is told: #{Setting::SOURCES.fetch(it)}"] }
+          *@manifest.settings.values.select(&:from).flat_map { |one| asked(one).map { [[:told, one.from, it], "It is told, for #{it}: #{Setting::SOURCES.fetch(one.from)}"] } }
         ]
       end
 
@@ -62,6 +62,9 @@ module Belay
       private
 
       def place(host) = [host, host[ManifestReader::HOLE, 1]&.then { @manifest.settings[it].default }]
+
+      # The questions that a setting or a secret goes along with. For warnings that means: about every service.
+      def asked(one) = @manifest.answers.select { one.for?(it) }
 
       def sources = @manifest.settings.values.filter_map(&:from).uniq
 

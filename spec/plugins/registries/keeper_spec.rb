@@ -76,6 +76,23 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       expect(home.run("build", home.folder, "--key", home.key)).to match [1, /is not good any more.*Get the last good one back/]
     end
 
+    it "signs with an old and a new key, so that nobody is locked out while the key changes" do
+      home.take(gotify)
+      fresh = keeper("fresh")
+      facts(key: [home.public_key, fresh.public_key])
+      home.run!("build", home.folder, "--key", home.key, "--key", fresh.key)
+      [home, fresh].each { |one| expect(Belay::Plugins::Registries::Envelope.open(File.read(index), [one.public_key]).key).to eq one.public_key }
+    end
+
+    it "publishes nothing private once the registry is public, whether its archive is there already or not" do
+      home.publish(gotify(contract: "0.10", private: true))
+      facts(public: true)
+      expect(home.run("build", home.folder, "--key", home.key)).to match [1, /gotify 1\.0\.0: it is private/i]
+      FileUtils.rm_rf(home.published)
+      expect(home.run("build", home.folder, "--key", home.key)).to match [1, /gotify 1\.0\.0: it is private/i]
+      expect(File.exist?(index)).to be false
+    end
+
     it "asks for a key, and refuses one that nobody would believe" do
       home.take(gotify)
       expect(home.run("build", home.folder)).to match [2, /--key/]
@@ -209,6 +226,28 @@ RSpec.describe Belay::Plugins::Registries::CommandLine do
       broken = propose("1.2.0", files: example.merge("examples/one.yml" => "ask: versions\nexpect: { versions: [{ version: \"1.0\" }] }\n"))
       expect(review(broken)).to match [1, /the test “.*did not pass/]
       expect(review(bare, broken).first).to eq 1
+    end
+
+    # "add" would not take these, and an entry can be written by hand.
+    def by_hand(**changes)
+      source = plugin("echo", name: "gotify", version: "1.1.0", files: example, **good, **changes)
+      FileUtils.cp_r(source, File.join(home.folder, "plugins-src/by-hand"))
+      File.write(File.join(home.folder, "plugins/gotify/1.1.0.yml"), "folder: plugins-src/by-hand\ndigest: #{Belay::Plugins::Folder.new(source).digest}\n")
+      "plugins/gotify/1.1.0.yml"
+    end
+
+    it "refuses what is private in a public registry" do
+      facts(public: true)
+      expect(review(by_hand(contract: "0.10", private: true))).to match [1, /it is private, and registry\.yml says that this registry is public/]
+    end
+
+    it "refuses an image that somebody could replace" do
+      expect(review(by_hand(image: "example.org/x:1"))).to match [1, /its image example\.org\/x:1 is not pinned/]
+    end
+
+    it "refuses a drawing that could run" do
+      example["icon.svg"] = drawing.sub("<path", "<script>alert(1)</script><path")
+      expect(review(by_hand)).to match [1, /its icon\.svg holds more than plain shapes/]
     end
 
     it "refuses a version that was published, and a place that changed" do

@@ -35,6 +35,8 @@ A list is good for 90 days if you do not say something else in `expires_days`. B
 | A web server | serve `published/`. For a private one, ask for a token | `url: https://…`, and `login` with a file that holds `Bearer …` |
 | A private git repository | push the content of `published/` to the branch `published`, and give them a deploy key that may only read | `url: git@…`, `login` with the deploy key, and `host_key` |
 
+ssh only takes a deploy key that nobody else can read: `chmod 600`, and it belongs to the user of the engine. For an engine in a container that is root.
+
 Then look at it from outside. This prints the lines for `belay.yml`:
 
 ```sh

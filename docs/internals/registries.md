@@ -33,7 +33,8 @@ Title, sentence, licence, home page, contract, hosts, secrets and events are in 
 name or version, is shown with that reason and cannot be added. One bad entry never hides the others: it is left out, with a sentence for `registry check`. Of two plugins with one name the first counts; a version that is there twice is
 left out, because nobody knows which one is meant. An icon that holds more than plain shapes (scripts, styles, links, `foreignObject`, anything from elsewhere) is not used.
 
-**Limits:** 20 MB for `index.json`, 5 MB for an archive and for what comes out of it, and the 200 files of `Folder`.
+**Limits:** 20 MB for `index.json`, 5 MB for an archive and for what comes out of it, and the 200 files of `Folder`. Over git, these are limits for what Belay reads: git stores the whole commit before anybody can look at a size, and only its
+60 seconds end that. So a registry over git can fill the disk, and belongs to somebody whom the owner knows.
 
 **Fetching a version:** size, then `sha256` of the archive **before** it is opened; then unpacking with limits on bytes and files while reading, plain files and folders only, no absolute names, no `..`, no links, no doubles (also not two names that a disk without
 capital letters takes for one), and nothing behind the end; then `digest`; then the manifest must be letter by letter the one in the list. Any difference refuses, and says which.
@@ -159,7 +160,7 @@ What the page may ask for, in the form of [api.md](api.md). The engine checks ev
 | `look_for_plugins` | fetches the lists |
 
 The rules beyond ADR-0016: only the newest version that is not stopped is offered, never an older one than the one that is here; a plugin whose files were changed is not replaced; one plugin at a time; and no update of a plugin while a service is
-being updated, whose check may need it. "More rights" is about the rights and not about their words: another question, event, host, default of an address, place of a secret, or a new source of a setting.
+being updated, whose check may need it. "More rights" is about the rights and not about their words: another question, event, host, default of an address, place of a secret, or a source (`from`) or a secret that goes along with one more question than before.
 
 **The button of the website.** It keeps the address of the visitor's Belay in the browser, sends it nowhere, and opens `/plugins/REGISTRY/NAME` there. That page only shows. When `belay.yml` has no registry called REGISTRY, and exactly one registry calls itself so in its list, the page goes on to the address with the name of `belay.yml`. The session cookie stays `SameSite=Strict`: for a visit that comes from
 another site and brings no cookie, the page answers once with a small page that loads the same address again, so that the cookie comes along.

@@ -26,6 +26,11 @@ RSpec.describe Belay::Plugins::Registries::Envelope do
     expect { opened(JSON.generate(stolen), other) }.to raise_error Belay::Refuse, /not signed/
   end
 
+  it "looks at twenty signatures and no more" do
+    many = JSON.parse(sealed).tap { it["signatures"] = Array.new(20) { {"key" => "x", "signature" => "x"} } + it["signatures"] }
+    expect { opened(JSON.generate(many), key) }.to raise_error Belay::Refuse, /not signed/
+  end
+
   it "refuses what is no envelope, before it costs much" do
     nonsense = ["", "nope", "[]", "{}", "null", '{"list": 5, "signatures": []}', '{"list": "x", "signatures": {}}', '{"list": "x", "signatures": [1]}', "[" * 100_000, "\xff\xfe", "{\"list\": \"\xff\"}"]
     nonsense.each { |text| expect { opened(text, key) }.to raise_error Belay::Refuse, /is not the list of a registry/ }

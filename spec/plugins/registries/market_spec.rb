@@ -48,6 +48,16 @@ RSpec.describe Belay::Plugins::Market do
     expect(here).to be_nil
   end
 
+  it "adds one plugin at a time" do
+    wanted = facts
+    allow(known["home"]).to receive(:archive).and_wrap_original do |original, *words|
+      expect { Thread.new { market.add("home", "gotify", **wanted) }.tap { it.report_on_exception = false }.join }.to raise_error Belay::Fail, /is adding a plugin at this moment/
+      original.call(*words)
+    end
+    add
+    expect(here).to eq ["home", "1.0.0"]
+  end
+
   describe "a registry with page: false" do
     let(:trusted) { {"home" => home.address(page: false)} }
 
@@ -165,6 +175,14 @@ RSpec.describe Belay::Plugins::Market do
       expect(more({hosts: ["a.example.org"], secrets: {token: {about: "x"}}}, {hosts: ["a.example.org"]})).to be_empty
       expect(more({hosts: ["a.example.org"]}, {hosts: []})).to be_empty
       expect(more({hosts: []}, {hosts: ["a.example.org"]})).to eq ["It may talk to: a.example.org"]
+    end
+
+    it "grow when a setting that fills itself goes along with another question" do
+      learns = ->(**more) { {contract: "0.10", answers: %w[versions warnings], settings: {image: {type: "text", about: "x", per: "service", from: "image", **more}}} }
+      expect(more(learns[for: "versions"], learns[])).to eq ["It is told, for warnings: the name of its image"]
+      expect(more(learns[], learns[for: "versions"])).to be_empty
+      token = ->(**more) { {contract: "0.10", answers: %w[running versions], hosts: ["a.example.org"], secrets: {token: {about: "x", **more}}} }
+      expect(more(token[for: "running"], token[])).to contain_exactly(/Its secrets: token/)
     end
 
     it "are compared as they are, and not as their author describes them" do

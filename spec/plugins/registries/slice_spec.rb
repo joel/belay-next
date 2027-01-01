@@ -69,6 +69,22 @@ RSpec.describe "a plugin from a registry" do
     expect(browser.text).to include "Gotify 1.0.0 is here now."
   end
 
+  it "lets nobody guess the password at the button: eight wrong tries count together with those at the door" do
+    known.refresh(older_than: 0)
+    door = Belay::Web::Door.new("#{@folder}/web").tap { it.claim("a horse in the attic") }
+    allow(door).to receive(:password?) { |text| text == "a horse in the attic" } # the real one is slow on purpose
+    web = page_for(engine, door:)
+    browser = Browser.new(web)
+    browser.post("/login", {"password" => "a horse in the attic"})
+    browser.get("/plugins/home/gotify")
+    8.times { browser.press("/plugins/home/gotify/add", password: "a guess") }
+    browser.press("/plugins/home/gotify/add", password: "a horse in the attic")
+    expect([browser.last.status, here]).to eq [429, nil]
+    expect(browser.text).to include "Too many wrong tries"
+    expect(browser.post("/logout").status).to eq 303
+    expect(browser.post("/login", {"password" => "a horse in the attic"}).status).to eq 429
+  end
+
   it "is updated on the page while it wants nothing more, and by the command when it does" do
     known.refresh(older_than: 0)
     press

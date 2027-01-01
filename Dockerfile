@@ -25,6 +25,8 @@ COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=gems /opt/belay/vendor /opt/belay/vendor
 COPY . /opt/belay
-RUN ln -s /opt/belay/bin/belay /usr/local/bin/belay && install -d -o 10001 -g 10001 /data
+# ssh refuses to work for a user without a name.
+RUN ln -s /opt/belay/bin/belay /usr/local/bin/belay && install -d -o 10001 -g 10001 /data \
+  && addgroup -g 10001 belay && adduser -D -H -h / -s /sbin/nologin -u 10001 -G belay belay
 USER 10001:10001
 CMD ["belay", "web"]

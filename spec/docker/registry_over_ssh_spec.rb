@@ -71,6 +71,17 @@ RSpec.describe "A registry in a private repository", :docker do
     expect(known(key: "stranger").refresh(older_than: 0, patience: 0)["home"]).to match(/Permission denied|Could not read from remote/i)
   end
 
+  # The engine in a container is root, and a person who tries a command there is not.
+  ["0:0", nil].each do |user|
+    it "is reached with the ssh of the image of Belay as #{user ? "root" : "its own user"}", if: ENV["BELAY_PLUGIN_IMAGE"] do
+      publish(home)
+      FileUtils.install("#{@room}/deploy", "#{@room}/for-the-image", mode: 0o644)
+      script = "cp /key /tmp/key && chmod 600 /tmp/key && exec belay registry check ssh://git@127.0.0.1/home/git/plugins.git --login /tmp/key --host-key '#{@host_key}'"
+      said = sh("docker", "run", "--rm", *(["--user", user] if user), "--network", "container:#{@server}", "-v", "#{@room}/for-the-image:/key:ro", ENV["BELAY_PLUGIN_IMAGE"], "sh", "-c", script)
+      expect(said).to match(/Home: 1 plugin in 1 version.*#{Regexp.escape(home.public_key)}/m)
+    end
+  end
+
   it "is checked from outside with the same key" do
     publish(home)
     options = ["--login", "#{@room}/deploy", "--host-key", @host_key]
