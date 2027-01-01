@@ -50,6 +50,12 @@ RSpec.describe Belay::CLI do
     expect(err.string).to include "It comes as a container"
   end
 
+  it "starts the page without belay.yml, which the container of the page does not have" do
+    allow(Belay::Web::Server).to receive(:start).and_return(0)
+    expect(described_class.new(out:, err:, env: {"BELAY_CONFIG" => "#{@folder}/nothing.yml"}).call(["web"])).to eq 0
+    expect(Belay::Web::Server).to have_received(:start).with(client: an_instance_of(Belay::API::Client), env: anything)
+  end
+
   it "says that the engine is not running" do
     expect(belay("status")).to eq 1
     expect(err.string).to include "not running"

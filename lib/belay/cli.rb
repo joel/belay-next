@@ -48,7 +48,7 @@ module Belay
       when nil, "help", "--help", "-h" then say(HELP)
       when "version", "--version" then say(ReleaseInfo::VERSION)
       when "engine" then Engine::System.new(settings, log: method(:note), env: @env).run && 0
-      when "web" then Web::Server.start(client: API::Client.new(@env["BELAY_SOCKET"] || settings.socket), env: @env)
+      when "web" then Web::Server.start(client: API::Client.new(Web::Settings.from(@env).socket), env: @env)
       when "demo" then Web::Server.start(client: Web::Demo.new, env: {"BELAY_HOST" => "127.0.0.1"}.merge(@env.to_h))
       when "setup-code" then say(Web::Door.code(@env))
       when "config" then config
