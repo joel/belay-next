@@ -134,7 +134,7 @@ It took 0.15 seconds.
 - **"this line is not complete JSON"**: a message must be on one line. With `jq`, use `jq -c`. A library that prints to stdout has to be told to be quiet.
 - **"the example has no answer"**: the address in `web` must be the same to the letter, also the order after the `?`.
 
-For a real question, name the settings and the *files* with the secrets, and for a check the address of the service:
+For a real question, name the settings and the *files* with the secrets, and for a check that reads from the service its address:
 
 ```sh
 belay plugin run ./my-plugin versions --set server=https://git.example.org --set repo=team/wiki --secret token=./token.txt
@@ -143,3 +143,12 @@ belay plugin run ./my-plugin event --set server=https://chat.example.org --secre
 ```
 
 This talks to the real server: an `event` really sends its message.
+
+An event can come twice, and late. To try that, give `run` the id and the time yourself, and say what else the event holds:
+
+```sh
+belay plugin run ./my-plugin event --set server=https://chat.example.org --secret token=./token.txt \
+  --event update.caught --subject wiki --id try-1 --time 2027-01-10T11:00:00Z --data run=41 --data to=1.25.0
+```
+
+`--subject` is the service that the event is about. `--url` is only needed when a check reads from `service:`.
