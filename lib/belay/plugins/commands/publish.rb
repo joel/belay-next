@@ -5,18 +5,21 @@ require "uri"
 module Belay
   module Plugins
     module Commands
-      # For authors: looks at a plugin as the keepers of a registry will, and prints the link that proposes it. Nothing is sent: the
-      # author opens the link, and presses the button there.
+      # For authors: looks at a plugin as the keepers of a registry will, and prints the link that proposes it. Everything that
+      # needs no repository is looked at first. Nothing is sent: the author opens the link, and presses the button there.
       class Publish < Command
-        USAGE = "Usage: belay plugin publish FOLDER [--to ADDRESS] [--yes]"
+        USAGE = "Usage: belay plugin publish FOLDER [--to ADDRESS] [--dry-run] [--yes]"
         WORDS = [1].freeze
         SHOWN = 20
+        PUBLIC_REPOSITORY = "The files must be in a public https repository, where everybody can fetch them."
+        SOMEWHERE = Data.define(:url, :commit, :inside) # for --dry-run, before there is a repository
 
         private
 
         def options(parser)
           @to = Registries::Public::REPOSITORY
           parser.on("--to ADDRESS", "the repository of another registry, such as https://git.example.org/team/plugins") { @to = it.chomp("/") }
+          parser.on("--dry-run", "show the entry and the proposal, without a link and without fetching your repository") { @dry = true }
           parser.on("--yes", "do not ask about addresses and names that may be private") { @yes = true }
         end
 
@@ -24,44 +27,89 @@ module Belay
           raise Refuse, "--to must be an address that starts with https://" unless Registries::ListReader::ADDRESS.match?(@to)
           here = Manifest.read(folder)
           raise Refuse, "#{here.name} says private: true in its plugin.yml, so it is not for others" if here.private
-          source = Source.new(address(folder))
+          refresh if public?
+          return 1 unless fit?(folder, here)
+          return rehearse(folder, here) if @dry
+          return say("Nothing was proposed.") || 1 unless nothing_private?(folder)
+          say "", PUBLIC_REPOSITORY
+          fetch_and_propose(folder, here, Source.new(address(folder)))
+        end
+
+        # All that can be said about a folder, shown at once. True when nothing stands in the way.
+        def fit?(folder, manifest)
+          wrong = Registries::Standards.objections(folder, manifest, public: true) + Registries::Standards.missing(folder, manifest) + taken(manifest)
+          say Mistakes.new("This is missing before others can have it", wrong).message, "" if wrong.any?
+          passed = tested?(folder)
+          say "", "Its tests did not pass." unless passed
+          fit = wrong.empty? && passed
+          show_private(Telltales.in(folder)) unless fit && !@dry
+          say "", "Nothing was proposed." unless fit
+          fit
+        end
+
+        def rehearse(folder, manifest)
+          source = begin
+            Source.new(address(folder))
+          rescue Refuse => e
+            say "", PUBLIC_REPOSITORY, "Not there yet: #{e.message}"
+            SOMEWHERE.new(url: "https://example.invalid/YOUR-NAME/YOUR-REPOSITORY", commit: "THE-40-CHARACTERS-OF-YOUR-COMMIT", inside: nil)
+          end
+          say "", "Nothing was fetched or sent. This would be the file plugins/#{manifest.name}/#{manifest.version}.yml in #{@to}:", "", entry(folder, source)
+          0
+        end
+
+        # Everything is looked at as it was fetched, because that is what the others get.
+        def fetch_and_propose(folder, here, source)
           say source.announcement
           reached = false
-          source.open { |files| (reached = true) && propose(files, source) }
+          source.open do |files|
+            reached = true
+            next 1 unless as_here?(folder, files)
+            name = taken_by_others(here, source)
+            next say(name) || 1 if name
+            link(here, entry(files, source))
+            0
+          end
         rescue Fail => e
-          raise if reached || source.nil?
-          raise Refuse, "nobody else can fetch this commit from #{source.url}. Push it, and look whether the repository is public. #{e.message}"
+          raise if reached
+          raise Refuse, "nobody else can fetch this commit from #{source.url}. Push it (git push), and make the repository public. #{e.message[/fatal: [^\n]*/]}".rstrip
+        end
+
+        # Files that git ignores are here, and not there.
+        def as_here?(folder, files)
+          return true if Folder.new(files).digest == Folder.new(folder).digest
+          say "", "What was fetched is not what is in your folder, for example because git ignores a file. So the fetched files are looked at again.", ""
+          fit?(files, Manifest.read(files)) && nothing_private?(files)
         end
 
         # The address of the commit that is checked out, as everybody can fetch it.
         def address(folder)
-          top = git(folder, "rev-parse", "--show-toplevel") or raise Refuse, "#{folder} is in no git repository. Others fetch a plugin from there"
-          remote = git(folder, "remote", "get-url", "origin") or raise Refuse, "its repository has no remote called origin, so nobody knows where to fetch it"
-          raise Refuse, "not everything is committed yet: git status shows what" if git(folder, "status", "--porcelain", "--", ".")
-          commit = git(folder, "rev-parse", "HEAD") or raise Refuse, "its repository has no commit yet"
+          top = repository(folder)
+          commit = git(folder, "rev-parse", "--verify", "HEAD") or raise Refuse, "its repository has no commit yet. Make one: git add . && git commit -m \"A plugin\""
+          if git(folder, "status", "--porcelain", "--", ".")
+            raise Refuse, "not everything is committed yet: git status shows what. Then: git add . && git commit -m \"What changed\" && git push"
+          end
+          remote = git(folder, "remote", "get-url", "origin") or
+            raise Refuse, "its repository has no remote called origin. Make an empty public repository, then: git remote add origin https://github.com/YOU/NAME.git && git push -u origin HEAD"
           inside = File.realpath(folder).delete_prefix(File.realpath(top)).delete_prefix("/")
           "#{open_address(remote)}##{commit}#{":#{inside}" unless inside.empty?}"
+        end
+
+        def repository(folder)
+          found = Belay::Command.new.call("git", "rev-parse", "--show-toplevel", dir: folder, timeout: 20)
+          return found.out.strip if found.ok?
+          raise Refuse, "git cannot read the repository of #{folder}: #{PlainText.line(found.err.lines.first.to_s, 200)}" unless found.err.include?("not a git repository")
+          raise Refuse, "#{folder} is in no git repository. Begin one there: git init && git add . && git commit -m \"A plugin\""
         end
 
         # git@host:me/plugin.git is how the author gets in. Everybody else takes https, and a login never goes along.
         def open_address(remote)
           host, path = remote.match(%r{\A(?:https?://|ssh://)(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.+)\z})&.captures || remote.match(%r{\A[^@/]+@([^:/]+):(.+)\z})&.captures
-          raise Refuse, "the remote origin is not an address that others can fetch over https" unless host
+          raise Refuse, "the remote origin is not an address that others can fetch over https. Set the public one: git remote set-url origin https://github.com/YOU/NAME.git" unless host
           "https://#{host}/#{path.delete_suffix("/").delete_suffix(".git")}"
         end
 
         def git(folder, *words) = Belay::Command.new.call("git", *words, dir: folder, timeout: 20).then { it.out.strip if it.ok? && !it.out.strip.empty? }
-
-        # Everything is looked at as it was fetched, because that is what the others get.
-        def propose(folder, source)
-          manifest = Manifest.read(folder)
-          wrong = Registries::Standards.objections(folder, manifest, public: true) + Registries::Standards.missing(folder, manifest) + taken(manifest, source)
-          raise Mistakes.new("This is missing before others can have it", wrong) if wrong.any?
-          return say("Nothing was proposed, because its tests did not pass.") || 1 unless tested?(folder)
-          return say("Nothing was proposed.") || 1 unless nothing_private?(folder)
-          link(manifest, entry(folder, source))
-          0
-        end
 
         def tested?(folder)
           report = Kit::Report.new(@desk.out)
@@ -70,24 +118,39 @@ module Belay
           checks.none?(&:wrong?)
         end
 
-        # What the public list says, when it was fetched already.
-        def taken(manifest, source)
-          listing = @desk.registries[Registries::Public::NAME]&.list&.find(manifest.name) if @to == Registries::Public::REPOSITORY
-          return [] unless listing
-          [
-            ("#{manifest.name} #{manifest.version} was published already. Raise the version" if listing.versions.any? { it.version == manifest.version }),
-            ("the name #{manifest.name} belongs to a plugin from #{listing.source || "the registry itself"} there. Choose another name. If the project has moved, write to the keepers" if listing.source != source.url)
-          ].compact
+        def public? = @to == Registries::Public::REPOSITORY
+
+        def listing(manifest) = (@desk.registries[Registries::Public::NAME]&.list&.find(manifest.name) if public?)
+
+        # Only the public list is known here. Another registry is looked at by its keepers.
+        def taken(manifest)
+          return [] unless public?
+          unless @desk.registries[Registries::Public::NAME]&.list
+            say "Whether version #{manifest.version} is new could not be checked: there is no list of the public registry here.", ""
+            return []
+          end
+          published = listing(manifest)&.versions&.any? { it.version == manifest.version }
+          published ? ["#{manifest.name} #{manifest.version} was published already. Raise the version"] : []
         end
 
-        def nothing_private?(folder)
-          found = Telltales.in(folder)
-          return true if found.empty?
+        def taken_by_others(manifest, source)
+          there = listing(manifest)
+          return if there.nil? || there.source == source.url
+          "the name #{manifest.name} belongs to a plugin from #{there.source || "the registry itself"} there. Choose another name. If the project has moved, write to the keepers"
+        end
+
+        def show_private(found)
+          return if found.empty?
           say "", "Everybody will be able to read this, for ever:", ""
           found.first(SHOWN).each { |name, line, kind, text| say "  #{"#{name}:#{line}".ljust(34)}#{kind}: #{text}" }
           say "  … and #{found.size - SHOWN} more" if found.size > SHOWN
           say ""
-          @yes || yes?("Is that meant for everybody?")
+        end
+
+        def nothing_private?(folder)
+          found = Telltales.in(folder)
+          show_private(found)
+          found.empty? || @yes || yes?("Is that meant for everybody?")
         end
 
         def entry(folder, source)
