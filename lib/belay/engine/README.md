@@ -9,6 +9,7 @@ Puts everything together and runs it. `System` is the page to read first: it bui
 | `Worker` | does one run, and writes down how it ended, whatever happens |
 | `Agenda` | asks the domain's planner, with what is stored |
 | `Dispatcher` | brings events to messengers and plugins, in a thread of its own |
+| `Alarm` | tells the owner directly, when nothing can be stored |
 | `Tells` | asks a watched service for its version |
 | `FirstGeneration` | moves between Belay 0.1 and this one. Delete the folder when nobody uses 0.1 any more |
 
@@ -22,10 +23,12 @@ They meet only in the database.
 
 ## Decisions
 
-- **Stopping waits for the running job.** The unit file of systemd gives it an hour. If the server cuts it off anyway, `Operations::Recover` finishes the story at the next start.
+- **Stopping waits for the running job.** The unit file of systemd gives it an hour. If the server cuts it off anyway, `Operations::Rescue` finishes the story at the next start, before the database is opened.
 - **Every planned time starts with another look.** The last one can be hours old.
 - **Notes are marked as tried before somebody reads them.** Otherwise a fault in the reader would repeat the question, and its price, all day.
-- **When nothing can be stored, Belay says it directly** (`Stuck`, `Dispatcher#shout`), and stops.
+- **When nothing can be stored, Belay says it directly** (`Stuck`, `Alarm`), and stops. systemd starts it again, and the same words are sent at most once an hour.
+- **A planned run that had to wait for more than eight hours is dropped.** The owner chose the day and the hour.
+- **Every line of the log is cleaned and searched for secrets** in one place, `System`, because errors quote what was being read.
 
 ## Test it
 

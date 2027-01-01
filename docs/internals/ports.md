@@ -32,23 +32,27 @@ The story of each run that touches a live service, in files beside its backup.
 journal = journals.open(service_id, label)        # a new folder; nothing in it yet
 journal.folder
 journal.begin(facts)                              # before the stop. Fail here means: nothing was touched
-journal.backed_up(facts) / .returned / .done / .close
-journal.begun? / .backed_up? / .returned? / .done? / .closed?
-journal.facts                                     # {service:, project:, blocks:, members:, saved:, counts:, from:, to:, run:, kind:}
-journals.unfinished                               # => [journal] with begun and without closed
-journals.at(folder)
-journals.prune(service_id, keep:, except:)
+journal.backed_up(facts) / .returning / .returned / .done
+journal.close / .give_up                          # the two endings: a version runs / nothing runs
+journal.keep_present { |folder| facts } / .present   # what a rescue found, kept before the backup goes over it
+journal.begun? / .backed_up? / .returning? / .returned? / .done? / .closed? / .down? / .blank?
+journal.facts                                     # {"run", "kind", "title", "from", "to", "before", "digests", "blocks", "service", "data", "saved", ...}
+journals.unfinished                               # => [journal] with begun and without an ending, oldest first
+journals.at(folder) / .of(service_id)
+journals.prune(service_id, keep:, except:)        # the oldest backups, and folders of runs that never made one
 ```
 
 ## workshop, `Docker::Workshop`
 
 ```ruby
 workshop.live(service)                            # => a stack; raises Refuse when Belay cannot look after it safely
-workshop.rehearse(live, pins) { |copy| ... }      # a copy of exactly what will go live with these pins; gone after the block
+workshop.candidate(service)                       # the same, and also refuses what could never be copied safely; for looks and belay config
+workshop.glance(service)                          # => a stack without any refusal, for a look that changes nothing
+workshop.rehearse(live, log:) { |copy| ... }      # a copy with the data of now; gone after the block
 workshop.rescue(facts)                            # => a live stack built from journal.facts alone, without the refusals of a normal one
 workshop.sweep                                    # removes copies and helpers that a crash left behind; thaws what was frozen
-workshop.images.here?(image) / .fetch(image) / .keep(image, as:) / .forget(service_id, except:)
-workshop.room(paths)                              # => {path => free bytes}, one entry per disk
+workshop.images.here?(image) / .fetch(image) / .keep(image, as:) / .forget(service_id, needed:)   # needed: digests
+workshop.copies / .disk(folder)                   # where copies are made / => Disk(name:, free:), to see whether two folders share one
 ```
 
 A live stack and a copy take the same orders:
@@ -60,11 +64,15 @@ stack.pins / stack.pin(pins)                      # {compose service => Domain::
 stack.blocks / stack.put(blocks)                  # those lines as they are, and back to the last character
 stack.verify(pins)                                # live only, before a stop: what runs is what the files say, and these pins do what they promise
 stack.stop / stack.up / stack.run_once(compose_service, words)
-stack.save_data(folder) => saved / stack.restore_data(folder, saved)
-stack.look(since:) => Sight / stack.counts        # one look; raises Fail (not yet) or Final (never)
+stack.save_data(folder) => saved / stack.restore_data(folder, saved) / stack.holds?(saved)   # holds?: that data is there already
+stack.places                                      # => folders and volumes with its data
+stack.give_back_policies / stack.reachable?       # the restart policies from before the stop / whether Docker answers at all
+stack.observe(since:) => #look / stack.counts     # one look; raises Fail (not yet) or Final (never)
 stack.fetch(path)                                 # the door for plugin checks: {status:, headers:, body:} of this service, from live or copy
 stack.logs / stack.size / stack.setup             # setup: a fingerprint of what the fire drill proved
 ```
+
+All of them raise `Away`, a `Fail`, when Docker itself does not answer: then nothing is known about the service, and the way back waits.
 
 `Operations::Watch` turns looks into "healthy": it waits, leaves the service alone for a while, looks again, compares the counts, and asks the plugin checks.
 On the way back, and when the owner says that it works again, plugin checks are only reported. A plugin may never stand between the owner and a running service.
@@ -109,4 +117,4 @@ was not asked would look like one that said no.
 
 ## clock
 
-`clock.now` is a `Time`, `clock.sleep(seconds)` waits. Tests use one that they can turn.
+`clock.now` is a `Time`, `clock.sleep(seconds)` waits, and `clock.ticks` are seconds that only go forward, for measuring: a server often learns the time after it has started. Tests use one that they can turn.

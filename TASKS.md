@@ -13,7 +13,7 @@
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: spec/acceptance/, work/acceptance merged
 
 #### Objective
 
@@ -31,7 +31,7 @@ Every failure scenario of the first generation as a black-box test, proven again
 
 #### Next action
 
-Branch `work/acceptance`: the suite is being proven against 0.1.2 and run against the new engine. Repair what it finds in `next`.
+The whole suite runs against `next` after the repairs of both reviews. Then it stays in CI.
 
 ### BELAY-0003 — Installation and delivery
 
@@ -155,7 +155,7 @@ Everything is built. Open: what the acceptance suite finds (BELAY-0002) and the 
 
 ### BELAY-0007 — Plugin host, test kit and Belay's own plugins
 
-- Status: in-progress
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -164,7 +164,7 @@ Everything is built. Open: what the acceptance suite finds (BELAY-0002) and the 
 - Depends-on: BELAY-0006
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: spec/plugins/, plugins/, docs/plugins/, hostile_spec.rb
 
 #### Objective
 
@@ -181,7 +181,7 @@ The contract in `docs/plugins/`, the sandbox, `belay plugin test`, and plugins t
 
 #### Next action
 
-Branch `work/plugins`. Then wire `Plugins::Host` into `Engine::System` in place of `NoPlugins`.
+None.
 
 ### BELAY-0008 — Documentation website
 
@@ -194,7 +194,7 @@ Branch `work/plugins`. Then wire `Plugins::Host` into `Engine::System` in place 
 - Depends-on: BELAY-0005
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: docs/guide/, site/, spec/documentation_spec.rb
 
 #### Objective
 
@@ -211,11 +211,11 @@ A website for users and plugin authors, with hand-drawn diagrams, from the Markd
 
 #### Next action
 
-Branches `work/site` (generator, diagrams, front page) and `work/guide` (the owner's guide, README, changelog).
+New pictures, then publish with the release.
 
 ### BELAY-0009 — Security and code review
 
-- Status: ready
+- Status: completed
 - Priority: high
 - Owner: main
 - Created: 2027-01-01
@@ -224,7 +224,7 @@ Branches `work/site` (generator, diagrams, front page) and `work/guide` (the own
 - Depends-on: BELAY-0006
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: spec/engine/safety_spec.rb, spec/docker/owner_lines_spec.rb, ADR-0014, SECURITY.md
 
 #### Objective
 
@@ -240,7 +240,7 @@ Independent reviews of the finished code, and their findings fixed.
 
 #### Next action
 
-Start when the core and the plugins are merged.
+None. What is known and stays is in SECURITY.md.
 
 ### BELAY-0010 — Release 1.0.0
 
@@ -300,7 +300,7 @@ The new engine runs in production and the first generation can be brought back.
 
 #### Next action
 
-Follow `docs/operations/moving-from-0.1.md` once written.
+Follow `docs/guide/from-the-first-generation.md`.
 
 ## Waiting
 

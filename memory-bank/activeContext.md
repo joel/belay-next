@@ -5,17 +5,18 @@
 
 ## Current focus
 
-The engine, the command line and the page are on `next`. In parallel branches: the acceptance suite, the plugins, the website and the guide. See `TASKS.md`; each open task names its branch.
+Everything is on `next`, and both reviews are repaired. Now: the whole acceptance suite once more, the page against a real engine, and then the release and the first server.
 
 ## Recent changes
 
-- The engine runs real updates. Nine of the first ten acceptance scenarios passed at the first try; the tenth found a fault, which is repaired.
-- `belay move-in` and `belay move-out` carry the knowledge of Belay 0.1 over and back (ADR-0012).
-- Each folder of the core has a README.
+- Recovery is split: services first, books second (ADR-0014).
+- The default of a plugin's setting counts as a word of its author. Secrets are hidden before every cut.
+- Images that nobody needs are deleted; services that could never be copied are refused at the first look.
+- The guide, the website and the acceptance suite are merged.
 
 ## Next
 
-Wire the plugins in, run the whole acceptance suite, have code and security reviewed by somebody who did not write it, then release.
+Release 1.0.0 (BELAY-0010), then move the first server (BELAY-0011).
 
 ## Open questions
 

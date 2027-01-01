@@ -38,7 +38,8 @@ Each update has a folder, `/var/lib/belay/backups/SERVICE/TIME-FROM-to-TO`. You 
 | --- | --- |
 | `data-0.tar.gz`, `data-1.tar.gz`, … | one archive for each place in `data` |
 | `backup.json` | which archive belongs to which folder or volume, as `place` and `file` |
-| `closed` | everything else about the update. `blocks` holds the old lines of `docker-compose.override.yml` |
+| `closed`, or `down` when nothing came back | everything else about the update. `blocks` holds the old lines of `docker-compose.override.yml` |
+| `present` | only after a power cut: what was there when Belay put the backup back, in case something was written meanwhile |
 
 This puts a service with a folder and a volume back to 2.14.3. Look into `backup.json` first, and use the names that stand there:
 

@@ -15,8 +15,8 @@ What survives a restart: one SQLite file, and the journals beside the backups.
 ## Decisions
 
 - **State, event and deliveries are stored in one transaction** ([ADR-0006](../../../docs/decisions/0006-one-transaction-and-events-as-facts.md)). There is no change without news of it, and no news without a change.
-- **The journal does not need the database.** A disk can be full, and a file can be lost. Each step is a small file, flushed before the next step begins. Closing a story renames a file,
-  because that works on a full disk.
+- **The journal does not need the database.** A disk can be full, and a file can be lost. Each step is a small file, flushed before the next step begins. The later marks are made
+  at the beginning and only renamed, because that works on a full disk.
 - **The pins are not in here.** The override file holds them. A second copy would be wrong one day.
 - **Bodies are JSON.** Only what is searched for has a column. A new field of a domain value needs no migration, as long as it has a default.
 - **Never change a line of `MIGRATIONS` that was released.** Add one below it.

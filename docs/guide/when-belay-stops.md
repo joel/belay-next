@@ -47,9 +47,9 @@ $ belay works-again
 Good. Belay goes on.
 ```
 
-If the service had restarted again and again, this takes two more minutes. Belay wants to see it run for that long first.
+If the service had restarted again and again, this takes two more minutes. Belay wants to see it run for that long first. It also gives the containers their restart policies back, which it had taken away for the update.
 
-**5. Skip the version that caused it.** Belay does not put it on hold in this case, and would try it again at the next planned time. Press "Skip this version" on the page of the service.
+The version that caused it is on hold now. Belay does not try it again by itself, and takes the next one when it is out.
 
 ## Other times when nothing happens
 

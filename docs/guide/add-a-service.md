@@ -86,7 +86,7 @@ Mistakes in the file come all at once, with what to write instead:
 - recipes: check needs a url (or log_fail), because running is not the same as working
 ```
 
-"ok" means that the settings fit and that nothing is missing in `data`. Whether the service can be *copied* safely, and whether the check leads to the right place, is found out in the fire drill.
+"ok" means that the settings fit, that nothing is missing in `data`, and that nothing is in the way of a safe copy. Whether the copy really works, and whether the check leads to the right place, is found out in the fire drill.
 
 Then restart the engine, because it reads `belay.yml` only when it starts. A new service appears with its version after the next look, which can take some hours. To have it now:
 

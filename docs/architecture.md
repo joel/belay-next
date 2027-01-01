@@ -59,12 +59,18 @@ It keeps its progress in files beside the backup, because a power cut can come a
 | --- | --- | --- |
 | `begun` | before the stop | this service is stopped on purpose. Names the folder, the containers and the old lines of the override file |
 | `backup.json` | after the archives | there is a way back. It holds everything needed for it, also without `belay.yml` |
+| `returning` | before restoring | from now on the data is a mixture, and no longer what the new version left |
 | `returned` | after restoring | the data was put back. That never happens twice, because the service may have written since |
 | `done` | after the check | the new version was healthy. From now on its data counts, and Belay never goes back by itself |
-| `closed` | at every ending | the story is over, good or bad. Nobody may act on this folder again |
+| `closed` | at the end | the story is over, and a version runs: the new one or the old one. Nobody may act on this folder again |
+| `down` | at the end | the story is over, and nothing runs. A person has to look |
 
-Each is flushed to the disk before the next step, and so are the archives before `backup.json` and the restored files before `returned`. At the start,
-`Operations::Recover` finishes every story that has `begun` and no `closed`. It needs no database for that.
+Each is flushed to the disk before the next step, and so are the archives before `backup.json` and the restored files before `returned`. The marks are made at the
+beginning and only get their names later, because that works on a full disk too.
+
+At the start, `Operations::Rescue` finishes every story that has `begun` and no ending, before the database is even opened: a full disk can have damaged that as well. When it puts a
+backup back, it first keeps what it found in a folder `present`. Hours may have passed since the power cut, and somebody may have written. Then `Operations::Recover` brings the books
+in line with what is true: the run, the hold on the version, the halt, the event.
 
 While a service is stopped, its containers lose their restart policy. Otherwise Docker would start them again when the server starts, for example a version that
 just failed on data that was just restored.
@@ -84,7 +90,7 @@ What happened is stored as an event **in the same database transaction** as its 
 - **Patient.** A failed delivery is tried again after 1, 5 and 30 minutes, 2 and 6 hours, then daily for three days. Then the page says so.
 
 The messengers are part of the engine, because "I cannot go on" must arrive also when Docker or the disk is what broke. When such an event cannot even be stored, it
-is sent once, directly.
+is sent directly (`Engine::Alarm`), and the same words at most once an hour.
 
 The catalogue is `Domain::Event::TYPES`. Old backups are **not** pruned by a subscriber: that happens at the end of a run, under the project's lock, and never
 touches the backup of an unfinished run or of the current way back. Having notes read is not a subscriber either: it is work that the loop does when there is a major
