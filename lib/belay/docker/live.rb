@@ -60,9 +60,13 @@ module Belay
         after
       end
 
+      # {compose service => the names of its variables}. Names only: this goes to the reader, and values can be secrets.
+      def variable_names = @service.members.to_h { [it, (model["services"][it]["environment"] || {}).keys.sort] }
+
       # Before anything stops: what runs must be what the files say. An edit that nobody applied would otherwise go in
       # together with the update, and would not be undone with it.
       def verify(pins)
+        @project.refresh
         strangers = @project.override.managed - @project.model_with(Override.new)["services"].keys
         raise Refuse, "the override file pins #{strangers.join(", ")}, which the compose file does not have any more; remove that block" if strangers.any?
         containers.each do |name, (container)|

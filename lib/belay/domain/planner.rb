@@ -62,7 +62,7 @@ module Belay
         Plan.new(release:, newest: line.last, major:, blocked:, opinion:, because: because(care, release, blocked, jumped),
           ready_at: release.ready_at(service.wait), slot: blocked ? nil : slot,
           between: newer(care, releases).select { it.version <= release.version },
-          later: later_lines(care, releases, release, parts))
+          later: later_lines(care, releases, release, parts), major_parts: parts)
       end
 
       def blocked(service, care, major, opinion, held, paused, jumped)

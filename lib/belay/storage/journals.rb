@@ -22,6 +22,9 @@ module Belay
 
       def at(folder) = Journal.new(folder)
 
+      # For a copy: the same steps, in the folder of the copy, where no recovery ever looks.
+      def beside(copy) = at(File.join(copy.root, "backup").tap { FileUtils.mkdir_p(it, mode: 0o700) })
+
       def of(service_id) = Dir[File.join(@root, service_id, "*")].select { File.directory?(it) }.sort.map { at(it) }
 
       # Stories without an ending, oldest first. Only a crash leaves one.

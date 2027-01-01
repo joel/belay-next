@@ -12,10 +12,12 @@ module Belay
         @stack, @journal, @watch, @clock, @log, @stage = stack, journal, watch, clock, log, stage
       end
 
-      # Returns the Tally of the new version, or raises Fell.
-      def call(pins:, tally:, facts: {}, commands: [])
+      # The block changes the stopped service. Returns the Tally of afterwards, or raises Fell.
+      #
+      # expected: what may not fall, when that is not the same as before · trusting: see Watch
+      def call(tally:, facts: {}, expected: tally, trusting: false, &change)
         back_up(tally, facts)
-        after = switch(pins, commands) { @watch.healthy(since: it, base: tally).tap { @journal.done } }
+        after = switch(change) { @watch.healthy(since: it, base: expected, trusting:).tap { @journal.done } }
         close
         after
       end
@@ -23,7 +25,7 @@ module Belay
       # The fire drill, only ever on a copy: does everything, then damages the data, and wants it all back.
       def drill(pins:, tally:)
         back_up(tally, {})
-        switch(pins, []) { @watch.healthy(since: it, base: tally, stable: 5) }
+        switch(->(stack) { stack.pin(pins) }) { @watch.healthy(since: it, base: tally, stable: 5) }
         @stack.stop
         @stack.spoil
         @log.call("the copy was damaged on purpose; now back")
@@ -62,13 +64,9 @@ module Belay
         raise Fell.new("the backup failed: #{words(error)}. It does not run well since: #{words(e)}", :down)
       end
 
-      def switch(pins, commands)
+      def switch(change)
         enter(:update)
-        @stack.pin(pins)
-        commands.each do |compose_service, command|
-          @log.call("running #{command.join(" ")[0, 120]}")
-          @stack.run_once(compose_service, command)
-        end
+        change.call(@stack)
         since = @clock.now
         @stack.up
         enter(:check)

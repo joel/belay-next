@@ -15,12 +15,19 @@ module Belay
     #   :unread   a major version whose notes the reader has not read yet, or could not read
     #   :review   the reader advises against it, or proposes steps the owner did not allow beforehand
     #   :manual   the owner presses the button for this one
-    Plan = Data.define(:release, :newest, :major, :blocked, :because, :opinion, :ready_at, :slot, :between, :later) do
+    # between: everything newer than what runs, up to this release · later: the newest version of each line after it
+    Plan = Data.define(:release, :newest, :major, :blocked, :because, :opinion, :ready_at, :slot, :between, :later, :major_parts) do
       def blocked? = !blocked.nil?
 
       def id = release.id
 
       def steps = opinion&.steps || []
+
+      # Installing, skipping or failing this release answers the question for these ids: itself, and the older ones of its line.
+      def covers
+        return [id] if release.rebuild
+        between.reject(&:rebuild).select { it.version.line(major_parts) == release.version.line(major_parts) }.map(&:id) | [id]
+      end
 
       # Stands for exactly these images and these steps. Whoever presses the button sends it back, so that nobody can approve
       # something that changed after the page was drawn.
