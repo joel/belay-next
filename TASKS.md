@@ -2,37 +2,6 @@
 
 ## Active
 
-### BELAY-0025 — Critical holes may hurry, where the owner wants it
-
-- Status: in-progress
-- Priority: normal
-- Owner: main
-- Created: 2027-01-02
-- Updated: 2027-01-02
-- Requested-by: project-owner
-- Depends-on: none
-- Approval: not-required
-- Approval-packet: none
-- Evidence: spec/engine/hurry_spec.rb
-
-#### Objective
-
-`hurry: critical` for a service: a version that closes a critical hole waits for one day after the owner was told (ADR-0019).
-
-#### Acceptance criteria
-
-- Without the line nothing changes, and nothing uncertain ever hurries
-- The owner is told at least a day before
-- The pull request is merged and released
-
-#### Blockers
-
-- None.
-
-#### Next action
-
-The owner reviews the pull request.
-
 ### BELAY-0022 — The website names a version before it is out
 
 - Status: ready
@@ -183,18 +152,59 @@ A service whose last look was refused still shows "planned" with a date, on the 
 
 Tell a refusal from a passing fault in `Operations::Look#failed`, then let the agenda and the overview read it.
 
+## Waiting
+
+- None.
+
+## Known issues
+
+- None.
+
+## Completed
+
+### BELAY-0025 — Critical holes may hurry, where the owner wants it
+
+- Status: completed
+- Priority: normal
+- Owner: main
+- Created: 2027-01-02
+- Updated: 2027-01-02
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: `spec/engine/hurry_spec.rb`; pull request 3, released in 1.2.0, and turned on for two services of the first server
+
+#### Objective
+
+`hurry: critical` for a service: a version that closes a critical hole waits for one day after the owner was told (ADR-0019).
+
+#### Acceptance criteria
+
+- Without the line nothing changes, and nothing uncertain ever hurries
+- The owner is told at least a day before
+- The pull request is merged and released
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+None.
+
 ### BELAY-0012 — New major versions of two libraries
 
-- Status: ready
+- Status: completed
 - Priority: low
 - Owner: main
 - Created: 2027-01-01
-- Updated: 2027-01-01
+- Updated: 2027-01-02
 - Requested-by: main
 - Depends-on: none
 - Approval: not-required
 - Approval-packet: none
-- Evidence: none yet
+- Evidence: pull request 1, released in 1.2.0. The pages of the demo are byte for byte the same under phlex 2 and 3; on the website two lines of one example changed their colour, for the better
 
 #### Objective
 
@@ -210,17 +220,7 @@ phlex 3 (the page) and rouge 5 (the website), proposed by Dependabot in pull req
 
 #### Next action
 
-Look at the pull request with the page in a browser. Its specs pass.
-
-## Waiting
-
-- None.
-
-## Known issues
-
-- None.
-
-## Completed
+None.
 
 ### BELAY-0020 — The reader scenario that failed once on GitHub
 

@@ -35,3 +35,4 @@
 - 2027-01-01: the public registry and its website, and the first proposal through to the signed list.
 - 2027-01-01: an attack on the registries, 13 repairs.
 - 2027-01-01: 1.1.0 released, and installed on the first server with a private registry. 1.1.1 followed on the same evening.
+- 2027-01-02: 1.2.0 released, and installed on the first server.
