@@ -20,10 +20,11 @@ RSpec.describe Belay::API::Actions do
   end
   let(:agenda) { Belay::Engine::Agenda.new(settings, storage, clock:) }
   let(:woken) { [] }
-  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Fakes::NoPlugins.new, clock:, fingerprint: ->(_) { "files" }) }
+  let(:pages) { Belay::API::Pages.new(settings:, storage:, journals:, agenda:, plugins: Fakes::NoPlugins.new, market:, clock:, fingerprint: ->(_) { "files" }) }
+  let(:market) { Belay::Plugins::Market.new(shelf:, registries: registries(keeper("home").tap { it.publish(plugin) }), given: {}, clock:).tap { it.registries.refresh(older_than: 0) } }
   let(:rescuer) { -> { storage.facts[:halted] = nil } }
   let(:api) do
-    described_class.new(settings:, storage:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:,
+    described_class.new(settings:, storage:, ledger:, pages:, agenda:, history: Belay::Operations::History.new(storage, journals), rescuer:, clock:, market:, plugin_news: nil,
       loop: Struct.new(:wakes) { def wake = wakes << true }.new(woken))
   end
 
@@ -53,6 +54,14 @@ RSpec.describe Belay::API::Actions do
     knows("photos", "3.1.0", release("3.2.0", seen: 1), adopted_at: nil)
     knows("dns", "0.9.0", release("0.9.1"))
     knows("music", "5.0.0", release("6.0.0"))
+    hears("wiki", warning(id: "A", severity: :low, affected: ["< 1.2"], url: "https://example.org/a"), warning(id: "B", severity: :high, affected: ["< 1.1.5"], fixed: ["1.1.5"]),
+      warning(id: "C", affected: [">= 1.0"]), warning(id: "D", affected: ["some"]), warning(id: "E", affected: ["< 1.0"]),
+      warning(id: "end", kind: :end_of_life, affected: ["< 2.0"], on: Date.new(2027, 2, 1)))
+  end
+
+  def hears(id, *list, plugin: "some-list")
+    storage.warnings.wait(id, plugin, about: "", till: clock.now)
+    storage.warnings.save(id, plugin, list, version: "1.1.0", due_at: clock.now)
   end
 
   it_behaves_like "the API"
@@ -81,6 +90,32 @@ RSpec.describe Belay::API::Actions do
     expect(known.keys.to_h { [it, status(it)] }).to eq("wiki" => "planned", "photos" => "new", "dns" => "watched", "music" => "waiting", "mail" => "unknown")
   end
 
+  it "says what is known about the running version, and what the coming one closes" do
+    page = api.call(:service, service: "wiki")
+    expect(page[:next][:version]).to eq "1.2.0"
+    expect(page[:concerns]).to eq(security: 3, ends: "2027-02-01", closes: 2)
+    expect(page[:warnings].map { [it[:id], it[:sure], it[:closed]] }).to eq [["B", true, true], ["A", true, true], ["C", true, false], ["end", true, false], ["D", false, false]]
+    expect(page[:warnings].first).to include(severity: "high", fixed: ["1.1.5"], plugin: "some-list")
+  end
+
+  it "reads and compares the ranges once, and not for every page" do
+    first = api.call(:overview)
+    expect(Belay::Domain::VersionRange).not_to receive(:new)
+    expect_any_instance_of(Belay::Domain::VersionRange).not_to receive(:cover?)
+    expect(api.call(:overview)).to eq first
+  end
+
+  it "compares again once a plugin says something else" do
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 3)
+    hears("wiki", warning(id: "A", affected: ["< 1.2"]))
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 1, closes: 1)
+  end
+
+  it "counts a hole once that two plugins know" do
+    hears("wiki", warning(id: "A", affected: ["< 1.2"]), plugin: "another-list")
+    expect(api.call(:service, service: "wiki")[:concerns]).to include(security: 3, closes: 2)
+  end
+
   it "updates exactly what the owner saw" do
     seen = offer("wiki")
     expect { api.call(:update, service: "wiki", release: "1.2.0", approval: "something else") }.to raise_error(Belay::Fail, /changed in the meantime/)
@@ -97,9 +132,12 @@ RSpec.describe Belay::API::Actions do
   end
 
   it "skips, and takes that back" do
+    storage.facts["told:wiki"] = "1.2.0 asks"
     api.call(:skip, service: "wiki", release: "1.2.0")
+    expect(storage.events.after(0).last).to have_attributes(type: "update.skipped", subject: "wiki", data: include("from" => "1.1.0", "to" => "1.2.0"))
     expect(offer("wiki")[:release]).to eq "2.0.0"
     api.call(:unskip, service: "wiki")
+    expect(storage.facts["told:wiki"]).to be_nil
     expect(offer("wiki")[:release]).to eq "1.2.0"
   end
 

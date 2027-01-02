@@ -2,16 +2,17 @@
 
 module Belay
   module Engine
-    # The one loop that does all the work, one thing after the other: a waiting run, a look around, notes to read, or the
-    # planned time. Nothing in here happens in two threads, so no two jobs can ever get into each other's way.
+    # The one loop that does all the work, one thing after the other: a waiting run, a look around, notes to read, the
+    # planned time, and last of all warnings, which only tell, unless the owner wants to hurry for a critical hole.
+    # Nothing in here happens in two threads, so no two jobs can ever get into each other's way.
     class Loop
       EVERY = 5 # seconds
       AGAIN = 24 * 60 * 60 # seconds until notes that nobody could read are tried once more
       STALE = 8 * 60 * 60 # seconds until a planned run that did not get its turn waits for the next planned time
 
-      def initialize(settings:, storage:, agenda:, worker:, look:, ledger:, clock:)
+      def initialize(settings:, storage:, agenda:, worker:, look:, ledger:, clock:, warnings: -> { false }, hurry: ->(_) {})
         @settings, @storage, @agenda, @worker, @look, @ledger, @clock = settings, storage, agenda, worker, look, ledger, clock
-        @alarm = Thread::Queue.new
+        @warnings, @hurry, @alarm = warnings, hurry, Thread::Queue.new
       end
 
       def run
@@ -33,7 +34,7 @@ module Belay
       end
 
       # Does at most one thing. Returns true when there was something to do.
-      def tick = work || look_around || read_ahead || start_planned
+      def tick = work || look_around || read_ahead || start_planned || warn
 
       private
 
@@ -73,11 +74,18 @@ module Belay
         services.each do |service|
           @look.call(service)
           tell_waiting(service)
+          @hurry.call(service)
           return interrupted if @stopping
         end
         @storage.facts[:checked_at] = @clock.now
       ensure
         @storage.facts[:checking] = nil
+      end
+
+      def warn
+        @warnings.call or return false
+        services.each { @hurry.call(it) }
+        true
       end
 
       # Somebody stopped the engine before it had seen everything. It begins again when it starts.
@@ -132,7 +140,7 @@ module Belay
         return if @storage.facts[key] == question
         @storage.transaction do
           @storage.facts[key] = question
-          @ledger.publish("update.waiting", service, "#{service.title} #{plan.release.version} waits for you: #{reason}", to: plan.release.version.text, url: plan.release.url, why: reason)
+          @ledger.publish("update.waiting", service, "#{service.title} #{plan.release.version} waits for you: #{reason}", from: @storage.cares.fetch(service.id).version&.text, to: plan.release.version.text, url: plan.release.url, why: reason)
         end
       end
 

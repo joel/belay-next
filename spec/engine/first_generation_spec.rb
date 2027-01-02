@@ -59,6 +59,14 @@ RSpec.describe Belay::Engine::FirstGeneration do
     expect(storage.cares.fetch("news").digests).to eq("web" => old, "jobs" => other)
   end
 
+  it "does not believe the pins when something else has started another image" do
+    write("wiki", digest: new, pins: {app: {image: "wiki:1.0.0@#{old}"}})
+    write("news", digest: new, pins: {web: {image: "news/web:1.0.0@#{old}"}, jobs: {image: "news/jobs:1.0.0@#{other}"}})
+    move_in
+    expect(storage.cares.fetch("wiki").digests).to eq("app" => new)
+    expect(storage.cares.fetch("news").digests).to be_empty
+  end
+
   it "does not move while 0.1 has something unfinished, or twice" do
     write("wiki")
     SQLite3::Database.new(path) { it.execute("insert into runs (service, status) values ('wiki', 'running')") }

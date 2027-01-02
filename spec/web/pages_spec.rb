@@ -5,7 +5,8 @@ require_relative "web_helper"
 RSpec.describe "the pages" do
   answers = {
     overview: APIShape::OVERVIEW, service: APIShape::DETAIL, run: APIShape::RUN,
-    plugins: {installed: APIShape.list(APIShape::INSTALLED), available: APIShape.list(APIShape::AVAILABLE), messengers: APIShape.list(APIShape::MESSENGER)}
+    plugins: {installed: APIShape.list(APIShape::INSTALLED), messengers: APIShape.list(APIShape::MESSENGER)},
+    market: APIShape::MARKET, plugin: APIShape::PLUGIN
   }
   let(:clock) { TurnedClock.new }
   let(:demo) { Belay::Web::Demo.new(clock:) }
@@ -66,7 +67,8 @@ RSpec.describe "the pages" do
           expect(browser.get("/services/#{service[:id]}#{page}").status).to eq(200), "#{service[:id]}#{page}"
         end
       end
-      ["/", "/history", "/plugins", *demo.call(:overview)[:history].map { "/runs/#{it[:id]}" }].each { |path| expect(browser.get(path).status).to eq(200), path }
+      offered = Belay::Web::Demo.new(clock:).call(:market)[:plugins].map { "/plugins/#{it[:registry]}/#{it[:name]}" }
+      ["/", "/history", "/plugins", *offered, *demo.call(:overview)[:history].map { "/runs/#{it[:id]}" }].each { |path| expect(browser.get(path).status).to eq(200), path }
     end
   end
 
@@ -189,10 +191,73 @@ RSpec.describe "the pages" do
     expect(browser.text).to include("Everything is paused, so nothing updates by itself.")
   end
 
-  it "shows plugins, and the command that adds one" do
+  it "says in the overview that the last look at a service with a coming update did not work" do
+    overview = demo.call(:overview)
+    photos = overview[:services].find { it[:id] == "photos" }
+    allow(demo).to receive(:call).and_call_original
+    allow(demo).to receive(:call).with(:overview).and_return(overview.merge(services: [photos.merge(error: "app runs another image than its pin says")]))
+    browser.get("/")
+    expect(browser.text).to include("The last look did not work. Open it to see why.", "Tuesday")
+  end
+
+  it "shows plugins, and adds one that may be added here" do
     browser.get("/plugins")
-    expect(browser.text).to include("belay plugin add pypi", "There is no button for this, on purpose.", "It rests until today at 21:00", "It took longer than 20 seconds.", "ntfy")
-    expect(ways.grep(/plugin.*(add|install)/)).to be_empty
+    expect(browser.text).to include("It rests until today at 21:00", "It took longer than 20 seconds.", "ntfy")
+    expect(ways.grep(%r{/add})).to be_empty
+    browser.get("/plugins?q=python")
+    expect(ways).to include "/plugins/belay/pypi"
+    expect(ways).not_to include "/plugins/belay/numbers"
+    browser.get("/plugins/belay/pypi")
+    browser.press("/plugins/belay/pypi/add")
+    expect(browser.follow.status).to eq 200
+    expect(browser.text).to include "Python packages 1.0.0 is here now."
+    browser.get("/plugins/belay/forgejo")
+    expect(browser.text).to include("This needs your server", "It may talk to: files.example.org", "belay plugin update forgejo")
+    expect(ways.grep(%r{/add})).to be_empty
+  end
+
+  it "has no button for a new plugin that gets something from belay.yml, but the reason and the command" do
+    why = "belay.yml gives settings or secrets to pypi already, and only the owner can say that they are for this one"
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      (action == :plugin) ? answer.merge(can: nil, why:, command: "belay plugin add belay/pypi") : answer
+    end
+    browser.get("/plugins/belay/pypi")
+    expect(browser.text).to include("This needs your server", why, "belay plugin add belay/pypi")
+    expect(ways.grep(%r{/add})).to be_empty
+  end
+
+  it "finds a plugin under the name that its registry gives itself, and goes on with the one of belay.yml" do
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      next answer unless action == :market
+      answer.merge(registries: answer[:registries].map { (it[:name] == "team") ? it.merge(listed_as: "our-plugins") : it } + @others.to_a)
+    end
+    expect(browser.get("/plugins/our-plugins/issue-tracker")["location"]).to eq "/plugins/team/issue-tracker?as=our-plugins"
+    expect(browser.follow.status).to eq 200
+    expect(browser.text).to include "The link that led here named the registry our-plugins. That is how this one calls itself; your belay.yml calls it team."
+    ["", "?as=team", "?as=somebody-else"].each { |words| expect(browser.get("/plugins/team/issue-tracker#{words}").body).not_to include "came-as" }
+    expect(browser.get("/plugins/nobodys/issue-tracker").status).to eq 404
+    @others = [{name: "other", listed_as: "our-plugins"}]
+    expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # nobody can tell which one is meant
+    @others = [{name: "our-plugins", listed_as: "x"}]
+    expect(browser.get("/plugins/our-plugins/issue-tracker").status).to eq 404 # belay.yml comes first
+  end
+
+  it "leads nobody from the website of the public registry to another one that took its name" do
+    allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
+      answer = original.call(action, **more)
+      next answer unless action == :market
+      answer.merge(registries: answer[:registries].reject { it[:name] == "belay" }.map { it.merge(listed_as: "belay") })
+    end
+    expect(browser.get("/plugins/belay/issue-tracker").status).to eq 404
+  end
+
+  it "keeps the picture of a stranger in a place where nothing can run" do
+    icon = browser.get("/plugins/belay/pypi/icon.svg")
+    expect([icon.status, icon["content-type"]]).to eq [200, "image/svg+xml"]
+    expect(icon["content-security-policy"]).to start_with("default-src 'none'").and end_with("sandbox")
+    expect(browser.get("/plugins/belay/nothing/icon.svg").status).to eq 404
   end
 
   it "has an answer for an address that leads nowhere" do
@@ -204,13 +269,26 @@ RSpec.describe "the pages" do
     expect(browser.get("/services/router/update").status).to eq 409
   end
 
+  it "says what is known about the running version, what the update closes, and that nothing goes faster" do
+    browser.get("/")
+    expect(browser.text).to include("Closes two security holes", "One known security hole", "Last repairs: 19 February 2027")
+    browser.get("/services/tasks")
+    expect(browser.text).to include("Planned for tomorrow at 10:30. 2.9.2 closes two security holes. It still waits for its day, unless you press the button.",
+      "Known about 2.9.1 High risk Everybody could read a shared list 2.9.2 closes it. Told by the plugin advisories.")
+    browser.get("/services/wiki")
+    expect(browser.text).to include("One warning where Belay cannot tell", "Look yourself whether they are about 1.25.4")
+    browser.get("/services/recipes")
+    expect(browser.text).to not_include("Known about").and not_include("security hole")
+  end
+
   it "shows what strangers wrote as text" do
     evil = "<script>alert(1)</script>"
     allow(demo).to receive(:call).and_wrap_original do |original, action, **more|
       answer = original.call(action, **more)
       next answer unless action == :service
       answer.merge(title: evil, about: evil, error: evil, link: "javascript:alert(1)", steps: [evil], next: answer[:next].merge(version: evil, later: [evil], url: "javascript:alert(1)", opinion: {decision: "go", summary: evil, changes: [evil], steps: [evil], read_at: "2027-01-10T12:00:00+01:00"}),
-        notes: [{version: evil, published_at: nil, url: "javascript:alert(1)", text: evil, breaking: evil, major: true}])
+        notes: [{version: evil, published_at: nil, url: "javascript:alert(1)", text: evil, breaking: evil, major: true}],
+        warnings: [true, false].map { {id: evil, kind: "security", severity: nil, title: evil, url: "javascript:alert(1)", published_at: nil, package: evil, fixed: [evil], on: nil, plugin: evil, sure: it, closed: it} })
     end
     ["/services/paperwork", "/services/paperwork/update"].each do |path|
       expect(browser.get(path).status).to eq 200

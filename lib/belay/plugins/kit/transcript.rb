@@ -8,10 +8,11 @@ module Belay
       # Shows a conversation while it happens, for somebody who wants to see what their plugin really says and hears.
       class Transcript
         WIDTH = 100
-        SHOWN = 5 # versions; the newest are enough to see whether it works
+        SHOWN = 5 # versions or warnings; the newest are enough to see whether it works
 
-        def initialize(out, name)
-          @out, @name = out, name
+        # running: the version to compare warnings with, or nil
+        def initialize(out, name, running: nil)
+          @out, @name, @running = out, name, running
           @margin = [name.length, 7].max + 2
           @started = now
         end
@@ -90,6 +91,7 @@ module Belay
             newest.first(SHOWN).each { |version, note| @out.puts "  #{[version.ljust(12), note.published_at&.strftime("%Y-%m-%d"), note.url, notes(note)].compact.join("  ")}".rstrip }
             @out.puts "  and #{value.size - SHOWN} older ones" if value.size > SHOWN
             @out.puts "It left out #{PlainText.line(@left_out.join(", "), 300)}, because it can only compare one to four numbers." if @left_out.any?
+          in Array then warnings(value)
           in String then @out.puts "Belay understood that #{value} runs."
           in Domain::Verdict
             @out.puts "Belay understood: #{[value.state, value.why].compact.join(", ")}"
@@ -97,6 +99,33 @@ module Belay
           in nil then @out.puts "Delivered."
           end
         end
+
+        def warnings(list)
+          @out.puts "Belay understood #{list.size} #{(list.size == 1) ? "warning" : "warnings"}:"
+          return compared(list) if @running
+          list.first(SHOWN).each { @out.puts "  #{told(it)}" }
+          @out.puts "  and #{list.size - SHOWN} more" if list.size > SHOWN
+          ranges = list.flat_map(&:affected)
+          unclear = ranges.reject { Domain::VersionRange.new(it).readable? }
+          @out.puts "It cannot read #{PlainText.line(unclear.uniq.map { "'#{it}'" }.join(", "), 300)}. For those it says that it cannot tell." if unclear.any?
+          @out.puts "Belay can read #{ranges.size - unclear.size} of #{ranges.size} #{(ranges.size == 1) ? "range" : "ranges"}." if ranges.any?
+        end
+
+        # Every warning, with what Belay would make of it. As on a server, those with one id count as one.
+        def compared(list)
+          concerns = Domain::Concerns.new(list, @running)
+          sure, unclear = concerns.sure, concerns.unclear
+          ids = list.map(&:id).uniq
+          verdicts = {"about #{@running}" => sure.map(&:id), "cannot tell" => unclear.map(&:id)}
+          verdicts["not about #{@running}"] = ids - verdicts.values.flatten
+          list.group_by(&:id).each do |id, same|
+            verdict = verdicts.find { |_, found| found.include?(id) }.first
+            @out.puts "  #{verdict.ljust(@running.text.length + 10)}  #{[id, same.first.severity || same.first.on, same.first.title].compact.join("  ")}  (#{same.flat_map(&:affected).uniq.join(" or ")})"
+          end
+          @out.puts "About #{@running}: #{sure.size}. Not about it: #{verdicts["not about #{@running}"].size}. Cannot tell: #{unclear.size}."
+        end
+
+        def told(warning) = [warning.id, warning.severity || warning.on, warning.title, "about #{warning.affected.join(" or ")}"].compact.join("  ")
 
         def notes(note) = note.text.empty? ? nil : "#{note.text.length} characters of notes"
       end

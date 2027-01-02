@@ -36,6 +36,7 @@ module Belay
           line
           wrong if @service[:error]
           buttons
+          warnings if @service[:warnings].any?
           skipped if @service[:skips].any?
           offer = @next || @service[:notes].any?
           div(class: ["columns", ("columns-alone" unless offer)]) do
@@ -57,6 +58,7 @@ module Belay
             rope = @run ? Rope.of_run(@run) : Rope.of_service(@service)
             render Line.new(rope, size: :large, name: "service-line")
             p(class: "caption") { @run ? @story.caption(@run) : @story.state(@service, stopped: !@frame.halted.nil?) }
+            p(class: "closes") { @story.closes(@service) } if !@run && @story.closes(@service)
             p { go("/runs/#{@run[:id]}", "Follow it live", kind: "button-main") } if @run
             p(class: "quiet") { "After that: #{Words.list(@next[:later])}. Belay goes one major version at a time." } if @next && @next[:later].any?
           end
@@ -141,7 +143,7 @@ module Belay
             fact("Backed up before each update") { facts[:data].any? ? lines(facts[:data].map { it.sub(/\Avolume:/, "volume ") }) : plain("It stores nothing") }
             fact("It works when") { lines(signs_of_life(facts)) }
             fact("Stops with it") { plain Words.list(facts[:with]) } if facts[:with].any?
-            fact("Waits after a release") { plain @words.count(facts[:wait_days], "day") }
+            fact("Waits after a release") { plain "#{@words.count(facts[:wait_days], "day")}#{", or one when it closes a critical hole" if facts[:hurries]}" }
             fact("Fire drill") { plain facts[:drilled_at] ? "passed #{@words.on(facts[:drilled_at])}" : "not done yet" }
             fact("Backups") { plain "#{facts[:backups]} here, the last #{facts[:keep]} are kept" }
           end
@@ -152,6 +154,32 @@ module Belay
             facts[:check] || "its containers keep running",
             *facts[:counts].map { "#{it} did not fall" }, *facts[:plugins].map { "the plugin #{it} agrees" }
           ]
+        end
+
+        # What plugins know about the running version. Belay compares, and says when it cannot.
+        def warnings
+          sure, unclear = @service[:warnings].partition { it[:sure] }
+          section(id: "warnings") do
+            h2 { "Known about #{@service[:version]}" }
+            ul(class: "warnings") { sure.each { warning(it) } } if sure.any?
+            next if unclear.empty?
+            details(class: "release", id: "warnings-unclear") do
+              summary { "#{Words.many(unclear.size, "warning", "warnings")} where Belay cannot tell" }
+              p(class: "quiet text") { "It could not read for certain which versions are meant. Look yourself whether they are about #{@service[:version]}." }
+              ul(class: "warnings") { unclear.each { warning(it) } }
+            end
+          end
+        end
+
+        def warning(warning)
+          url = Markdown.link(warning[:url])
+          li do
+            span(class: ["warning-kind", ("warning-grave" if %w[high critical].include?(warning[:severity]))]) { @story.kind(warning) }
+            div do
+              strong { url ? a(href: url, rel: "noopener noreferrer nofollow", target: "_blank") { warning[:title] } : plain(warning[:title]) }
+              p(class: "quiet") { @story.warning(warning, @next) }
+            end
+          end
         end
 
         def history

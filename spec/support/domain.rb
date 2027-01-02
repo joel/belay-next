@@ -16,6 +16,8 @@ module DomainHelpers
     Belay::Domain::Release.new(version:, tag: version, first_seen_at: NOON - seen * DAY, **facts)
   end
 
+  def warning(**facts) = Belay::Domain::Warning.new(id: "GHSA-1", kind: :security, title: "A page shows too much", affected: ["< 2.0"], **facts)
+
   def opinion(decision = :go, steps: [], **more)
     Belay::Domain::Opinion.new(decision:, summary: "Read.", read_at: NOON, steps:, **more)
   end

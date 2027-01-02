@@ -10,6 +10,7 @@ A **plugin** teaches it something new. It is a folder with a description, `plugi
 | `running` | tells which version runs | a router that is only watched |
 | `check` | looks whether a service really works | "there are still 412 pages" |
 | `event` | hears what Belay did | a message in your home automation |
+| `warnings` | knows security holes and last days of versions | the advisories of a project |
 
 Your program runs in a small container that is made for this one question. **It has no network.** When it needs something from the web, it asks Belay, and Belay fetches it, from the places that your `plugin.yml`
 names. It has no files but its own, and it never sees a password. So people can try a plugin without having to trust you with their server. What that does and does not promise is in [security.md](security.md).
@@ -20,27 +21,29 @@ names. It has no files but its own, and it never sees a password. So people can 
 | [contract.md](contract.md) | every question, answer, field and limit |
 | [manifest.md](manifest.md) | everything that can stand in `plugin.yml` |
 | [testing.md](testing.md) | examples, the test kit, finding mistakes |
+| [events.md](events.md) | a plugin for events that copes with twice and late |
 | [security.md](security.md) | the two locks, and what they do not do |
 | [publishing.md](publishing.md) | giving your plugin to others |
+| [registries.md](registries.md) | keeping a registry of your own |
 
 ## What you need
 
-Docker, and the command `belay`.
+Docker, and the command `belay`. **You do not need a server.** Where Belay is installed, you have both: go on with the next section.
 
-**If Belay is installed here**, you have both. Go on with the next section.
-
-**With Ruby 4**, from a copy of the repository:
+**Anywhere else, with Ruby 4**, take a copy of the code and build the image in which plugins run:
 
 ```sh
 git clone https://github.com/joel/belay-next
 cd belay-next
 bundle install
-docker build -t belay:dev .                  # the image in which plugins run: Ruby, sh and jq
-export BELAY_PLUGIN_IMAGE=belay:dev
+docker build -t belay:dev .                  # the image in which plugins run. Without it, nothing starts
 alias belay="$PWD/plugins/_dev/belay"        # knows "belay plugin ..." and nothing else
+cd ..                                        # your plugin belongs in a folder of its own, not in this copy
 ```
 
-**With Docker alone**, let the image do everything. Build it as above, and then:
+If you have an image of that name already, build under another one, and say it in `BELAY_PLUGIN_IMAGE`.
+
+**With Docker alone**, let the image do everything. Clone and build as above, and then:
 
 ```sh
 belay() {
@@ -74,7 +77,7 @@ It works already. Try it:
 Then make it yours, starting with plugin.yml.
 ```
 
-There is a template for each question: `belay plugin new my-check --answers check`.
+There is a template for each question: `belay plugin new my-check --answers check`. The title is made from the name; `--title "JSON feed"` says it your way.
 
 ### 2. Say what it is, and what it needs
 
@@ -82,7 +85,7 @@ Replace `pypi/plugin.yml` with this. The person who adds your plugin sees these 
 
 <!-- file: plugin.yml -->
 ```yaml
-contract: "0.9"
+contract: "0.10"
 name: pypi
 version: 0.1.0
 title: PyPI
@@ -109,7 +112,7 @@ hosts: [pypi.org]
 This is the whole conversation that we want. Belay speaks in the first and the third line, the plugin in the others:
 
 ```json
-{"belay": "0.9", "ask": "versions", "seconds": 60, "settings": {"package": "some-app"}, "secrets": {}, "service": {"id": "example", "title": "Example"}}
+{"belay": "0.10", "ask": "versions", "seconds": 60, "settings": {"package": "some-app"}, "secrets": {}, "service": {"id": "example", "title": "Example"}}
 {"fetch": {"url": "https://pypi.org/pypi/some-app/json"}}
 {"status": 200, "url": "https://pypi.org/pypi/some-app/json", "headers": {"content-type": "application/json"}, "body": "{\"releases\": {\"3.2.4\": []}}"}
 {"answer": {"versions": [{"version": "3.2.4"}]}}
@@ -305,7 +308,7 @@ On the server:
 ```console
 $ belay plugin add ./pypi
 
-PyPI 0.1.0
+PyPI 0.1.0, from /home/you/pypi, and no registry has looked at it
 Finds the versions of a Python package on pypi.org.
 
   It answers      which versions are out, with their notes. It cannot choose an image or shorten the waiting
@@ -368,12 +371,12 @@ Use `printf` and not `echo` for what came from outside, and let `jq` build all J
 
 ## Good ones to copy from
 
-They come with Belay, in the folder [plugins](../../plugins), and go the same road as yours.
+They are in the public registry, with their files in [joel/belay-plugins](https://github.com/joel/belay-plugins), and go the same road as yours. [Its website](https://joel.github.io/belay-plugins/) shows all of them.
 
 | Plugin | Shows how to |
 | --- | --- |
-| [npm](../../plugins/npm) | keep it small: one request, good errors |
-| [forgejo](../../plugins/forgejo) | let the owner choose the server, and use an optional secret |
-| [numbers](../../plugins/numbers) | write a check |
-| [home-assistant](../../plugins/home-assistant) | pass on events, and cope with one that comes twice |
-| [gotify](../../plugins/gotify) | do it in plain shell with `jq` |
+| [npm](https://github.com/joel/belay-plugins/tree/main/sources/npm) | keep it small: one request, good errors |
+| [forgejo](https://github.com/joel/belay-plugins/tree/main/sources/forgejo) | let the owner choose the server, and use an optional secret |
+| [numbers](https://github.com/joel/belay-plugins/tree/main/sources/numbers) | write a check |
+| [home-assistant](https://github.com/joel/belay-plugins/tree/main/sources/home-assistant) | pass on events, and cope with one that comes twice |
+| [gotify](https://github.com/joel/belay-plugins/tree/main/sources/gotify) | do it in plain shell with `jq` |

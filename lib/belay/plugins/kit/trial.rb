@@ -44,7 +44,7 @@ module Belay
         def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
         def attempt(talk, example, own, wire, extra)
-          talk.ask(example.ask, own:, service: example.service, event: example.event, door: wire.door, extra:)
+          talk.ask(example.ask, own:, service: example.service, event: example.event, door: wire.door, moment: example.moment, extra:)
           nil
         rescue Fail => e
           e

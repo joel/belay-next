@@ -7,6 +7,8 @@ module Belay
     module Views
       # The frame around every page, and the few pieces that several pages use.
       class Page < Phlex::HTML
+        include Pieces
+
         def initialize(frame:)
           @frame = frame
           @words = frame.words
@@ -121,33 +123,7 @@ module Belay
           end
         end
 
-        # --- pieces
-
-        # A button that does something. It is a form, so it works without a script.
-        def press(path, label, kind: nil, fields: {}, **)
-          form(method: "post", action: path) do
-            fields.each { |name, value| input(type: "hidden", name:, value:) unless value.nil? }
-            button(class: ["button", kind], **) { label }
-          end
-        end
-
-        def go(path, label, kind: nil, **) = a(href: path, class: ["button", kind], **) { label }
-
-        def service_path(service, deed = nil)
-          id = service.is_a?(Hash) ? service[:id] : service
-          ["/services/#{Rack::Utils.escape_path(id)}", deed].compact.join("/")
-        end
-
-        def time_of(moment, text) = time(datetime: moment) { text }
-
-        def fact(term, &)
-          div do
-            dt { term }
-            dd(&)
-          end
-        end
-
-        def lines(texts) = texts.each { |text| span(class: "line-of-text") { text } }
+        # --- pieces that need the words of the page
 
         # One thing that happened: when, its shape, and a sentence that leads to the report.
         def past(run)

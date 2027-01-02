@@ -4,10 +4,10 @@ require "timeout"
 
 # A plugin that wants out. Each example runs in the real container, with the real limits.
 RSpec.describe "A hostile plugin", :docker do
-  let(:registry) { Belay::Plugins::Registry.new(File.join(plugin_room, "state")) }
+  let(:shelf) { Belay::Plugins::Shelf.new(File.join(plugin_room, "state")) }
   let(:wire) { web("GET http://192.0.2.9/" => page("hello")) }
-  let(:given) { {"tester" => Struct.new(:settings, :secrets).new({"server" => "http://192.0.2.9"}, {"token" => "the-real-secret"})} }
-  let(:host) { Belay::Plugins::Host.new(registry:, sandbox: DockerSandbox.new, wire:, given:) }
+  let(:given) { {"tester" => written(from: "direct", settings: {"server" => "http://192.0.2.9"}, secrets: {"token" => "the-real-secret"})} }
+  let(:host) { Belay::Plugins::Host.new(shelf:, clearance: Belay::Plugins::Clearance.new(given:, registries:), sandbox: DockerSandbox.new, wire:, given:) }
 
   after { expect(DockerSandbox.left).to eq 0 }
 
@@ -30,7 +30,7 @@ RSpec.describe "A hostile plugin", :docker do
     RUBY
     program = program.sub("def try = yield.to_s\n", "def try\n  yield.to_s\n")
     folder = plugin(files: {"plugin.rb" => program}, run: ["ruby", "/plugin/plugin.rb"], settings: {server: {type: "url", about: "x"}}, hosts: ["{server}"], secrets: {token: {about: "x"}})
-    registry.stage(folder) { registry.install(it, source: "x") }
+    shelf.stage(folder) { shelf.install(it, source: "x", registry: "direct") }
     JSON.parse(host.versions("tester", service, {}).fetch("1.0").text)
   end
 
@@ -80,8 +80,8 @@ RSpec.describe "A hostile plugin", :docker do
       while read -r _; do n=$((n + 1)); done < /tmp/count
       printf '{"answer": {"versions": [{"version": "1.0", "notes": "%s"}]}}\n' "$n"
     SH
-    given.clear
-    registry.stage(plugin(bomb)) { registry.install(it, source: "x") }
+    given["tester"] = written(from: "direct")
+    shelf.stage(plugin(bomb)) { shelf.install(it, source: "x", registry: "direct") }
     expect(host.versions("tester", service, {})["1.0"].text.to_i).to be_between(30, 64)
   end
 
@@ -91,7 +91,7 @@ RSpec.describe "A hostile plugin", :docker do
 
   it "never sees the secret, and cannot have it sent elsewhere" do
     wire = web("GET http://192.0.2.9/" => page("you are the-real-secret"))
-    host = Belay::Plugins::Host.new(registry:, sandbox: DockerSandbox.new, wire:, given:)
+    host = Belay::Plugins::Host.new(shelf:, clearance: Belay::Plugins::Clearance.new(given:, registries:), sandbox: DockerSandbox.new, wire:, given:)
     allow(self).to receive(:host).and_return(host)
     found = inside(<<~RUBY)
       word = ASK["secrets"]["token"]
@@ -126,8 +126,8 @@ RSpec.describe "A hostile plugin", :docker do
   end
 
   it "cannot stay after its answer" do
-    registry.stage(plugin("echo '{\"answer\": {\"versions\": []}}'; trap '' TERM; sleep 300")) { registry.install(it, source: "x") }
-    given.clear
+    shelf.stage(plugin("echo '{\"answer\": {\"versions\": []}}'; trap '' TERM; sleep 300")) { shelf.install(it, source: "x", registry: "direct") }
+    given["tester"] = written(from: "direct")
     started = Time.now
     expect(host.versions("tester", service, {})).to eq({})
     expect(Time.now - started).to be < 8

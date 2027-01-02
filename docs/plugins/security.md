@@ -35,6 +35,7 @@ A perfect container does not help if the answer is obeyed blindly.
 
 - `versions` cannot name an image, a tag or a command. For a service that Belay updates, the versions themselves come from the registry of its image. A plugin adds notes, links and dates, and its dates never shorten the waiting.
 - `check` can only say no. It cannot turn a failed check of Belay into a good one. After going back to the old version it is only reported, so a broken plugin can never stand between you and a service that works.
+- `warnings` are shown and told, and nothing else. They never shorten the waiting, and never start or stop an update, so a false alarm cannot rush a bad version in.
 - `event` hears of facts. It cannot stop or delay anything.
 - All texts lose control characters and hidden letters, and are cut to size.
 
@@ -58,11 +59,14 @@ place of a guess would tell the plugin that it guessed right.
 ## Changes
 
 `belay plugin add` makes a copy, and writes its hash and its `plugin.yml` into `plugins.lock`. When a file changes, the plugin does not start any more until you have added it again. Then Belay shows what it wants more than before.
-Plugins are added on the server only. The web page shows them and cannot add one: otherwise its password would be worth as much as root.
+An update never puts a plugin from another place under the same name.
+
+The page can add a plugin too, within limits that the engine holds, whatever the page sends. It must be in the signed list of a registry that you wrote in `belay.yml`, or in the public one, and bring no image of its own. An update that wants more than
+the version before, a folder and a commit need the command on the server. So somebody who knows the password of the page can only add what a keeper has signed, and that still runs behind both locks.
 
 ## What this does not do
 
-- **A plugin can pass on what it is told**: the names of your services, your settings for it, the events, and for a check whatever the service shows without a login. It can send that to every host you approved. Look at the line *It may
+- **A plugin can pass on what it is told**: the names of your services, for a plugin with warnings also their repositories and images, your settings for it, the events, and for a check whatever the service shows without a login. It can send that to every host you approved. Look at the line *It may
   talk to* before you say yes.
 - **An approved host sees the secret**, as it must. Give a token only the rights that it needs. Belay finds a secret in an answer when it is written plainly, or as an address, a form or JSON would write it. In any other form, such as Base64, the plugin would see it.
 - **A plugin can use a secret, without seeing it**, for any request to that host. One with a token that may delete things can delete things.
@@ -70,6 +74,8 @@ Plugins are added on the server only. The web page shows them and cannot add one
 - **A check can do harm by saying no.** It can hold back every update of its service. After an update it can also have the old version brought back, and what was written in those minutes is lost.
 - **A wrong answer stays wrong.** A source can hide a security update or write nonsense into its notes.
 - **Containers share the kernel** of the server. A hole in the kernel can be a way out. The locks are strong, and they are not a separate machine.
-- **Nobody reviewed it for you.** A licence, a nice icon and passing tests say nothing about intentions. A plugin is a few files: read them.
+- **A signature says where it is from, and not that it is good.** The list of a registry says `ours`, `read` or `checked` for each version. `checked` means that only tests ran. A licence, a nice icon and passing tests say nothing about
+  intentions. A plugin is a few files: read them.
+- **A registry can stop a plugin that does harm**, and then Belay does not start it any more. But somebody has to notice first, and what it has sent away is gone.
 
 Something here is not true? Please report it as [SECURITY.md](../../SECURITY.md) describes, and not in a public issue.

@@ -45,6 +45,13 @@ RSpec.describe Belay::Operations::Recover do
     expect(told.last).to eq "update.installed"
   end
 
+  it "ends a start after a power cut, with the number of the run" do
+    ledger.started(run, services["wiki"])
+    journal.begin(facts)
+    recover
+    expect(storage.events.after(0).map { [it.type, it.data["run"]] }).to eq [["update.started", run.id], ["update.caught", run.id]]
+  end
+
   it "stops everything when the service does not come back" do
     workshop.stack = Fakes::Stack.new(version: "1.0", sick: {"1.0" => "it is broken"})
     storage.runs.change(run.id) { it.enter(:update, at: clock.now) }

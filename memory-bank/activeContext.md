@@ -1,23 +1,29 @@
 # Active context — Belay
 
-- Updated: 2027-01-01
+- Updated: 2027-01-02
 - Updated-by: main
 
 ## Current focus
 
-Everything is on `next`, and both reviews are repaired. Now: the whole acceptance suite once more, the page against a real engine, and then the release and the first server.
+Belay has plugins for everybody, from a public registry and from private ones. BELAY-0025, `hurry: critical`, waits as a pull request.
 
 ## Recent changes
 
-- Recovery is split: services first, books second (ADR-0014).
-- The default of a plugin's setting counts as a word of its author. Secrets are hidden before every cut.
-- Images that nobody needs are deleted; services that could never be copied are refused at the first look.
-- The guide, the website and the acceptance suite are merged.
+- 1.1.0: registries, warnings, the page "Plugins", contract 0.10. The five plugins that came with Belay moved to the repository `belay-plugins`.
+- 1.1.1: Belay reads more of what projects write about the versions that a hole is in.
+- The public registry has 12 plugins, and its website is https://joel.github.io/belay-plugins/. One of them came in as a proposal.
+- The first server runs 1.1.1 with a private registry beside the public one.
 
 ## Next
 
-Release 1.0.0 (BELAY-0010), then move the first server (BELAY-0011).
+- BELAY-0024: nobody is asked about holes in PostgreSQL and nginx, and the page does not say so.
+- BELAY-0023: a proposal from a fork. Nobody from outside has proposed anything yet.
+- BELAY-0022: the website names a version for about an hour before it can be downloaded.
+- BELAY-0019: release notes that come after the image.
+- BELAY-0013: no date for a service that Belay refuses.
+- BELAY-0012: phlex 3 and rouge 5.
 
 ## Open questions
 
 - Does the name `belay-next` stay until the first repository is retired? The owner decides.
+- Models have hashes and no numbers, so a plugin for them has nothing that Belay can compare. Is that worth a change of the contract?

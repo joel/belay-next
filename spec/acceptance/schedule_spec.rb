@@ -37,7 +37,7 @@ RSpec.describe "The planned time", :docker do
   end
 
   it "starts nothing in the quiet hours, but keeps looking" do
-    an_adopted_service(schedule: {quiet: ["14:00-16:00"]})
+    an_adopted_service(clock: "03:00:00", schedule: {quiet: ["02:00-04:00"]}) # it was adopted at three in the afternoon
     publish "1.1.0"
     look
     expect(offer).to include("release" => "1.1.0")

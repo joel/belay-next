@@ -10,7 +10,7 @@ message. In climbing, the belay is the rope that holds you when you fall.
 Look around in a demo with invented services. It needs no settings and touches nothing:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -e BELAY_HOST=0.0.0.0 ghcr.io/joel/belay-next:1.0.0 belay demo
+docker run --rm -p 127.0.0.1:8080:8080 -e BELAY_HOST=0.0.0.0 ghcr.io/joel/belay-next:1.1.1 belay demo
 ```
 
 Then open http://127.0.0.1:8080.
@@ -34,8 +34,8 @@ If the power fails halfway, Belay finishes the story at the next start.
 You need Linux, and Docker 28 or newer with Compose. The engine runs on the server under systemd, and the page in a container:
 
 ```sh
-curl -fsSLO https://github.com/joel/belay-next/releases/download/v1.0.0/install.sh
-sudo sh install.sh 1.0.0
+curl -fsSLO https://github.com/joel/belay-next/releases/download/v1.1.1/install.sh
+sudo sh install.sh 1.1.1
 ```
 
 [Start](docs/guide/start.md) leads you through the rest. It also shows how to run everything in containers.
@@ -65,7 +65,7 @@ services:
 | [Checks](docs/guide/checks.md) | [Security](docs/guide/security.md) | [Commands](docs/guide/commands.md) |
 | [From the first generation](docs/guide/from-the-first-generation.md) | [Limits](docs/guide/limits.md) | [All settings](docs/settings.md) |
 
-Something missing? [Write a plugin](docs/plugins/README.md), in any language. How Belay is built is in [the architecture](docs/architecture.md).
+Something missing? [Add a plugin](docs/guide/plugins.md), or [write one](docs/plugins/README.md), in any language. How Belay is built is in [the architecture](docs/architecture.md).
 
 ## What it does not do
 

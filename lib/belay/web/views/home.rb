@@ -36,7 +36,7 @@ module Belay
         def hero
           section(class: "hero", id: "hero") do
             h1 { @story.headline(@world) }
-            p(class: "lead") { [@story.outlook(@world), @story.looked(@world)].compact.join(" ") }
+            p(class: "lead") { [@story.outlook(@world), @story.holes(@world), @story.looked(@world)].compact.join(" ") }
             next if @world[:services].empty?
             div(class: "actions") do
               press("/all/check", @world[:checking] ? "Looking…" : "Look now", kind: "button-text", disabled: @world[:checking])
@@ -87,13 +87,23 @@ module Belay
           li(class: ["move", "move-#{service[:status]}"], id: "move-#{service[:id]}") do
             div(class: "move-name") do
               h2 { a(href: service_path(service)) { service[:title] } }
-              p(class: "quiet") { @story.state(service) } unless service[:status] == "planned"
-              p(class: "quiet") { extra(service) } if service[:status] == "planned"
+              if service[:error]
+                p(class: "item-wrong") { "The last look did not work. Open it to see why." }
+              else
+                p(class: "quiet") { (service[:status] == "planned") ? extra(service) : @story.state(service) }
+              end
+              concern(service)
             end
             div(class: "move-line") { render Line.new(Rope.of_service(service), name: "move-line-#{service[:id]}") }
             p(class: "move-when") { date(service) }
             div(class: "move-button") { main_button(service) }
           end
+        end
+
+        # Quiet on purpose: a warning is a fact to know, and the plan does not change because of it.
+        def concern(service)
+          words = @story.concern(service) or return
+          p(class: "concern") { words }
         end
 
         # For an update that needs nobody, what the service is says more than the plan.
@@ -157,7 +167,10 @@ module Belay
           li(class: "item", id: "item-#{service[:id]}") do
             named(service)
             span(class: "item-version") { service[:version] || "?" }
-            span(class: ["item-note", ("item-wrong" if service[:error] || service[:status] == "unknown")]) { @story.note(service) }
+            div(class: "item-notes") do
+              span(class: ["item-note", ("item-wrong" if service[:error] || service[:status] == "unknown")]) { @story.note(service) }
+              concern(service)
+            end
           end
         end
 

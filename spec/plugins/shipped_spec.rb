@@ -1,26 +1,44 @@
 # frozen_string_literal: true
 
-# The plugins that come with Belay, and the templates for new ones, have to be good examples.
-RSpec.describe "The plugins of Belay" do
-  shipped = Dir[File.join(Belay::ROOT, "plugins", "[a-z]*")].select { File.directory?(it) }.sort
+# What travels with a release has to be whole and to work, and so have the templates for new plugins.
+RSpec.describe "The plugins that travel with Belay" do
+  registries = Belay::Plugins::Registries
+  carrier = registries::Carriers::Folder.new(registries::Public::COPY)
+  list = registries::List.parse(registries::Envelope.open(carrier.index, registries::Public::KEYS).list)
 
-  it "are the ones that the documentation names" do
-    expect(shipped.map { File.basename(it) }).to eq %w[forgejo gotify home-assistant npm numbers]
+  define_method(:unpacked) do |name, release|
+    folder = File.join(plugin_room, name)
+    registries::Archive.unpack(release.verified(carrier.archive(name, release.version)), folder)
+    FileUtils.chmod_R("a+rX", folder) # the program runs as somebody else
+    folder
   end
 
-  shipped.each do |folder|
-    name = File.basename(folder)
+  it "are in a list that the public registry signed, and every file fits it" do
+    expect { registries::TravellingCopy.new(from: "/nowhere").check }.not_to raise_error
+    expect(list.odd).to be_empty
+  end
 
-    it "describe themselves completely: #{name}" do
-      manifest = Belay::Plugins::Manifest.read(folder)
-      expect(manifest).to have_attributes(name:, own_image?: false, licence: "MIT")
-      checks = Belay::Plugins::Kit::FolderChecks.new(folder, manifest, PluginHelpers::LocalSandbox.new).call.flatten
-      expect(checks.reject { it.state == :ok }).to be_empty
-      expect(Belay::Plugins::Kit::Example.files(folder).map { Belay::Plugins::Kit::Example.read(it) }).not_to be_empty
-    end
+  it "include everything that came with Belay before there were registries" do
+    expect(list.plugins.map(&:name)).to include(*registries::Public::FORMER)
+  end
 
-    it "pass their own tests: #{name}", :docker do
-      expect(Belay::Plugins::Kit::Conformance.new(folder, sandbox: DockerSandbox.new).call.reject { it.state == :ok }).to be_empty
+  list.plugins.each do |plugin|
+    plugin.versions.each do |release|
+      which = "#{plugin.name} #{release.version}"
+
+      it "describe themselves completely: #{which}" do
+        folder = unpacked(plugin.name, release)
+        manifest = Belay::Plugins::Manifest.read(folder)
+        expect(manifest).to have_attributes(name: plugin.name, version: release.version)
+        checks = Belay::Plugins::Kit::FolderChecks.new(folder, manifest, PluginHelpers::LocalSandbox.new).call.flatten
+        expect(checks.reject { it.state == :ok }).to be_empty
+        expect(Belay::Plugins::Kit::Example.files(folder).map { Belay::Plugins::Kit::Example.read(it) }).not_to be_empty
+      end
+
+      it "pass their own tests: #{which}", :docker do
+        checks = Belay::Plugins::Kit::Conformance.new(unpacked(plugin.name, release), sandbox: DockerSandbox.new).call
+        expect(checks.reject { it.state == :ok }).to be_empty
+      end
     end
   end
 

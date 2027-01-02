@@ -21,6 +21,8 @@ module Belay
 
       def last_used_at(entry) = facts(entry)["used_at"]
 
+      def failing?(entry) = facts(entry).fetch("failures", 0).positive?
+
       def well(entry) = change(entry) { {"failures" => 0} }
 
       def failed(entry, error)

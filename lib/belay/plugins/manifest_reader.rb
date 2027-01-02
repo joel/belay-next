@@ -8,7 +8,9 @@ module Belay
     # Turns the text of a plugin.yml into a Manifest. It writes down every mistake and goes on, so that one look shows all
     # of them, each with what to do.
     class ManifestReader
-      KEYS = %w[contract name version title about homepage licence image run answers events settings hosts secrets].freeze
+      KEYS = %w[contract name version title about homepage licence image run answers events settings hosts secrets private].freeze
+      SINCE = "0.10" # of warnings, from, for, private and these events
+      SINCE_EVENTS = %w[warning.found update.skipped service.stayed service.not_adopted].freeze
       NAME = /\A[a-z][a-z0-9-]{1,39}\z/
       FIELD = /\A[a-z][a-z0-9_]{0,39}\z/
       IMAGE = %r{\A(?:sha256:\h{64}|[a-z0-9][a-z0-9._:/-]*(?:@sha256:\h{64})?)\z}
@@ -30,7 +32,8 @@ module Belay
         manifest = Manifest.new(contract:, name: shaped("name", NAME, "small letters, digits and dashes, such as paperwork-pages"),
           version: shaped("version", /\A\d+\.\d+\.\d+\z/, "three numbers, such as 0.1.0"), title: sentence("title", 60), about: sentence("about", 200),
           homepage:, licence: optional_text("licence", 60), image: shaped("image", IMAGE, "belay, or the name of an image with its digest"), run:, answers:,
-          events: events(answers), settings:, hosts:, secrets: secrets(hosts, settings))
+          events: events(answers), settings:, hosts:, secrets: secrets(hosts, settings, answers), private: yes?(@values, "", "private"))
+        needs_newer(manifest)
         raise Mistakes.new(Manifest::FILE, @wrong) if @wrong.any?
         manifest
       end
@@ -74,6 +77,15 @@ module Belay
         return wrong("it needs the contract #{text}, and this Belay speaks #{ours}. Update Belay first") if ([major, minor] <=> [our_major, our_minor]).positive?
         return wrong("it was written for the contract #{text}, and this Belay speaks #{ours}. Ask its author for a newer version") if major < our_major
         text
+      end
+
+      # An older Belay would refuse such a plugin. Its author should hear that before the owners do.
+      def needs_newer(manifest)
+        return if manifest.contract.nil? || manifest.since?(SINCE)
+        new = {"answers: warnings" => manifest.answers?("warnings"), **(manifest.events & SINCE_EVENTS).to_h { ["events: #{it}", true] },
+               "private" => @values.key?("private"), "from" => manifest.settings.values.any?(&:from),
+               "for" => [*manifest.settings.values, *manifest.secrets.values].any? { it.questions.any? }}.select { |_, used| used }.keys
+        wrong("#{new.join(" and ")} came with the contract #{SINCE}. Write contract: \"#{SINCE}\"") if new.any?
       end
 
       def shaped(key, shape, like)
@@ -135,7 +147,7 @@ module Belay
       end
 
       def settings(answers)
-        block("settings", %w[type about per optional default choices]).to_h do |name, facts|
+        block("settings", %w[type about per optional default choices from for]).to_h do |name, facts|
           wrong("settings.#{name} looks like a secret. Put it under secrets; then your program never sees it, and cannot lose it") if SECRET.match?(name)
           [name, setting(name, facts, answers)]
         end
@@ -147,19 +159,34 @@ module Belay
         wrong("#{place}.type must be one of #{Setting::TYPES.join(", ")}") unless Setting::TYPES.include?(type)
         wrong("#{place}.about is missing. Say in a few words what to write there") if facts["about"].to_s.strip.empty?
         wrong("#{place}.per can only be service") unless [nil, "service"].include?(facts["per"])
-        wrong("#{place}.per: an event does not belong to the settings of a service, so a plugin for events cannot ask per service") if facts["per"] && answers == ["event"]
+        wrong("#{place}.per: an event does not belong to the settings of a service, so a plugin for events cannot ask per service") if facts["per"] && [answers, Array(facts["for"])].include?(["event"])
         wrong("#{place}.choices must list the possible values, and only for the type choice") unless (type == "choice") == (facts["choices"].is_a?(Array) && facts["choices"].any?)
-        setting = Setting.new(name:, type:, about: PlainText.line(facts["about"], 200), per: facts["per"], optional: yes?(facts, place), default: facts["default"],
-          choices: Array(facts["choices"]).map(&:to_s))
+        setting = Setting.new(name:, type:, about: PlainText.line(facts["about"], 200), per: facts["per"], optional: yes?(facts, "#{place}."), default: facts["default"],
+          choices: Array(facts["choices"]).map(&:to_s), from: from(facts, place, type), questions: questions(facts, place, answers))
         setting.read(setting.default) if setting.default && Setting::TYPES.include?(type)
         setting
       rescue ArgumentError => e
         wrong("#{place}.default #{e.message}", setting)
       end
 
-      def yes?(facts, place)
-        value = facts.fetch("optional", false)
-        [true, false].include?(value) ? value : wrong("#{place}.optional must be true or false", false)
+      # Those that it is for, as one word or as a list. Without "for", it is for all.
+      def questions(facts, place, answers)
+        return [] unless facts.key?("for")
+        named = Array(facts["for"])
+        return named if named.any? && (named - answers).empty?
+        wrong("#{place}.for must name one or more of the questions under answers: #{answers.join(", ")}", [])
+      end
+
+      def from(facts, place, type)
+        source = facts["from"] or return
+        return wrong("#{place}.from must be one of #{Setting::SOURCES.keys.join(", ")}") unless Setting::SOURCES.key?(source)
+        return source if facts["per"] == "service" && type == "text"
+        wrong("#{place}.from is something that each service has, so it needs per: service and the type text")
+      end
+
+      def yes?(facts, place, key = "optional")
+        value = facts.fetch(key, false)
+        [true, false].include?(value) ? value : wrong("#{place}#{key} must be true or false", false)
       end
 
       def hosts(values, place, settings)
@@ -175,8 +202,8 @@ module Belay
         values.uniq
       end
 
-      def secrets(hosts, settings)
-        block("secrets", %w[hosts place optional about]).to_h do |name, facts|
+      def secrets(hosts, settings, answers)
+        block("secrets", %w[hosts place optional about for]).to_h do |name, facts|
           place = "secrets.#{name}"
           wrong("#{place}.about is missing. Say what it is for, and which rights it needs") if facts["about"].to_s.strip.empty?
           where = facts.fetch("place", "header Authorization")
@@ -184,7 +211,8 @@ module Belay
             wrong("#{place}.place must be a header such as \"header Authorization\", or url, or body")
             where = "url"
           end
-          [name, Secret.new(name:, hosts: secret_hosts(facts["hosts"], place, hosts, settings), place: where, optional: yes?(facts, place), about: PlainText.line(facts["about"], 200))]
+          [name, Secret.new(name:, hosts: secret_hosts(facts["hosts"], place, hosts, settings), place: where, optional: yes?(facts, "#{place}."), about: PlainText.line(facts["about"], 200),
+            questions: questions(facts, place, answers))]
         end
       end
 

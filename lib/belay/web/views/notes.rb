@@ -23,7 +23,17 @@ module Belay
           when :heading then (rest[0] < 3) ? h4 { inline(rest[1]) } : h5 { inline(rest[1]) }
           when :text then p { inline(rest[0]) }
           when :code then pre(tabindex: "0") { code { rest[0] } }
+          when :table then grid(*rest)
           when :list then public_send(rest[0]) { rest[1].each { |item| li { inline(item) } } }
+          end
+        end
+
+        def grid(head, rows)
+          div(class: "notes-table", tabindex: "0") do
+            table do
+              thead { tr { head.each { |cell| th(scope: "col") { inline(cell) } } } }
+              tbody { rows.each { |row| tr { row.each { |cell| td { inline(cell) } } } } }
+            end
           end
         end
 
@@ -33,6 +43,7 @@ module Belay
             when :text then plain rest[0]
             when :code then code { rest[0] }
             when :strong then strong { inline(rest[0]) }
+            when :em then em { inline(rest[0]) }
             when :link then a(href: rest[0], rel: "noopener noreferrer nofollow", target: "_blank") { inline(rest[1]) }
             end
           end

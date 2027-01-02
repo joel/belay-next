@@ -29,7 +29,7 @@ of those, only one added real isolation afterwards, and it used containers.
 * It has no network at all. It asks the engine for a URL, and the engine fetches it, only from hosts that the owner approved.
 * It never sees a secret. It gets a random stand-in, which the engine replaces in one declared place.
 * Its answer is limited too. A source cannot name an image or shorten the waiting. A check can only say no.
-* Plugins are added on the server, never from the web page. Otherwise the password of the page would be worth as much as root.
+* Plugins are added on the server, never from the web page. Otherwise the password of the page would be worth as much as root. (Changed by [ADR-0016](0016-the-page-may-add-what-a-trusted-registry-signed.md): the page may add what a trusted registry signed.)
 
 ### Consequences
 

@@ -6,9 +6,10 @@ module Belay
     class Pages
       KEPT_RUNS = 40
 
-      def initialize(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint:)
+      def initialize(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint:)
         @settings, @storage, @journals, @agenda, @plugins, @clock, @fingerprint = settings, storage, journals, agenda, plugins, clock, fingerprint
-        @history = Operations::History.new(storage, journals)
+        @known = {} # {service id => [[version, lists], Concerns]}
+        @history, @stall = Operations::History.new(storage, journals), Stall.new(market, clock:)
       end
 
       def overview
@@ -26,7 +27,7 @@ module Belay
         plan, back = @agenda.plan(service), @history.way_back(service)
         service(service, plan:, back:).merge(
           notes: notes(service), back: back && way_back(service, back), safety: safety(service),
-          steps: plan ? plan.steps.map(&:in_words) : [], history: @storage.runs.recent(limit: 15, service_id: service.id).map { run(it) }
+          warnings: warnings(service, plan), steps: plan ? plan.steps.map(&:in_words) : [], history: @storage.runs.recent(limit: 15, service_id: service.id).map { run(it) }
         )
       end
 
@@ -37,8 +38,12 @@ module Belay
       def plugins
         facts, troubles = @storage.facts, @storage.deliveries.troubles
         messengers = @settings.messengers.keys.map { {name: it, last_error: troubles[it]&.first, last_sent_at: time(facts["sent:#{it}"])} }
-        {installed: @plugins.installed.map { installed(it) }, available: @plugins.available.map { manifest(it) }, messengers:}
+        {installed: @plugins.installed.map { installed(it) }, messengers:}
       end
+
+      def market = @stall.market.merge(looking: !!@storage.facts[:looking_for_plugins])
+
+      def plugin(registry, name) = @stall.plugin(registry, name, asked: services.any? { it.plugins.key?(name) })
 
       def events(after)
         {events: @storage.events.after(after).map { {seq: it.seq, id: it.id, type: it.type, subject: it.subject, at: time(it.at), data: it.data.transform_keys(&:to_sym)} }}
@@ -61,7 +66,7 @@ module Belay
           version: care.version&.text, since: time(care.since), checked_at: time(care.checked_at), error: care.error,
           status:, paused: care.paused, adopted_at: time(care.adopted_at), setup_changed: care.setup_changed?, skips: care.skips.transform_keys(&:to_sym),
           busy: open && {run: open.id, kind: open.kind.to_s, status: open.status.to_s, stage: open.stage&.to_s},
-          next: plan && upcoming(plan), last: @storage.runs.recent(limit: 1, service_id: service.id).first&.then { run(it) },
+          next: plan && upcoming(plan), concerns: concerns(care, plan), last: @storage.runs.recent(limit: 1, service_id: service.id).first&.then { run(it) },
           can: buttons(service, care, plan, open, (back == :unknown) ? @history.way_back(service) : back)
         }
       end
@@ -91,9 +96,37 @@ module Belay
         release = plan.release
         {
           release: plan.id, version: release.version.text, rebuild: release.rebuild, major: plan.major, url: release.url, published_at: time(release.published_at),
-          ready_at: time(plan.ready_at), slot: time(plan.slot), blocked: plan.blocked&.to_s, because: plan.because, newest: plan.newest.version.text,
+          ready_at: time(plan.ready_at), hurried: plan.hurried, slot: time(plan.slot), blocked: plan.blocked&.to_s, because: plan.because, newest: plan.newest.version.text,
           later: plan.later.map(&:text), approval: plan.approval, opinion: opinion(plan.opinion)
         }
+      end
+
+      # What plugins say about the running version, compared with the coming one at this moment. It changes nothing above. Kept from
+      # page to page, as long as the answers and the version are the same.
+      def known(care)
+        about = [care.version, @storage.warnings.of(care.service_id).values]
+        before, known = @known[care.service_id]
+        return known if before == about
+        Domain::Concerns.new(about.last.flatten, care.version).tap { @known[care.service_id] = [about, it] }
+      end
+
+      def concerns(care, plan)
+        known, today = known(care), @clock.now.to_date
+        {security: known.sure.count(&:security?), ends: known.ends(today)&.on&.iso8601, closes: known.closed_by(plan&.release&.version).count(&:security?)}
+      end
+
+      # The worst first, and at the end those where Belay cannot tell.
+      def warnings(service, plan)
+        care = @storage.cares.fetch(service.id)
+        known, answers = known(care), @storage.warnings.of(service.id)
+        closed = known.closed_by(plan&.release&.version)
+        sure = known.sure.sort_by { -(Domain::Warning::SEVERITIES.index(it.severity) || -1) }
+        [*sure.map { [it, true] }, *known.unclear.map { [it, false] }].map do |warning, certain|
+          {
+            id: warning.id, kind: warning.kind.to_s, severity: warning.severity&.to_s, title: warning.title, url: warning.url, published_at: time(warning.published_at),
+            package: warning.package, fixed: warning.fixed.reject(&:empty?), on: warning.on&.iso8601, plugin: answers.find { |_, list| list.include?(warning) }.first, sure: certain, closed: closed.include?(warning)
+          }
+        end
       end
 
       def opinion(opinion)
@@ -133,22 +166,16 @@ module Belay
         words = check.url ? "#{check.url} answers#{" with '#{check.contains}'" if check.contains}" : ("its containers run and the log shows no error" if check.log_fail)
         {
           data: service.data, check: words, counts: service.counts.map { it.what || "a count in #{it.service}" }, with: service.companions, updates: service.updates,
-          plugins: check.plugins.keys, wait_days: service.wait / 86_400.0, backups: @journals.of(service.id).count(&:backed_up?), keep: service.keep,
+          plugins: check.plugins.keys, wait_days: service.wait / 86_400.0, hurries: service.hurries?, backups: @journals.of(service.id).count(&:backed_up?), keep: service.keep,
           drilled_at: time(@storage.cares.fetch(service.id).drilled_at)
-        }
-      end
-
-      def manifest(manifest)
-        {
-          name: manifest.name, title: manifest.title, about: manifest.about, version: manifest.version, homepage: manifest.homepage,
-          answers: manifest.answers, events: manifest.events, hosts: manifest.hosts, secrets: manifest.secrets
         }
       end
 
       def installed(plugin)
         name = plugin.manifest.name
-        users = services.select { it.plugins.key?(name) }
-        manifest(plugin.manifest).merge(hosts: plugin.hosts, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
+        heard = @storage.warnings.services_of(name) # nobody has to name a plugin for warnings
+        users = services.select { it.plugins.key?(name) || heard.include?(it.id) }
+        @stall.manifest(plugin.manifest).merge(@stall.news(plugin.entry)).merge(hosts: plugin.hosts, kept_out: plugin.kept_out, used_by: users.map(&:id), resting: time(plugin.resting), last_error: plugin.last_error, last_used_at: time(plugin.last_used_at))
       end
 
       def time(value) = value&.getlocal&.iso8601

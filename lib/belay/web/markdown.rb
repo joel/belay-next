@@ -9,7 +9,8 @@ module Belay
     # not understood stays visible as text.
     #
     # Blocks:  [:heading, level, inline] [:text, inline] [:list, :ul or :ol, [inline]] [:code, text]
-    # Inline:  [[:text, text] [:code, text] [:strong, inline] [:link, url, inline]]
+    #          [:table, [inline], [[inline]]] with the head first, and then the rows
+    # Inline:  [[:text, text] [:code, text] [:strong, inline] [:em, inline] [:link, url, inline]]
     class Markdown
       LIMIT = 60_000 # characters; more than that nobody reads in a page
 
@@ -18,6 +19,7 @@ module Belay
       INLINE = /
         (?<tick>`{1,3})(?<code>[^`]++)\k<tick>
         | \*\*(?<strong>[^*]++)\*\* | __(?<strong>[^_]++)__
+        | \*(?<em>[^*\s]++(?:\s++[^*\s]++)*+)\*
         | !?\[(?<label>[^\[\]]*+)\]\([ ]?<?(?<url>[^\s)<>\[\]]++)>?(?>[^)]{0,200})\)
         | (?<tag><\/?[a-zA-Z][a-zA-Z0-9]*+(?:\s[^<>]*+)?\/?>)
         | (?<bare>https:\/\/[^\s<>)\]]++)
@@ -25,6 +27,8 @@ module Belay
       FENCE = /\A\s*(?:```|~~~)/
       HEADING = /\A\s{0,3}(\#{1,6})\s+(.+?)\s*#*\z/
       ITEM = /\A\s*(?:([-*+])|\d+[.)])\s+(.*)\z/
+      CELLS = /(?:[^|\\]++|\\.?)*+\|?/ # one cell after the other; \| is a letter of a cell
+      UNDER_HEAD = /\A\s*\|(?:\s*:?-+:?\s*\|)+\s*\z/
       RULE = /\A\s*([-*_])(?:\s*\1){2,}\s*\z/
 
       # A link that a page may show: to another site, encrypted, and without a name and password that pretend to be one.
@@ -35,7 +39,11 @@ module Belay
         nil
       end
 
-      def self.blocks(text) = new(text).blocks
+      def self.blocks(text)
+        new(text).blocks
+      rescue Regexp::TimeoutError
+        [[:code, text.to_s.scrub.delete("\r\0")[0, LIMIT]]]
+      end
 
       def initialize(text)
         text = text.to_s.scrub.delete("\r\0")
@@ -55,14 +63,32 @@ module Belay
       def read(line)
         case line
         when FENCE then code
+        when /\A\s*\|/ then @lines.first&.match?(UNDER_HEAD) ? table(line) : words(line)
         when HEADING then heading($1.size, $2)
         when ITEM then item(($1) ? :ul : :ol, $2)
         when RULE, /\A\s*\z/ then pause
         when /\A\s{2,}/ then @list ? @list.last.concat([[:text, " "]], inline(line.strip)) : @paragraph << line.strip
-        else
-          @list = nil
-          @paragraph << line.strip
+        else words(line)
         end
+      end
+
+      def words(line)
+        @list = nil
+        @paragraph << line.strip
+      end
+
+      def table(head)
+        finish
+        @lines.shift
+        rows = @lines.take_while { it.match?(/\A\s*\|/) }
+        @lines.shift(rows.size)
+        head = cells(head)
+        # A row is as wide as the head, whatever its author wrote.
+        @blocks << [:table, head, rows.map { |row| cells(row).values_at(*head.each_index).map { it || [] } }]
+      end
+
+      def cells(line)
+        line.strip.delete_prefix("|").scan(CELLS).reject(&:empty?).map { inline(it.delete_suffix("|").gsub("\\|", "|").strip) }
       end
 
       def code
@@ -113,6 +139,7 @@ module Belay
         return [[:code, found[:code]]] if found[:code]
         return [] if found[:tag]
         return [[:strong, inline(found[:strong])]] if found[:strong]
+        return [[:em, inline(found[:em])]] if found[:em]
         return linked(found[:bare], [[:text, short(found[:bare])]]) if found[:bare]
         found[:label].empty? ? [] : linked(found[:url], inline(found[:label]))
       end

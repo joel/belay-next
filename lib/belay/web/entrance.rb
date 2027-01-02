@@ -16,16 +16,17 @@ module Belay
 
       # Sends somebody who is not signed in to the right form, and remembers where they wanted to go.
       def show_in(visit)
-        return Reply.once_more(visit.own_path(visit.path)) if visit.from_elsewhere? && visit.session.nil?
+        return Reply.once_more(visit.own_path(visit.path)) if visit.worth_again?
         return Reply.to("/setup") unless @door.account?
         back = visit.own_path(visit.path)
-        Reply.to((back == "/" || !visit.get?) ? "/login" : "/login?back=#{Rack::Utils.escape(back)}")
+        words = {"back" => (back unless back == "/" || !visit.get?), Visit::AGAIN => ("1" if visit.again?)}.compact
+        Reply.to(words.empty? ? "/login" : "/login?#{Rack::Utils.build_query(words)}")
       end
 
       def login(visit)
         return Reply.to("/setup") unless @door.account?
         back = visit.own_path(visit.get? ? visit.query("back") : visit.field("back"))
-        return Reply.once_more("/login") if visit.from_elsewhere? && visit.session.nil?
+        return Reply.once_more("/login") if visit.worth_again?
         return Reply.to(back) if inside?(visit)
         return form(visit, :login, back:) if visit.get?
         case guess(visit) { @door.password?(given(visit, "password")) }
@@ -60,6 +61,9 @@ module Belay
         @door.change_password(given(visit, "password"))
         let_in(visit, "/")
       end
+
+      # Asked once more before something that counts. true, false, or :tired after too many wrong tries.
+      def sure?(visit) = guess(visit) { @door.password?(given(visit, "password")) }
 
       def logout(visit)
         @door.close(visit.session) if visit.session

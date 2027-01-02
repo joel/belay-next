@@ -99,7 +99,9 @@ For a service that Belay updates, the image comes from the compose file.
 | `github` | `owner/repository` with the release notes | none |
 | `image` | For a watched service: the image, without a version | |
 | `versions` | Ask a [plugin](#plugins) for versions, such as `{ npm: { package: some-app, channel: stable } }`. Then only the versions that it names count, also when `github` is set | none |
+| `warnings` | For [plugins](#plugins) that know security holes and last days. Each is asked about every service by itself when it finds all it needs, such as `github`. Write its settings when it does not, as in `{ some-list: { product: photos } }`, or `{ some-list: off }` | asked |
 | `wait_days` | Its own waiting time | the one in `schedule` |
+| `hurry` | `critical`: a version that closes a critical security hole waits for [one day](guide/waiting-and-schedule.md#when-a-hole-is-critical) and not for all of its days. Only with `mode: auto`, and it needs a [plugin](#plugins) that warns | `never` |
 | `majors` | `ask`: major versions always wait for you. `auto`: they go in when the reader has no objection | `auto` |
 | `major` | How many parts of the number make a major version: `2` for `2026.12.1` | the first part, or two when it is 0 |
 
@@ -165,7 +167,7 @@ notify:
 ## Plugins
 
 Plugins find versions, check services and react to what happens. Under `plugins` is what one needs to know for the whole server; what it needs for one service is there, under
-`versions`, `check.plugins` or `running`. Each plugin explains its own settings.
+`versions`, `check.plugins`, `running` or `warnings`. Each plugin explains its own settings.
 
 ```yaml
 plugins:
@@ -175,6 +177,37 @@ plugins:
 ```
 
 [Secrets](#secrets) are written as in `notify`. Belay refuses a setting that looks like one.
+
+`from` names the registry that the lines are meant for. Without it that is `belay`, the public one; `direct` stands for a plugin that you added from a folder or a commit. When another plugin with the
+same name is installed, Belay does not start it, so it never gets these settings and secrets.
+
+### Registries
+
+Under `registries` is where plugins may come from besides the public registry, such as the one of your team. Each has a name that you choose.
+
+| Setting | Meaning |
+| --- | --- |
+| `url` | `https://…` (`http://…` only for an address at home), `git@host:path` or `ssh://git@host:port/path`, or a folder on this server |
+| `key` | The public key of its keeper, or a list of them. What is not signed with it does not count. Two registries cannot have the same key |
+| `login` | A file. For `https` it holds the value of the header `Authorization`, such as `Bearer …`; for git, the private half of a deploy key |
+| `host_key` | For git, and needed there: the key of the server, as `ssh-keyscan` prints it after the name |
+| `page` | `false`: plugins from here are only added with the command |
+
+`belay: off` takes the public registry away.
+
+```yaml
+registries:
+  team:
+    url: "ssh://git@git.example.org:2222/team/plugins.git"
+    key: "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    login: /etc/belay/secrets/team-registry
+    host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  shed: { url: /srv/plugins, key: "ed25519:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=" }
+plugins:
+  team-issues:
+    from: team
+    secrets: { token: /etc/belay/secrets/team-issues }
+```
 
 ## The reader
 

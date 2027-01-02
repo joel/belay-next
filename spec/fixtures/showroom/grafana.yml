@@ -1,0 +1,76 @@
+publisher: { name: "Quiet Harbour", url: "https://git.example.org/quiet-harbour" }
+source: https://git.example.org/quiet-harbour/belay-grafana
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#c98a1b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l3.5-4 3 2.5L19 7"/><path d="M14 4v16" stroke-dasharray="2 2.5"/></svg>
+versions:
+  - version: 0.1.1
+    added: "2026-12-20T09:00:00Z"
+    review: read
+    manifest: |
+      contract: "0.9"
+      name: grafana
+      version: 0.1.1
+      title: Marks in Grafana
+      about: Draws a line into your graphs at each update, so that “what changed at half past ten?” has an answer.
+      homepage: https://git.example.org/quiet-harbour/belay-grafana
+      licence: Apache-2.0
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event]
+      events:
+        - update.installed
+        - update.caught
+        - service.went_back
+
+      settings:
+        server: { type: url, about: "the address of Grafana" }
+        tags: { default: belay, about: "the words by which a panel finds the marks" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { about: "the token of a service account that may write annotations" }
+  - version: 0.1.0
+    added: "2026-12-14T09:00:00Z"
+    review: read
+    manifest: |
+      contract: "0.9"
+      name: grafana
+      version: 0.1.0
+      title: Marks in Grafana
+      about: Draws a line into your graphs at each update, so that “what changed at half past ten?” has an answer.
+      homepage: https://git.example.org/quiet-harbour/belay-grafana
+      licence: Apache-2.0
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event]
+      events:
+        - update.started
+        - update.installed
+        - update.caught
+        - service.went_back
+
+      settings:
+        server: { type: url, about: "the address of Grafana" }
+        tags: { default: belay, about: "the words by which a panel finds the marks" }
+
+      hosts: ["{server}"]
+
+      secrets:
+        token: { about: "the token of a service account that may write annotations" }
+readme: |
+  # Marks in Grafana
+
+  Each update becomes an *annotation*: a thin line through all graphs, with the name of the service and both versions.
+
+  ## In Grafana
+
+  1. Create a service account with the role **Editor**, and a token for it.
+  2. In a dashboard, add an annotation query for the tag `belay`.
+
+  ## Good to know
+
+  - An update that was caught gets a mark as well. It says that the old version is back.
+  - It never changes or removes a mark.

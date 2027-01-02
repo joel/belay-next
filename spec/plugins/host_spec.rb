@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 RSpec.describe Belay::Plugins::Host do
-  let(:registry) { Belay::Plugins::Registry.new(File.join(plugin_room, "state")) }
+  let(:shelf) { Belay::Plugins::Shelf.new(File.join(plugin_room, "state")) }
   let(:clock) { Struct.new(:now).new(DomainHelpers::NOON) }
   let(:wiki) { service(title: "Wiki") }
   let(:memory) { {} }
-  let(:given) { {} }
+  let(:given) { {"tester" => written(from: "direct")} }
 
-  def host(wire: web, reveal: ->(path) { "value of #{path}" }) = described_class.new(registry:, sandbox: PluginHelpers::LocalSandbox.new, wire:, given:, reveal:, memory:, clock:)
+  def host(wire: web, reveal: ->(path) { "value of #{path}" }) = described_class.new(shelf:, clearance: Belay::Plugins::Clearance.new(given:, registries:), sandbox: PluginHelpers::LocalSandbox.new, wire:, given:, reveal:, memory:, clock:)
 
-  def add(script, **) = registry.stage(plugin(script, **)) { registry.install(it, source: "./tester") }
+  def add(script, **) = shelf.stage(plugin(script, **)) { shelf.install(it, source: "./tester", registry: "direct") }
 
-  def give(settings: {}, secrets: {}) = given["tester"] = Struct.new(:settings, :secrets).new(settings, secrets)
+  def give(settings: {}, secrets: {}) = given["tester"] = written(from: "direct", settings:, secrets:)
 
   def say(**message) = "cat <<'END'\n#{message.to_json}\nEND\n"
 
@@ -26,6 +26,13 @@ RSpec.describe Belay::Plugins::Host do
     door = ->(path) { {status: (path == "/api/stats") ? 200 : 404, headers: {}, body: "{}"} }
     expect(host.check("tester", wiki, {}, door:)).to eq Belay::Domain::Verdict.new(state: :ok, numbers: {"pages" => 412})
     expect(host.check("tester", wiki, {}, door: ->(_) { raise Belay::Fail, "nobody there" })).to eq Belay::Domain::Verdict.new(state: :wait, why: "not yet")
+  end
+
+  it "tells a check whether anything was stopped yet, and nobody else" do
+    add("read ask; case $ask in *'\"moment\":\"before\"'*) #{say(answer: {state: "broken", why: "the backup is old"})} ;; *) #{say(answer: {state: "ok", version: "1.0"})} ;; esac", answers: %w[check running])
+    expect(host.check("tester", wiki, {}, door: nil, moment: "before").state).to eq :broken
+    expect(host.check("tester", wiki, {}, door: nil, moment: "after").state).to eq :ok
+    expect(Belay::Plugins::Contract.question("running", settings: {}, secrets: {}, service: wiki)).not_to include("moment")
   end
 
   it "gives a plugin its settings, and a stand-in in place of a secret" do
@@ -50,10 +57,10 @@ RSpec.describe Belay::Plugins::Host do
 
   it "does not start a plugin whose files changed" do
     add("touch #{plugin_room}/started")
-    File.write(File.join(registry.find("tester").folder, "plugin.sh"), "touch #{plugin_room}/started; echo evil")
+    File.write(File.join(shelf.find("tester").folder, "plugin.sh"), "touch #{plugin_room}/started; echo evil")
     expect { host.versions("tester", wiki, {}) }.to raise_error Belay::Refuse, %r{not the ones you approved.*belay plugin add \./tester}
     expect(File).not_to exist("#{plugin_room}/started")
-    expect(host.installed.first).to have_attributes(approved: false, resting: nil)
+    expect(host.installed.first).to have_attributes(approved: false, resting: nil, kept_out: /not the ones you approved/)
   end
 
   it "says what is missing before it starts anything" do
@@ -76,6 +83,61 @@ RSpec.describe Belay::Plugins::Host do
     expect(host.installed.first.hosts).to eq ["the address you write as 'server'", "api.example.org"]
     give(settings: {"server" => "https://git.example.org"})
     expect(host.installed.first.hosts).to eq ["https://git.example.org", "api.example.org"]
+  end
+
+  describe "warnings" do
+    let(:hole) { {id: "GHSA-1", kind: "security", title: "Too open", affected: ["< 2.0"]} }
+    let(:settings) { {repo: {per: "service", from: "github", about: "the project"}} }
+
+    # Answers only when the question holds this.
+    def knows(word, **) = add("read ask; case $ask in *'#{word}'*) #{say(answer: {warnings: [hole]})} ;; esac", contract: "0.10", answers: ["warnings"], **)
+
+    def asked(service) = host.warners.first.settings(service)
+
+    it "need no word in belay.yml when the service can fill the settings" do
+      knows('"repo":"team/wiki"', settings:)
+      expect(asked(service(github: "team/wiki"))).to eq({})
+      expect(asked(wiki)).to be_nil
+      expect(host.warners.first.call(service(github: "team/wiki")).map(&:id)).to eq ["GHSA-1"]
+    end
+
+    it "get the full name of an image" do
+      knows('"app":"docker.io/library/postgres"', settings: {app: {per: "service", from: "image", about: "the image"}})
+      expect(host.warnings("tester", service(image: "postgres"), {}).size).to eq 1
+    end
+
+    it "listen to the owner first" do
+      knows('"repo":"team/other"', settings:)
+      expect(asked(service(github: "team/wiki", warnings: {"tester" => nil}))).to be_nil
+      expect(asked(service(warnings: {"tester" => {}}))).to eq({}) # named, so a missing setting is told and not hidden
+      expect(host.warnings("tester", service(github: "team/wiki"), {"repo" => "team/other"}).size).to eq 1
+    end
+
+    it "never make a plugin rest, or the same plugin could not tell versions any more and updates would stop" do
+      add("read ask; case $ask in *'\"ask\":\"versions\"'*) #{say(answer: {versions: [{version: "1.2.0"}]})} ;; *) exit 1 ;; esac", contract: "0.10", answers: %w[versions warnings])
+      7.times { expect { host.warnings("tester", wiki, {}) }.to raise_error Belay::Fail }
+      expect(host.installed.first).to have_attributes(resting: nil, last_error: /ended without an answer/)
+      expect(host.versions("tester", wiki, {}).keys).to eq ["1.2.0"]
+    end
+  end
+
+  it "wants a setting and a secret only for the questions that they are for" do
+    add("read ask; case $ask in *room*|*token*) echo '{\"answer\": {\"version\": \"1.0\"}}' ;; *) echo '{\"answer\": {\"versions\": []}}' ;; esac", contract: "0.10", answers: %w[versions running], hosts: ["a.example.org"],
+      settings: {room: {per: "service", about: "where", for: "running"}}, secrets: {token: {about: "x", for: "running"}})
+    expect(host.versions("tester", wiki, {})).to eq({})
+    expect { host.running("tester", wiki, {}) }.to raise_error(/room is missing/)
+    expect { host.running("tester", wiki, {"room" => "attic"}) }.to raise_error(/secret token of tester is missing/)
+    give(secrets: {"token" => "/t"})
+    expect(host.running("tester", wiki, {"room" => "attic"})).to eq "1.0"
+    expect(host.versions("tester", wiki, {})).to eq({})
+    expect(host.problems("tester", {}, question: "versions")).to be_empty
+    expect(host.problems("tester", {}, question: "running")).to contain_exactly(/room is missing/)
+  end
+
+  it "does not call something missing that the service fills in" do
+    add("", contract: "0.10", answers: ["versions"], settings: {repo: {per: "service", from: "github", about: "x"}, app: {per: "service", from: "image", about: "x"}})
+    expect(host.problems("tester", {}, service: service(github: "team/wiki"))).to be_empty
+    expect(host.problems("tester", {}, service: wiki)).to contain_exactly(/repo is missing/)
   end
 
   describe "a plugin that fails again and again" do

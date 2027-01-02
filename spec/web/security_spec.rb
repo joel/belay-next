@@ -105,8 +105,19 @@ RSpec.describe "who may do what" do
 
     # A strict cookie does not travel with a link from a message, so the page asks itself for the address once more.
     it "follows a link from elsewhere without asking for the password again" do
-      expect(browser.get("/runs/38", "HTTP_SEC_FETCH_SITE" => "cross-site")["refresh"]).to eq "0;url=/runs/38"
+      expect(browser.get("/runs/38", "HTTP_SEC_FETCH_SITE" => "cross-site")["refresh"]).to eq "0;url=/runs/38?once=1"
       expect(browser.get("/runs/38", "HTTP_SEC_FETCH_SITE" => "same-origin")["location"]).to eq "/login?back=%2Fruns%2F38"
+    end
+
+    it "asks itself only once, also when the browser says each time that the visit is from elsewhere" do
+      there = {"HTTP_SEC_FETCH_SITE" => "cross-site"}
+      expect(browser.get("/runs/38?once=1", **there)["location"]).to eq "/login?back=%2Fruns%2F38&once=1"
+      form = browser.get("/login?back=%2Fruns%2F38&once=1", **there)
+      expect([form.status, form["refresh"]]).to eq [200, nil]
+      expect(form.body).to include('name="back"', 'value="/runs/38"')
+      expect(browser.get("/login", **there)["refresh"]).to eq "0;url=/login?once=1"
+      expect(browser.get("/login?once=1", **there)["refresh"]).to be_nil
+      expect(browser.get("/?once=1", **there)["location"]).to eq "/login?once=1"
     end
   end
 

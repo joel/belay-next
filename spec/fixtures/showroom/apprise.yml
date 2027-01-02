@@ -1,0 +1,41 @@
+publisher: { name: "Lantern Lab", url: "https://lantern.example.org" }
+source: https://git.example.org/lantern/belay-apprise
+icon: |
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3d7fae" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>
+versions:
+  - version: 0.1.0
+    added: "2026-12-16T09:00:00Z"
+    review: read
+    manifest: |
+      contract: "0.9"
+      name: apprise
+      version: 0.1.0
+      title: Apprise
+      about: One door to about a hundred services that carry messages, among them mail, Matrix and MQTT.
+      homepage: https://git.example.org/lantern/belay-apprise
+      licence: MIT
+
+      image: belay
+      run: [ruby, /plugin/plugin.rb]
+      answers: [event]
+      events:
+        - update.waiting
+        - update.installed
+        - update.refused
+        - update.caught
+        - updates.halted
+
+      settings:
+        server: { type: url, about: "the address of your Apprise API" }
+        key: { default: belay, about: "the name under which Apprise keeps your addresses" }
+
+      hosts: ["{server}"]
+readme: |
+  # Apprise
+
+  Hands each message to your own [Apprise API](https://github.com/caronc/apprise-api), which passes it on to wherever you read such things.
+
+  ## Good to know
+
+  - The addresses and passwords of the services stay in Apprise. Belay knows none of them.
+  - Apprise says "sent" when one of several services took the message.

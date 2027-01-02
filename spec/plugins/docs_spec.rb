@@ -44,13 +44,27 @@ RSpec.describe "docs/plugins" do
     end
   end
 
+  it "has a plugin for events that passes its tests" do
+    files = pages["events"].scan(/<!-- file: (\S+) -->\n^```\w*\n(.*?)^```$/m).to_h
+    template = Dir[File.join(Belay::ROOT, "plugins/_template/common/*")].to_h { [File.basename(it), File.read(it)] }
+    checks = Belay::Plugins::Kit::Conformance.new(plugin(files: template.merge(files)), sandbox: PluginHelpers::LocalSandbox.new).call
+    expect(checks.reject { it.state == :ok }.map { [it.name, it.advice] }).to be_empty
+  end
+
+  it "says of each range in the table of the contract what Belay says" do
+    rows = pages["contract"][/^\| Text \| Why \|\n.*?\n\n/m].lines.drop(2)
+    texts = rows.flat_map { it.split(/(?<!\\)\|/)[1].to_s.scan(/`"(.+?)"`/).flatten }.map { it.gsub("\\|", "|") }
+    expect(texts.size).to be > 15
+    expect(texts.select { Belay::Domain::VersionRange.new(it).readable? }).to be_empty
+  end
+
   describe "the contract" do
     it "shows only what Belay says and understands" do
       ask = nil
       kinds = blocks("contract").select { |language, *| language == "json" }.flat_map { |_, text, _| text.lines }.map do |line|
         said = JSON.parse(line)
         if (ask = said["ask"] || ask) && said["ask"]
-          real = contract.question(ask, settings: said["settings"], secrets: said["secrets"], service: (service if said["service"]), event: (event if said["event"]))
+          real = contract.question(ask, settings: said["settings"], secrets: said["secrets"], service: (service if said["service"]), event: (event if said["event"]), moment: said["moment"])
           expect(said).to match(real.merge("service" => an_instance_of(Hash), "event" => an_instance_of(Hash)).slice(*real.keys))
           expect(said.fetch("service", said["event"]).keys).to eq real.fetch("service", real["event"]).keys
           "ask #{ask}"
@@ -70,16 +84,26 @@ RSpec.describe "docs/plugins" do
       expect(kinds.uniq).to include(*contract::QUESTIONS.flat_map { ["ask #{it}", "answer #{it}"] }, "reply", "refusal", "fetch", "error")
     end
 
+    it "names the fixed values of the test kit" do
+      fixed = Belay::Plugins::Kit::Example
+      expect(pages["contract"]).to include("`#{fixed::ID}`", "`#{fixed::TIME.iso8601}`", "`data.run` is `#{fixed::RUN}`")
+    end
+
     it "names every event, and no other" do
-      listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| (.+) \|$/).to_h
-      listed.delete("data.text")
+      listed = pages["contract"].scan(/^\| `([a-z]+\.[a-z_]+)` \| ([^|]+) \| [^|]+ \|$/).to_h
       expect(listed).to eq Belay::Domain::Event::TYPES
+    end
+
+    it "says the same about the data of each event in both places" do
+      table = ->(page) { pages[page][/^\| `type` \| when \|.*?\n\n/m] || pages[page][/^\| `type` \| when \|.*/m] }
+      expect(table.call("events").strip).to eq table.call("contract").strip
+      expect(EventData.documented.keys).to eq Belay::Domain::Event::TYPES.keys
     end
 
     it "has the real limits and the real version" do
       seconds = contract::SECONDS
       expect(pages["contract"]).to include("version **#{Belay::ReleaseInfo::CONTRACT}**", "| #{contract::FETCHES}, redirects included |", "| #{contract::REPLY / 1024 / 1024} MB |", "| #{contract::LINE / 1024 / 1024} MB |",
-        "| #{contract::LOG / 1024} KB |", "| versions in one answer | #{contract::VERSIONS} |", "| #{contract::NOTES} characters |", "| #{contract::WHY} characters |", "| `numbers` | #{contract::NUMBERS} |", "| #{Belay::Plugins::Wire::SECONDS} seconds |",
+        "| #{contract::LOG / 1024} KB |", "| versions in one answer | #{contract::VERSIONS} |", "| #{contract::NOTES} characters |", "| #{contract::WHY} characters |", "| `numbers` | #{contract::NUMBERS} |", "| #{contract::WARNINGS}, with #{contract::RANGES} ranges each |", "| #{contract::WARNED / 1024} KB |", "| #{contract::TITLE} characters |", "less than #{Belay::Domain::Warning::SOON} days", "| #{Belay::Plugins::Wire::SECONDS} seconds |",
         "#{seconds["versions"]} seconds for `versions`, #{seconds["running"]} for `running`, #{seconds["check"]} for `check`, #{seconds["event"]} for `event`")
     end
 
@@ -93,6 +117,7 @@ RSpec.describe "docs/plugins" do
     expect(shown).not_to be_empty
     shown.each { |text| expect { Belay::Plugins::Manifest.parse(text) }.not_to raise_error }
     Belay::Plugins::ManifestReader::KEYS.each { expect(pages["manifest"]).to match(/`#{it}`/) }
+    %w[from for].each { expect(pages["manifest"]).to include("| `#{it}` |") }
     Belay::Plugins::Setting::TYPES.each { expect(pages["manifest"]).to include("`#{it}`") }
   end
 

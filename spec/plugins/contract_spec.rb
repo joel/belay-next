@@ -64,6 +64,47 @@ RSpec.describe Belay::Plugins::Contract do
     end
   end
 
+  describe "warnings" do
+    let(:hole) { {id: "GHSA-1", kind: "security", title: "Too open", affected: [">= 3.0, < 3.8.2"]} }
+
+    def warnings(*list) = answer("warnings", warnings: list)
+
+    it "become values of the domain" do
+      found = warnings({**hole, severity: "high", url: "https://example.org/1", published: "2026-12-20T10:00:00Z", package: "wiki", fixed: ["3.8.2"]},
+        {id: "end", kind: "end_of_life", title: "Wiki 3 ends", affected: [">= 3, < 4"], on: "2029-11-08"})
+      expect(found.first).to have_attributes(kind: :security, severity: :high, package: "wiki", published_at: Time.utc(2026, 12, 20, 10), on: nil)
+      expect(found.last).to have_attributes(kind: :end_of_life, severity: nil, on: Date.new(2029, 11, 8))
+      expect(warnings).to eq []
+    end
+
+    it "say exactly what is missing" do
+      {id: /warnings\[0\]\.id is missing/, title: /\.title is missing/, kind: /\.kind must be one of security, end_of_life/, affected: /\.affected must be a list/}.each do |field, sentence|
+        expect { warnings(hole.except(field)) }.to raise_error Belay::Fail, sentence
+      end
+      expect { warnings({**hole, severity: "moderate"}) }.to raise_error Belay::Fail, /low, medium, high, critical, not "moderate"/
+      expect { warnings({**hole, kind: "end_of_life"}) }.to raise_error Belay::Fail, /\.on must be the last day/
+      expect { warnings({**hole, kind: "end_of_life", on: "2029-13-08"}) }.to raise_error Belay::Fail, /\.on must be the last day/
+    end
+
+    it "pass on a range that nobody can read, and never an empty list, which would look like 'not affected'" do
+      expect(warnings({**hole, affected: ["", "some"]}).first.affected).to eq ["", "some"]
+      expect { warnings({**hole, affected: []}) }.to raise_error Belay::Fail, /affected is empty/
+    end
+
+    it "cannot be endless, and half a range is one that nobody can read" do
+      expect { warnings(*[hole] * 301) }.to raise_error Belay::Fail, /newest 300 at most/
+      expect(warnings({**hole, affected: ["< 1.0"] * 20}).first.affected.size).to eq 20
+      expect { warnings({**hole, affected: ["< 1.0"] * 21}) }.to raise_error Belay::Fail, /affected holds 21 texts, and 20 are allowed/
+      long = warnings({**hole, affected: ["< 1.0, " * 100]}).first
+      expect(long.affected.first.length).to be <= described_class::TITLE
+      expect(long.about?(Belay::Domain::Version["2.0"])).to be_nil
+    end
+
+    it "are looked through for typing errors" do
+      expect(described_class.strangers("warnings", "answer", {"warnings" => [{"id" => "1", "severty" => "x"}]})).to eq %w[answer.warnings[0].severty]
+    end
+  end
+
   it "knows a version that runs" do
     expect(answer("running", version: "7.16.2")).to eq "7.16.2"
     expect { answer("running", version: "latest") }.to raise_error Belay::Fail, /one to four numbers/

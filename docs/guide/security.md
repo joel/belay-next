@@ -21,7 +21,8 @@ and with it the commands that you declared for it in `belay.yml`, and the variab
 - **Give it a host name of its own**, and write it in `BELAY_URL`. Browsers send a cookie to every port of a host. So another app on the same name would receive the one that signs you in to Belay.
 - **Behind a proxy**, set `BELAY_PROXIES` to the number of proxies. Without it, all visitors share one address, and eight wrong tries by anybody lock out every new browser.
 - **Leave the port on 127.0.0.1.** If it can be reached without the proxy, a visitor can invent an address for each try, and guess passwords without a limit.
-- Nobody can add a plugin or change a setting there. Both happen on the server, because they are worth as much as root.
+- Nobody can change a setting there, or add a program of their choice. A plugin can be added there only when a registry in `belay.yml`, or the public one, has signed it. The page asks for the password once more, and
+  an update that wants more rights needs the command on the server. The engine checks all of that, so a page that somebody has taken over cannot skip it. `page: false` at a [registry](../settings.md#registries) keeps its plugins off the page.
 
 ## Why a plugin cannot reach the network
 
@@ -46,7 +47,8 @@ If the engine runs as another user than root, that user must own the folder and 
 
 - **Backups and copies hold everything that your services hold**, and they are not encrypted. Their folders are for the engine's user only. A copy is deleted right after the drill or the update.
 - **The reader sends release notes to Anthropic**, with the names of your variables, and after a failure also the log. It is off until you switch it on. See [what it gets to see](release-notes.md#what-the-reader-gets-to-see).
-- **Belay itself reports nothing to anybody.** It asks the registries of your images, GitHub when you name a project, and the places you wrote under `notify` and `plugins`.
+- **Belay itself reports nothing to anybody.** It asks the registries of your images, GitHub when you name a project, the places you wrote under `notify` and `plugins`, and once a day the registries of plugins for
+  their lists. It fetches the whole list, so nobody learns what you look for or what you have. `belay: off` under `registries` ends that for the public one.
 
 ## Where the images come from
 
@@ -55,7 +57,7 @@ Belay installs exactly the image it has looked at, by its checksum. If somebody 
 To see where a release of Belay itself comes from:
 
 ```sh
-gh attestation verify belay-1.0.0-linux-x86_64.tar.gz --repo joel/belay-next
+gh attestation verify belay-1.1.1-linux-x86_64.tar.gz --repo joel/belay-next
 ```
 
 Found a hole? [SECURITY.md](../../SECURITY.md) says how to report it.

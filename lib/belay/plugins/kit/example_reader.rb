@@ -2,15 +2,17 @@
 
 require "json"
 require "psych"
+require "time"
+require "uri"
 
 module Belay
   module Plugins
     module Kit
       # Reads the YAML of one example. Like the manifest, it is read to the end, and all mistakes are shown together.
       class ExampleReader
-        KEYS = %w[name ask settings secrets service event web expect].freeze
+        KEYS = %w[name ask settings secrets service event moment web expect].freeze
         ANSWER = %w[status headers body json file error].freeze
-        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => []}.freeze
+        EXPECT = {"versions" => %w[versions], "running" => %w[version], "check" => %w[state why numbers], "event" => [], "warnings" => %w[warnings]}.freeze
         REQUEST = %w[method url headers body json].freeze
 
         def initialize(path)
@@ -23,7 +25,7 @@ module Belay
           ask = @values["ask"]
           wrong("ask must be one of #{Contract::QUESTIONS.join(", ")}") unless Contract::QUESTIONS.include?(ask)
           example = Example.new(path: @path, name: @values["name"] || File.basename(@path, ".yml").tr("-_", " "), ask:, settings: block("settings"),
-            secrets: block("secrets").transform_values(&:to_s), service: service(ask), event: event(ask), web: web, expect: expect(ask))
+            secrets: block("secrets").transform_values(&:to_s), service: service(ask), event: event(ask), moment: moment(ask), web: web, expect: expect(ask))
           raise Mistakes.new(short, @wrong) if @wrong.any?
           example
         end
@@ -68,11 +70,28 @@ module Belay
         def event(ask)
           return (wrong("event is only for ask: event") if @values.key?("event")) unless ask == "event"
           facts = {"type" => "update.installed", "subject" => "wiki", "text" => "Wiki runs 1.25.0 now", "data" => {}, **block("event")}
-          unknown(facts, %w[type subject text data], "event.")
+          unknown(facts, %w[id type subject time text data], "event.")
           known = Domain::Event::TYPES.keys
           return wrong("event.type: #{facts["type"]} is not one of #{known.join(", ")}") unless known.include?(facts["type"])
-          Domain::Event.new(id: "01890a5d-ac96-774b-bcce-b302099a8057", type: facts["type"], subject: facts["subject"], at: Time.utc(2027, 1, 10, 11, 0),
-            data: {**facts["data"], "text" => facts["text"]})
+          title = {"title" => facts["subject"].to_s.capitalize} if facts["subject"]
+          run = {"run" => Example::RUN} if Domain::Event::OF_A_RUN.include?(facts["type"])
+          Domain::Event.new(id: event_id(facts.fetch("id", Example::ID)), type: facts["type"], subject: facts["subject"], at: event_time(facts.fetch("time", Example::TIME)),
+            data: {**title, **run, **facts["data"], "text" => facts["text"]}.compact)
+        end
+
+        def event_id(id) = (id.is_a?(String) && !id.empty?) ? id : wrong("event.id must be a text, such as \"#{Example::ID}\"", Example::ID)
+
+        # YAML makes a time of it by itself, unless it stands in quotes.
+        def event_time(time)
+          time.is_a?(Time) ? time : Time.iso8601(time.to_s)
+        rescue ArgumentError
+          wrong("event.time must be a time with a zone, such as \"#{Example::TIME.iso8601}\"", Example::TIME)
+        end
+
+        def moment(ask)
+          value = @values.fetch("moment", "after")
+          return wrong("moment is only for ask: check") if @values.key?("moment") && ask != "check"
+          Contract::MOMENTS.include?(value) ? value : wrong("moment must be #{Contract::MOMENTS.join(" or ")}")
         end
 
         # {"GET https://…" => {status:, headers:, body:} or {error:}}
@@ -80,8 +99,15 @@ module Belay
           block("web").to_h do |asked, facts|
             method, url = asked.include?(" ") ? asked.split(" ", 2) : ["GET", asked]
             wrong("web: '#{asked}' must be an address, or a method and an address, such as \"POST https://…\"") unless Contract::METHODS.include?(method) && url.match?(/\A(?:https?|service):/)
-            ["#{method} #{url}", answer(asked, facts)]
+            ["#{method} #{written(url)}", answer(asked, facts)]
           end
+        end
+
+        # As Belay sends it: the gate reads every address the same way.
+        def written(url)
+          url.start_with?("http") ? URI.parse(url).to_s : url
+        rescue URI::Error
+          url
         end
 
         def answer(asked, facts)
@@ -99,10 +125,17 @@ module Belay
           wrong("there is no file examples/#{facts["file"]}", "")
         end
 
+        # YAML 1.1 reads the word "on" as true, also where it is the name of a field: the last day of a warning.
+        def last_day(warning)
+          return warning unless warning.is_a?(Hash)
+          warning.transform_keys { (it == true) ? "on" : it }
+        end
+
         def expect(ask)
           facts = block("expect")
           wrong("expect is missing. Say what the plugin should answer, such as versions: [{ version: \"1.25.0\" }]") if facts.empty?
           unknown(facts, [*EXPECT.fetch(ask, []), "error", "requests"], "expect.")
+          facts = facts.merge("warnings" => facts["warnings"].map { last_day(it) }) if ask == "warnings" && facts["warnings"].is_a?(Array)
           requests = facts["requests"]
           return facts if requests.nil?
           return wrong("expect.requests must be a list", facts) unless requests.is_a?(Array) && requests.all?(Hash)

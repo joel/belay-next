@@ -29,7 +29,8 @@ module Acceptance
 
     def initialize(driver = Acceptance.driver)
       @driver = driver
-      @root = File.realpath(Dir.mktmpdir("bat-"))
+      # Not below /tmp, as on Linux: Docker in Docker puts an empty /tmp of its own over it, and would not see these files.
+      @root = File.realpath(Dir.mktmpdir("bat-", (Dir.tmpdir == "/tmp") ? "/var/tmp" : nil))
       api, registry, @port = free_ports(3)
       @daemon = Daemon.new(root:, api_port: api, ports: [registry, @port])
       @registry = Registry.new(@daemon, registry)
@@ -78,6 +79,13 @@ module Acceptance
 
     def kill_engines = @engines.each(&:kill)
 
+    # For whoever reads about a failure on another machine, where this world is gone by then.
+    def last_words
+      return [] if @engines.empty? # a spec with a Docker of its own
+      said = @engines.flat_map { ["The engine (#{File.basename(it.log)}) said last:", *it.last_words.lines(chomp: true)] }
+      [*said, "The stand-in for GitHub was asked:", *(github.diary.empty? ? ["nothing"] : github.diary.last(5))]
+    end
+
     # Names of everything on the daemon that is neither the project nor the registry.
     def leftovers
       containers = daemon.docker!("ps", "-a", "--format", "{{.Names}}").split.reject { it == "registry" || it.start_with?("notes-") }
@@ -95,6 +103,7 @@ module Acceptance
       daemon.docker!("network", "prune", "-f")
       daemon.sh!("rm -rf #{root}/apps #{root}/belay* #{root}/classic*")
       registry.clear
+      github.forget
       @engines = []
       @engine = new_engine(driver, "belay")
     end

@@ -11,6 +11,8 @@ module Belay
         return plugin(service, *probe.plugin.first) if probe.plugin.any?
         answer = said(probe)
         answer[probe.match, 1] or raise Fail, "it tells no version: #{Redaction.hide(answer).strip[0, 80].inspect}"
+      rescue Regexp::TimeoutError
+        raise Fail, "the pattern of running.match takes too long. Write a simpler one"
       end
 
       private

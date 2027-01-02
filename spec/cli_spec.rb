@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "sqlite3"
 require "stringio"
 require "tmpdir"
 require "yaml"
@@ -14,11 +15,13 @@ RSpec.describe Belay::CLI do
   let(:answers) { {} }
   let(:asked) { [] }
 
+  let(:written) { {} } # more for belay.yml
+
   def belay(*words)
-    File.write("#{@folder}/belay.yml", YAML.dump(
+    File.write("#{@folder}/belay.yml", YAML.dump(written.merge(
       "state" => "#{@folder}/state", "backups" => "#{@folder}/backups", "socket" => "#{@folder}/s",
       "services" => {"news" => {"mode" => "watch", "image" => "example/news", "running" => {"container" => "news"}, "versions" => {"npm" => {"package" => "news"}}}}
-    ))
+    )))
     described_class.new(out:, err:, input: typed, env: {"BELAY_CONFIG" => "#{@folder}/belay.yml", "PATH" => ENV["PATH"]}).call(words)
   end
 
@@ -65,6 +68,41 @@ RSpec.describe Belay::CLI do
     expect(belay("config")).to eq 1
     expect(out.string).to match(/refused +news: the plugin npm is not installed. Add it with: belay plugin add npm/)
     expect(File.exist?("#{@folder}/state")).to be false
+  end
+
+  it "refuses a registry with a key of the public one once and with the reason, and so does the engine before it does anything" do
+    written["registries"] = {"mirror" => {"url" => "/srv/mirror", "key" => Belay::Plugins::Registries::Public::KEYS.last}}
+    %w[config engine].each do |command|
+      err.truncate(err.rewind)
+      expect(belay(command)).to eq 1
+      expect(err.string).to match(/\Athe registry mirror in belay\.yml has a key of the public one/i)
+    end
+    expect(out.string).to eq ""
+    expect(File.exist?("#{@folder}/state")).to be false
+  end
+
+  it "keeps the lists of registries with the person, where there is no Belay and no belay.yml" do
+    there = false
+    allow(File).to receive(:exist?).and_call_original
+    allow(File).to receive(:exist?).with("/var/lib/belay") { there }
+    allow(Process).to receive(:euid).and_return(501)
+    allow(Belay::Plugins::Registries).to receive(:new).and_call_original
+    help = -> { described_class.new(out:, err:, env: {"BELAY_CONFIG" => "#{@folder}/nothing.yml", "HOME" => @folder}).call(["plugin"]) }
+    help.call
+    expect(Belay::Plugins::Registries).to have_received(:new).with("#{@folder}/.cache/belay/registries", any_args)
+    there = true
+    help.call
+    expect(Belay::Plugins::Registries).to have_received(:new).with("/var/lib/belay/registries", any_args)
+  end
+
+  it "lists what it took over from Belay 0.1, one service on each line" do
+    FileUtils.mkdir_p("#{@folder}/old")
+    SQLite3::Database.new("#{@folder}/old/belay.db") do |db|
+      db.execute_batch("create table kv (key text primary key, value text); create table versions (service text, version text, digest text); create table runs (status text);")
+      db.execute("insert into kv values ('service:news', ?)", [JSON.generate(version: "1.0.0", paused: true)])
+    end
+    expect(belay("move-in", "#{@folder}/old")).to eq 0
+    expect(out.string).to eq "news: 1.0.0, paused\n"
   end
 
   it "installs what is on offer, with the approval that belongs to it, and follows the run" do

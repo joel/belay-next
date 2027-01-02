@@ -1,6 +1,6 @@
 # From the first generation
 
-Stop Belay 0.1, give the new one a state folder of its own, and run `belay move-in`. It takes over which services passed their fire drill, their versions, what you skipped, and the history. Your services go on running meanwhile, and there is a way back.
+Stop Belay 0.1, give the new one a state folder of its own, and run `belay move-in`. It takes over which services passed their fire drill, their versions, and what you skipped or paused. Your services go on running meanwhile, and there is a way back.
 
 **Never run both at the same time.** They would update the same services against each other. The new `compose.yaml` uses the same names as the old one: the project `belay`, and the containers `belay-engine` and `belay-web`. So with containers
 the new ones replace the old ones, and the password of the page stays, because it is in the same volume.
@@ -24,7 +24,7 @@ cp belay.yml classic/
 sudo mv /var/lib/belay /var/lib/belay-classic
 
 # 2. take the new compose.yaml, and set your folder and TZ in it as before
-curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.0.0/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/joel/belay-next/v1.1.1/compose.yaml
 
 # 3. the settings: this names what has to change, with the new lines
 docker compose run --rm engine belay config
@@ -64,7 +64,7 @@ install, and take it over before the engine starts:
 ```sh
 sudo mv /var/lib/belay /var/lib/belay-classic
 sudo mv /etc/belay/belay.yml /etc/belay/belay-classic.yml # so that the new engine does not start yet
-sudo sh install.sh 1.0.0
+sudo sh install.sh 1.1.1
 sudo cp /etc/belay/belay-classic.yml /etc/belay/belay.yml
 sudo belay config
 sudo belay move-in /var/lib/belay-classic
@@ -77,8 +77,9 @@ If your compose folders belong to you, [the engine must run as you](start.md#the
 
 - **Everything waits for three days again.** The new one counts from the moment it first saw a version itself.
 - **"Go back…" is not there** until the next update. The new one cannot use the old backups, but they are still in `/var/lib/belay-classic/backups`.
+- **The list of past updates starts empty.** The old one stays in `/var/lib/belay-classic/belay.db`.
 - **Typing errors in `belay.yml` are mistakes now**, also where 0.1 said nothing. [The new names](../settings.md#coming-from-belay-01).
-- **npm is a [plugin](../plugins/README.md)**, and it comes with Belay.
+- **npm is a [plugin](../plugins/README.md)**. It is in the public registry, and a copy travels with Belay, so this works without internet too. You allow it once: `belay plugin add npm`.
 
 ## Back to 0.1
 

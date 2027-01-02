@@ -21,7 +21,8 @@ Act
   belay works-again            you repaired a service that Belay could not bring back
 
 Extend
-  belay plugin                 add, write and test plugins
+  belay plugin                 find, add, write and test plugins
+  belay registry               keep a registry of plugins of your own
 
 Run
   belay engine                 the engine; needs Docker
@@ -36,7 +37,7 @@ Coming from Belay 0.1
 The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
 ```
 
-Most commands talk to the engine, so it must be running. `config`, `help`, `version`, `demo` and `plugin` work without it. Only one engine can run for one state folder.
+Most commands talk to the engine, so it must be running. `config`, `help`, `version`, `demo`, `plugin` and `registry` work without it. Only one engine can run for one state folder.
 
 ## Look
 
@@ -62,6 +63,19 @@ The columns are the name, what runs, what Belay thinks of it, and what is next.
 - `belay works-again` is for [the one case](when-belay-stops.md) in which Belay stopped everything.
 
 Skipping a version, pausing and resuming exist only on the page.
+
+## Plugins
+
+| | |
+| --- | --- |
+| `belay plugin search WORDS` | looks in the lists that are on your server. The words go nowhere |
+| `belay plugin show NAME` | what it may do, its versions, and what it needs in `belay.yml` |
+| `belay plugin add NAME` | shows what it may do, asks, and adds it. `home/NAME` is the one of the registry `home`, and `NAME@1.2.0` a certain version |
+| `belay plugin update` | brings what is newer, shows what it wants more, and asks for each |
+| `belay plugin list` | what is here, and what its registry says about it |
+| `belay plugin remove NAME` | takes it away |
+
+[The guide to plugins](plugins.md) shows the same on the page. `new`, `test`, `run` and `publish` are for [people who write plugins](../plugins/README.md), and `belay registry` is for [people who keep a registry](../plugins/registries.md).
 
 ## In scripts
 

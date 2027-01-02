@@ -48,16 +48,17 @@ module Belay
         def honest(outcome)
           return proper(outcome) unless outcome.answer?
           case @example.ask
-          when "check" then (outcome.said["state"] == "ok") ? ["It said ok although the service did not answer properly. Answer wait, or an error"] : []
+          when "check" then (outcome.said["state"] == "ok") ? ["It said ok although it got no proper answer. Answer wait, or an error"] : []
           when "event" then ["It said that the message arrived, and it did not. Answer with an error, so that Belay tries again"]
           else ["It gave an answer although it learned nothing. Answer with an error; otherwise Belay thinks that there is nothing new"]
           end
         end
 
-        # Something came that is no list of versions at all. "There are no versions" would hide that from the owner.
+        # Something came that is no list at all. "There are no versions" or "no warnings" would hide that from the owner.
         def noticed(good, outcome)
-          return proper(outcome) unless outcome.answer? && outcome.said["versions"] == [] && good.said["versions"].any?
-          ["It said that there are no versions, although what came made no sense. Answer with an error, so that the owner hears of it"]
+          list = @example.ask
+          return proper(outcome) unless outcome.answer? && outcome.said[list] == [] && good.said[list].any?
+          ["It said that there are no #{list}, although what came made no sense. Answer with an error, so that the owner hears of it"]
         end
 
         # A field that nobody knows yet must change nothing.

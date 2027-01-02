@@ -8,6 +8,7 @@ What survives a restart: one SQLite file, and the journals beside the backups.
 | `Cares`, `Releases`, `Opinions` | what Belay knows about each service |
 | `Runs` | jobs: waiting, running and past, with their logs. The database itself allows only one open run for each service |
 | `Events`, `Deliveries` | what happened, and who still has to hear of it |
+| `Warnings` | the newest answer of each plugin about each service, and which warnings the owner has heard of |
 | `Facts` | small things: everything is paused, updates are halted, the last look was at noon |
 | `Journals`, `Journal` | the story of each run that touched a live service, in files |
 | `Codec` | domain values to JSON and back |

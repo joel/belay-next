@@ -50,6 +50,12 @@ module Belay
         "Next is #{coming[:title]}, #{@words.moment(coming[:next][:slot])}." if coming
       end
 
+      # How many services run with a known hole, or nil. It is a fact to know; the plan does not change because of it.
+      def holes(overview)
+        count = overview[:services].count { it[:concerns][:security].positive? }
+        Words.many(count, "service has a known security hole.", "services have known security holes.") if count.positive?
+      end
+
       def looked(overview)
         return "Looking for new versions now." if overview[:checking]
         overview[:checked_at] ? "Last looked #{@words.ago(overview[:checked_at])}." : "Belay has not looked for versions yet."
@@ -85,6 +91,38 @@ module Belay
         when "running" then "Something is happening right now."
         else service[:error] ? "Belay could not look for new versions." : "Up to date."
         end
+      end
+
+      # The few words about warnings that the first page has room for, or nil.
+      def concern(service)
+        known = service[:concerns]
+        return Words.capital(closing(known)) if known[:closes].positive?
+        return Words.many(known[:security], "known security hole", "known security holes") if known[:security].positive?
+        "Last repairs: #{Words.date(known[:ends])}" if known[:ends]
+      end
+
+      # "2.9.2 closes two security holes." It says at once whether anything goes faster because of it.
+      def closes(service)
+        return unless service[:concerns][:closes].positive?
+        said = "#{service[:next][:version]} #{closing(service[:concerns])}."
+        return "#{said} One is critical, so it waits for one day and not for all of its days." if service[:status] == "planned" && service[:next][:hurried]
+        (service[:status] == "planned" && service[:can].include?("update")) ? "#{said} It still waits for its day, unless you press the button." : said
+      end
+
+      # What sort of warning it is, in one or two words.
+      def kind(warning)
+        return "Last day" if warning[:kind] == "end_of_life"
+        warning[:severity] ? "#{Words.capital(warning[:severity])} risk" : "Security"
+      end
+
+      # One warning in a few facts. closed: the coming version is no longer concerned.
+      def warning(warning, coming)
+        [
+          ("about #{warning[:package]}" if warning[:package]), (Words.date(warning[:on]) if warning[:on]),
+          (if warning[:closed] && coming then (warning[:kind] == "security") ? "#{coming[:version]} closes it" : "#{coming[:version]} is not concerned"
+           elsif warning[:fixed].any? then "repaired in #{Words.list(warning[:fixed])}"
+           end), "told by the plugin #{warning[:plugin]}"
+        ].compact.map { Words.sentence(it) }.join(" ")
       end
 
       # What it means for going back that compose.yaml or .env are not the same any more.
@@ -156,6 +194,13 @@ module Belay
       def failed?(run) = %w[refused failed halted].include?(run[:status])
 
       private
+
+      def closing(known)
+        some, all = known.values_at(:closes, :security)
+        number = Words.number(some).downcase
+        return "closes #{number} of #{Words.number(all).downcase} known security holes" if some < all
+        "closes #{number} security #{(some == 1) ? "hole" : "holes"}"
+      end
 
       def planned(coming)
         kind = coming[:major] ? "A major version, planned for" : "Planned for"

@@ -15,7 +15,7 @@ the catch, the route and the rack.
 
 ## Decision Outcome
 
-Chosen option: "The Catch". One line, like a climbing rope, shows the version level of a service. The backup is a ring on that line. When a check fails, the line drops and the ring holds it.
+Chosen option: "The Catch". One line, like a climbing rope, shows the version level of a service. The backup is a ring on that line. When a check fails, the line drops and the ring holds it. The page "Plugins" and the public website use the same line for a second thing: what a plugin is told and whom it may talk to.
 It is the only direction that draws what Belay promises, each of its ten states has its own shape without colour, and it is plain SVG.
 
 Diagrams in the documentation are drawn by hand, in the style the owner asked for. The exact line never appears inside a sketch, and a sketch never shows live state.

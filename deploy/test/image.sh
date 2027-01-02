@@ -29,7 +29,7 @@ docker run --rm "$image" sh -c 'docker --version && docker compose version'
 
 # The page: nobody's user, a disk that cannot be written to, and no engine behind it yet.
 docker run -d --name "$page" --read-only --cap-drop ALL --security-opt no-new-privileges -v /data -p 127.0.0.1::8080 "$image" >/dev/null
-is "the user" "uid=10001 gid=10001 groups=10001" "$(docker exec "$page" id)"
+is "the user" "10001 10001 10001" "$(docker exec "$page" sh -c 'echo $(id -u) $(id -g) $(id -G)')"
 address=$(docker port "$page" 8080)
 tries=0
 until status=$(curl -s -o /dev/null -w '%{http_code}' "http://$address/"); do

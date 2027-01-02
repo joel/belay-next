@@ -19,6 +19,9 @@ jobs:
         with: { repository: joel/belay, ref: 6a96348cfb363843c5ff5136351efa996294a7c5, path: tmp/classic, persist-credentials: false }
       - run: python3 -m venv tmp/classic/.venv && tmp/classic/.venv/bin/pip install --quiet "PyYAML==6.0.5"
       - run: docker build -t belay:ci .
+      # Some runners lead api.github.com to a proxy of their own at 127.0.0.2. Ruby takes no proxy for an address of its own
+      # machine, so Belay asked the real GitHub and not the one that the suite plays. 192.0.2.1 is nobody's address.
+      - run: echo "192.0.2.1 api.github.com" | sudo tee -a /etc/hosts
       - run: bundle exec rake spec:docker
         env: { BELAY_PLUGIN_IMAGE: "belay:ci", BELAY_CLASSIC: "${{ github.workspace }}/tmp/classic" }
 

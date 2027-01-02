@@ -62,12 +62,25 @@ module Belay
       # {compose service => the names of its variables}. Names only: this goes to the reader, and values can be secrets.
       def variable_names = @service.members.to_h { [it, (model["services"][it]["environment"] || {}).keys.sort] }
 
+      # Something else may have started a service without the override file, such as a script with "docker compose -f". Then the
+      # pinned image can be too old for the data by now, and nobody but the owner can tell which of the two is right.
+      # All services that carry the version are named: whoever corrects only one of them would start the others from an old pin.
+      def ensure_pinned
+        now = running.slice(*@service.updates).transform_values(&:image)
+        moved = now.select { |name, image| @project.override.pin_of(name)&.then { it.image.digest != image.digest } }.keys
+        return if moved.empty?
+        raise Refuse, "#{moved.join(" and ")} #{moved.one? ? "runs another image than its pin" : "run other images than their pins"} in #{Project::OVERRIDE} " \
+          "#{moved.one? ? "says" : "say"}. Something started it without that file, or the file was not applied. The pinned one may be too old for the data. " \
+          "To keep what runs, pin #{now.one? ? "this one" : "these, and the newest one wherever they share an image"}: #{now.map { |name, image| now.one? ? image : "#{name} #{image}" }.join(", ")}"
+      end
+
       # Before anything stops: what runs must be what the files say. An edit that nobody applied would otherwise go in
       # together with the update, and would not be undone with it.
       def verify(pins)
         @project.refresh
         strangers = @project.override.managed - @project.model_with(Override.new)["services"].keys
         raise Refuse, "the override file pins #{strangers.join(", ")}, which the compose file does not have any more; remove that block" if strangers.any?
+        ensure_pinned
         containers.each do |name, (container)|
           raise Fail, "#{name} has no container" unless container
           named = model["services"][name]["image"]

@@ -149,6 +149,10 @@ end
 
 RSpec.configure do |config|
   config.include Acceptance::Steps, :docker
-  config.after(:each, :docker) { Acceptance::World.open.kill_engines }
+  config.after(:each, :docker) do |example|
+    world = Acceptance::World.open
+    example.metadata[:extra_failure_lines] = world.last_words if example.exception
+    world.kill_engines
+  end
   config.after(:suite) { Acceptance::World.close }
 end

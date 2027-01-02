@@ -18,5 +18,10 @@ Durable decisions, one file each, in [MADR 4.0.0](https://adr.github.io/madr/) f
 | ADR-0012 | [Two generations never share a state, and a command moves it in both directions](0012-two-generations-never-share-a-state.md) | accepted | 2027-01-01 |
 | ADR-0013 | [A release carries its own Ruby](0013-a-release-carries-its-own-ruby.md) | accepted | 2027-01-01 |
 | ADR-0014 | [Services are rescued before the books, and a rescue keeps what it finds](0014-services-are-rescued-before-the-books.md) | accepted | 2027-01-01 |
+| ADR-0015 | [A plugin registry is a signed folder, and a marketplace is a view of it](0015-a-registry-is-a-signed-folder.md) | accepted | 2027-01-01 |
+| ADR-0016 | [The page may add what a trusted registry signed, and never more rights](0016-the-page-may-add-what-a-trusted-registry-signed.md) | accepted | 2027-01-01 |
+| ADR-0017 | [Warnings tell the owner, and never hurry an update](0017-warnings-tell-and-never-hurry.md) | accepted | 2027-01-01 |
+| ADR-0018 | [Belay's own plugins live in the public registry, and a copy travels with each release](0018-plugins-leave-belay.md) | accepted | 2027-01-01 |
+| ADR-0019 | [The owner may let an update hurry when it closes a critical hole](0019-the-owner-may-let-critical-holes-hurry.md) | accepted | 2027-01-02 |
 
 To add a record: copy `adr-template.md` to the next free number as `NNNN-title-with-dashes.md`, remove the optional sections you do not need, and add a row here. The owner gave the maintaining agent authority over architecture and design on 2027-01-01, so its records start as accepted; what only the owner can decide starts as proposed.

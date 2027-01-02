@@ -101,7 +101,7 @@ module Belay
         raise Closed, "#{@name} may not talk to #{origin}. The hosts in its plugin.yml allow: #{@origins.any? ? @origins.keys.join(", ") : "nothing"}" unless @origins.key?(origin)
         [uri, origin]
       rescue URI::InvalidURIError
-        raise Closed, "this is not a valid address. Letters such as spaces must be written as %20"
+        raise Closed, "this is not a valid address. A space must be written as %20, and other signs that an address cannot hold in the same way"
       end
 
       def follow(uri, origin, target)

@@ -22,7 +22,7 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
   SH
 
   define_method(:tested) do |script = good, files: {}, yaml: example, **manifest|
-    folder = plugin(script, hosts: ["api.example.org"], files: {"README.md" => "x", "icon.svg" => '<svg viewBox="0 0 1 1"></svg>', "examples/one.yml" => yaml, **files}, **manifest)
+    folder = plugin(script, hosts: ["api.example.org"], files: {"README.md" => "x", "icon.svg" => %(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>), "examples/one.yml" => yaml, **files}, **manifest)
     described_class.new(folder, sandbox:).call
   end
 
@@ -43,6 +43,17 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     checks = tested("read ask\necho '{\"fetch\": {\"url\": \"https://api.example.org/v\"}}'\nread reply\necho '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\"}]}}'")
     expect(checks.select(&:wrong?).map(&:name)).to eq ["versions: the web says 401, please log in", "versions: the web says 404, not found", "versions: the web says 500, it is broken itself", "versions: the web does not answer"]
     expect(advice(checks)).to include "Answer with an error; otherwise Belay thinks that there is nothing new"
+  end
+
+  it "makes a bad day from the first example that asks somebody, and says when none does" do
+    script = "read ask; case $ask in *'\"v\":\"ask\"'*) echo '{\"fetch\": {\"url\": \"https://api.example.org/v\"}}'; read reply; case $reply in *'\"status\":200'*1.2.0*) ;; *) echo '{\"error\": {\"message\": \"no\"}}'; exit ;; esac ;; esac; echo '{\"answer\": {\"versions\": [{\"version\": \"1.2.0\"}]}}'"
+    quiet = "ask: versions\nexpect: { versions: [{ version: 1.2.0 }] }"
+    asking = "#{example}settings: { v: ask }\n"
+    settings = {v: {about: "x", optional: true}}
+    checks = tested(script, yaml: quiet, files: {"examples/two.yml" => asking}, settings:)
+    expect(checks.map(&:name)).to include "versions: the web says 500, it is broken itself"
+    expect(checks.select(&:wrong?)).to eq []
+    expect(advice(tested(script, yaml: quiet, settings:), "a bad web could be tried")).to include "Add an example in which the plugin fetches"
   end
 
   it "finds a list without versions that hides an answer without sense" do
@@ -78,9 +89,26 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(advice(checks, "one")).to include "Belay cannot compare 2.0.0-rc1 and leaves it out"
   end
 
+  it "reads the address of a recording as Belay reads the one of the plugin" do
+    checks = tested(good.sub("https://api.example.org/v", "HTTPS://api.example.org:443/v"), yaml: example.sub("https://api.example.org/v", "https://api.example.org:443/v"))
+    expect(advice(checks)).to eq ""
+  end
+
+  it "takes the field on of a warning, which YAML reads as true" do
+    yaml = "ask: warnings\nexpect: { warnings: [{ id: a, on: '2029-11-08' }] }"
+    script = "read ask; echo '{\"answer\": {\"warnings\": [{\"id\": \"a\", \"kind\": \"end_of_life\", \"title\": \"Ends\", \"affected\": [\"< 2\"], \"on\": \"2029-11-08\"}]}}'"
+    expect(advice(tested(script, yaml:, answers: ["warnings"], contract: "0.10", hosts: nil), "one")).to eq ""
+  end
+
+  it "says when the warnings are more than Belay takes" do
+    yaml = "ask: warnings\nexpect: { warnings: [] }"
+    script = "read ask; printf '{\"answer\": {\"warnings\": [], \"more\": \"%0600000d\"}}\\n' 0"
+    expect(advice(tested(script, yaml:, answers: ["warnings"], contract: "0.10", hosts: nil), "one")).to include "524288 are allowed for warnings"
+  end
+
   it "looks at the folder before anything runs" do
     checks = tested(files: {"icon.svg" => '<svg onload="alert(1)">'}, run: ["sh", "/plugin/plugn.sh"], answers: %w[versions running], image: "example/mine:1")
-    expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
+    expect(advice(checks)).to include("'run' names /plugin/plugn.sh, and there is no file plugn.sh", "plain shapes only", "viewBox", "Nothing in examples/ asks 'running'", "nobody can add the plugin")
   end
 
   it "says that a folder which only its author may open can stay closed to the program" do
@@ -100,12 +128,31 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
     expect(tested.select(&:wrong?).map(&:advice)).to match [[/docker pull belay, or name a local one in BELAY_PLUGIN_IMAGE/]]
   end
 
+  it "says in a checkout how to build the image of Belay itself" do
+    how = ->(image, own: false, root: Belay::ROOT) { Belay::Plugins::Sandbox.how_to_get(image, own:, root:) }
+    expect(how.call("belay:dev")).to eq "Build it with: docker build -t belay:dev #{Shellwords.escape(Belay::ROOT)}"
+    expect(how.call("belay:dev", root: plugin_room)).to start_with "Fetch it with: docker pull belay:dev, or name"
+    expect(how.call("python:3", own: true)).to eq "Fetch it with: docker pull python:3"
+  end
+
   describe "a check" do
     yaml = "ask: check\nweb: { service:/ok: { body: yes } }\nexpect: { state: ok }"
 
+    it "is asked at both moments" do
+      checks = tested("read a; case $a in *before*) exit 1 ;; esac; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml: yaml.sub("web: { service:/ok: { body: yes } }\n", ""), answers: ["check"], hosts: nil)
+      expect(checks.select(&:wrong?).map(&:name)).to eq ["check: asked before the update"]
+    end
+
+    it "says the web of its own host, and the service only of service:" do
+      asks = ->(url) { "read a; echo '{\"fetch\": {\"url\": \"#{url}\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'" }
+      own = tested(asks.call("https://api.example.org/v"), yaml: "ask: check\nweb: { https://api.example.org/v: {} }\nexpect: { state: ok }", answers: ["check"])
+      expect(own.map(&:name)).to include "check: the web says 401, please log in"
+      expect(tested(asks.call("service:/ok"), yaml:, answers: ["check"], hosts: nil).map(&:name)).to include "check: the service says 401, please log in"
+    end
+
     it "may not say ok when the service is down" do
       checks = tested("read a; echo '{\"fetch\": {\"url\": \"service:/ok\"}}'; read b; echo '{\"answer\": {\"state\": \"ok\"}}'", yaml:, answers: ["check"], hosts: nil)
-      expect(advice(checks, "the service does not answer")).to include "It said ok although the service did not answer properly"
+      expect(advice(checks, "the service does not answer")).to include "It said ok although it got no proper answer"
     end
   end
 
@@ -116,6 +163,15 @@ RSpec.describe Belay::Plugins::Kit::Conformance do
       web: { "POST https://api.example.org/m": { body: thanks } }
       expect: { requests: [{ json: { text: All is well } }] }
     YAML
+
+    it "has fixed values, unless the example says something else" do
+      event = ->(lines) { Belay::Plugins::Kit::Example.read(File.join(plugin(files: {"examples/e.yml" => "ask: event\n#{lines}\nexpect: { requests: [] }\n"}), "examples/e.yml")).event }
+      expect(event.call("")).to have_attributes(id: "01890a5d-ac96-774b-bcce-b302099a8057", at: Time.utc(2027, 1, 10, 11), data: include("run" => 41))
+      expect(event.call("event: { id: second, time: '2027-01-11T08:00:00+01:00', data: { run: 7 } }")).to have_attributes(id: "second", at: Time.utc(2027, 1, 11, 7), data: include("run" => 7))
+      expect(event.call("event: { time: 2027-01-11T08:00:00Z }").at).to eq Time.utc(2027, 1, 11, 8)
+      expect(event.call("event: { type: version.found }").data).not_to include("run")
+      expect { event.call("event: { id: 7, time: soon }") }.to raise_error(Belay::Plugins::Mistakes) { expect(it.list).to include(/event\.id must be/, /event\.time must be/) }
+    end
 
     it "has to arrive to the letter" do
       script = "read ask; text=$(printf '%s\\n' \"$ask\" | sed 's/.*\"text\":\"\\([^\"]*\\).*/\\1/'); printf '%s\\n' \"{\\\"fetch\\\": {\\\"method\\\": \\\"POST\\\", \\\"url\\\": \\\"https://api.example.org/m\\\", \\\"body\\\": \\\"{\\\\\\\"text\\\\\\\": \\\\\\\"$text\\\\\\\"}\\\"}}\"; read r; case $r in *'\"status\":200'*) echo '{\"answer\": {}}' ;; *) echo '{\"error\": {\"message\": \"no\"}}' ;; esac"

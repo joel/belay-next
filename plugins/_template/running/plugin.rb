@@ -20,7 +20,7 @@ def give_up(message, again: true)
 end
 
 ask = JSON.parse($stdin.gets)
-server = ask["settings"]["server"]
+server = ask["settings"]["server"].chomp("/")
 
 reply = fetch("#{server}/api/version")
 give_up("#{server} did not answer properly: #{reply["status"] || reply["error"]["message"]}") unless reply["status"] == 200

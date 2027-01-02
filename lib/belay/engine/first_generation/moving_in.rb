@@ -70,7 +70,8 @@ module Belay
 
         def digests(service, old)
           pinned = (old["pins"] || {}).slice(*service.updates).transform_values { it["image"][/sha256:\h{64}\z/] }.compact
-          return pinned if pinned.size == service.updates.size
+          # Something other than 0.1 may have started another image since. Then the pins do not tell what runs.
+          return pinned if pinned.size == service.updates.size && [nil, pinned[service.updates.first]].include?(old["digest"])
           (service.updates.one? && old["digest"]) ? {service.updates.first => old["digest"]} : {}
         end
 

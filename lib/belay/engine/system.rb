@@ -29,11 +29,18 @@ module Belay
 
       # memory: where it remembers failures
       def plugin_host(memory)
-        Plugins::Host.new(registry: Plugins::Registry.new(plugin_folder), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
+        Plugins::Host.new(shelf:, clearance: Plugins::Clearance.new(given: settings.plugins, registries:), sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: settings.state),
           given: settings.plugins, reveal: SecretFile.method(:read), memory:, clock:)
       end
 
-      def plugin_folder = File.join(settings.state, "plugins")
+      def shelf = @shelf ||= Plugins::Shelf.new(File.join(settings.state, "plugins"))
+
+      def registries
+        @registries ||= Plugins::Registries.new(File.join(settings.state, "registries"), trusted: settings.registries, reveal: SecretFile.method(:read), command:, clock:)
+      end
+
+      def market = @market ||= Plugins::Market.new(shelf:, registries:, given: settings.plugins, clock:, busy: -> { storage.runs.unfinished.any? })
+      def plugin_news = @plugin_news ||= PluginNews.new(storage, market, ledger:, clock:, log:)
       def messengers = @messengers ||= Messengers.build(settings.messengers, http:)
 
       def reader
@@ -45,19 +52,21 @@ module Belay
       def alarm = @alarm ||= Alarm.new(File.join(settings.state, "last-alarm"), method(:listeners), clock:, log:)
       def ledger = @ledger ||= Operations::Ledger.new(storage, clock:, subscribers: dispatcher.method(:wanting))
       def agenda = @agenda ||= Agenda.new(settings, storage, clock:)
+      def hurry = @hurry ||= Hurry.new(storage, agenda, ledger:, clock:)
       def history = @history ||= Operations::History.new(storage, journals)
       def ports = @ports ||= Operations::Ports.new(storage:, journals:, workshop:, sources:, reader:, plugins:, ledger:, clock:)
       def worker = @worker ||= Worker.new(ports, services: settings.services, log:)
       def look = @look ||= Operations::Look.new(ports, tells: Tells.new(daemon:, http:, plugins:), log:)
       def rescue_services = Operations::Rescue.new(workshop:, journals:, clock:, say: log).call
       def recover(lost) = Operations::Recover.new(ports, services: settings.services).call(lost)
-      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:)
+      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:, warnings:, hurry:)
+      def warnings = @warnings ||= Operations::Warnings.new(ports, services: settings.services, log:)
 
       # The way in.
-      def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, clock:, fingerprint: workshop.method(:fingerprint))
+      def pages = @pages ||= API::Pages.new(settings:, storage:, journals:, agenda:, plugins:, market:, clock:, fingerprint: workshop.method(:fingerprint))
 
       def actions
-        @actions ||= API::Actions.new(settings:, storage:, pages:, agenda:, history:, loop:, clock:,
+        @actions ||= API::Actions.new(settings:, storage:, ledger:, pages:, agenda:, history:, loop:, clock:, market:, plugin_news:,
           rescuer: Operations::WorksAgain.new(ports, services: settings.services))
       end
 
@@ -87,6 +96,7 @@ module Belay
 
       # Runs until somebody stops it, and finishes a running job first.
       def run
+        registries # refuses what belay.yml says about them, like every other mistake in it, before anything starts
         lock
         work
       rescue => e
@@ -102,13 +112,13 @@ module Belay
         group = @env["BELAY_SOCKET_GID"]
         share_door(group) if group
         server = API::Server.new(settings.socket, actions, log:, group:)
-        threads = [Thread.new { server.run }, Thread.new { dispatcher.run }]
+        threads = [server, dispatcher, plugin_news].map { |part| Thread.new { part.run } }
         %w[TERM INT].each { |signal| trap(signal) { Thread.new { loop.stop } } }
         log.call("Belay #{ReleaseInfo::VERSION} looks after #{settings.services.size} services")
         loop.run
         log.call("stopped")
       ensure
-        dispatcher.stop if @dispatcher
+        [@dispatcher, @plugin_news].compact.each(&:stop)
         server&.close
         threads&.each(&:kill)
       end

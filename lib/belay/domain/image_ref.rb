@@ -16,6 +16,14 @@ module Belay
       # Docker writes the same image with and without this prefix.
       def same_repository?(other) = short(repository) == short(other.repository)
 
+      # With the registry and the folder that Docker leaves out, so that everybody names an image the same way.
+      def full_name
+        registry = repository[%r{\A(?:localhost|[^/]*[.:][^/]*)(?=/)}]
+        return repository if registry && registry != "docker.io"
+        name = short(repository)
+        "docker.io/#{"library/" unless name.include?("/")}#{name}"
+      end
+
       def to_s = [repository, tag && ":#{tag}", digest && "@#{digest}"].join
 
       private

@@ -6,9 +6,6 @@ module Belay
       # What can be seen without running anything: the files, the icon, the image.
       class FolderChecks
         GROUP = "The folder"
-        ICON = 16 * 1024
-        # What a picture could use to load something, or to run.
-        LIVELY = /<script|<foreignObject|\son\w+\s*=|href\s*=|url\((?!#)|@import/i
 
         def initialize(folder, manifest, sandbox)
           @folder, @manifest, @sandbox = folder, manifest, sandbox
@@ -57,8 +54,8 @@ module Belay
           return check("icon.svg is there", "Without one, people will see a plain letter. A square SVG of a few lines is enough", state: :hint) unless File.file?(path("icon.svg"))
           text = File.read(path("icon.svg"), encoding: "UTF-8").scrub
           check("icon.svg is small and harmless", [
-            ("icon.svg is #{text.bytesize / 1024} KB. Keep it under #{ICON / 1024} KB" if text.bytesize > ICON),
-            ("icon.svg must be drawn with shapes only, without scripts, links or pictures from elsewhere" if text.match?(LIVELY)),
+            ("icon.svg is #{text.bytesize / 1024} KB. Keep it under #{Registries::Icon::SIZE / 1024} KB" if text.bytesize > Registries::Icon::SIZE),
+            ("icon.svg must be drawn with plain shapes only: no scripts, styles, links, or anything from elsewhere, and xmlns=\"#{Registries::Icon::SPACE}\" in its <svg>" unless Registries::Icon.new(text).harmless?),
             ("icon.svg must hold an <svg> with a viewBox" unless text.match?(/<svg[^>]*\sviewBox=/))
           ])
         end
@@ -88,8 +85,8 @@ module Belay
         end
 
         def missing(name)
-          return "Fetch it with: docker pull #{name}" if @manifest.own_image?
-          "Fetch it with: docker pull #{name}, or name a local one in BELAY_PLUGIN_IMAGE. docs/plugins/testing.md shows how"
+          how = Sandbox.how_to_get(name, own: @manifest.own_image?)
+          @manifest.own_image? ? how : "#{how}. docs/plugins/testing.md shows more"
         end
       end
     end

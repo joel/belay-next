@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "time"
 
 module Belay
@@ -29,6 +30,9 @@ module Belay
       # "today", "on Sunday", "on 22 December"
       def on(time) = day(time).then { %w[today tomorrow yesterday].include?(it) ? it : "on #{it}" }
 
+      # "1 February 2027", for a day without a time
+      def self.date(text) = Date.iso8601(text).strftime("%-d %B %Y")
+
       def clock(time) = at(time).strftime("%H:%M")
 
       # "tomorrow at 10:30"
@@ -49,7 +53,11 @@ module Belay
         "#{seconds / HOUR} h #{seconds % HOUR / MINUTE} min"
       end
 
-      def self.capital(text) = text.sub(/\A\p{Ll}/) { it.upcase }
+      # Small letters without accents, for searching: "Übersicht" is found by "ubersicht".
+      def self.fold(text) = text.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").downcase
+
+      # An address or the name of a file stays as it is.
+      def self.capital(text) = text.sub(/\A\p{Ll}(?!\S*\.\S)/) { it.upcase }
       def self.sentence(text) = capital(text.to_s.strip).sub(/(?<![.!?…:])\z/, ".")
       def self.number(count) = NUMBERS.fetch(count, count.to_s)
 

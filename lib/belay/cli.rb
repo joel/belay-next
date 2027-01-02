@@ -20,7 +20,8 @@ module Belay
         belay works-again            you repaired a service that Belay could not bring back
 
       Extend
-        belay plugin                 add, write and test plugins
+        belay plugin                 find, add, write and test plugins
+        belay registry               keep a registry of plugins of your own
 
       Run
         belay engine                 the engine; needs Docker
@@ -35,7 +36,16 @@ module Belay
       The settings are in belay.yml: $BELAY_CONFIG, or else /etc/belay/belay.yml.
     TEXT
 
-    def self.start(words, **) = exit(new(**).call(words))
+    STATE = "/var/lib/belay" # unless belay.yml names another folder
+
+    # Many texts come from outside, and some patterns are the owner's. None of them may keep a thread busy for longer. Where such a
+    # text is read, a Regexp::TimeoutError becomes a Fail.
+    PATIENCE = 2 # seconds for one pattern and one text
+
+    def self.start(words, **)
+      Regexp.timeout = PATIENCE
+      exit(new(**).call(words))
+    end
 
     def initialize(out: $stdout, err: $stderr, input: $stdin, env: ENV)
       @out, @err, @in, @env = out, err, input, env
@@ -58,6 +68,7 @@ module Belay
       when "works-again" then ask(:works_again) && say("Good. Belay goes on.")
       when "move-in", "move-out" then move(command, rest.first)
       when "plugin" then plugin(rest)
+      when "registry" then registry(rest)
       when "drill", "adopt" then follow(ask(command, service: service(command, rest)))
       when "update" then update(service(command, rest))
       when "go-back", "rollback" then go_back(service("go-back", rest - ["--yes"]), sure: rest.include?("--yes"))
@@ -65,6 +76,9 @@ module Belay
       end
     rescue Fail => e
       @err.puts(e.message)
+      1
+    rescue Regexp::TimeoutError
+      @err.puts("A text took too long to read, so Belay stopped. Try again when the server has less to do.")
       1
     rescue LoadError
       raise unless %w[web demo].include?(command)
@@ -120,14 +134,29 @@ module Belay
     def plugin(words)
       known = File.exist?(settings_file) ? settings : nil
       users = ->(name) { known.to_h[:services].to_h.values.select { it.plugins.include?(name) }.map(&:id) }
-      Plugins::CommandLine.new(state: File.join(known&.state || "/var/lib/belay", "plugins"), given: known&.plugins || {}, reveal: SecretFile.method(:read),
+      Plugins::CommandLine.new(state: known&.state || STATE, registries: registries(known), given: known&.plugins || {}, reveal: SecretFile.method(:read),
         users:, out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
+    end
+
+    def registries(known)
+      Plugins::Registries.new(File.join(known&.state || keeper_of_lists, "registries"), trusted: known&.registries || {}, reveal: SecretFile.method(:read),
+        command: Command.new(env: @env))
+    end
+
+    # The computer of an author has the command and no Belay. There the lists are kept with the person who asks.
+    def keeper_of_lists
+      home = @env["HOME"]
+      (home.nil? || Process.euid.zero? || File.exist?(STATE)) ? STATE : File.join(@env["XDG_CACHE_HOME"] || File.join(home, ".cache"), "belay")
+    end
+
+    def registry(words)
+      Plugins::Registries::CommandLine.new(out: @out, input: @in, sandbox: Plugins::Sandbox.new(image: Plugins::Sandbox.image(@env), owner: "by-hand")).call(words)
     end
 
     def move(command, folder)
       raise Fail, "Where is the state of Belay 0.1? Not in the folder of this one: belay #{command} /var/lib/belay-classic" unless folder
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
-      say((command == "move-in") ? system.move_in(folder) : system.move_out(folder))
+      say(((command == "move-in") ? system.move_in(folder) : system.move_out(folder)).join("\n"))
     end
 
     def update(id)
@@ -160,13 +189,15 @@ module Belay
     # Looks at everything that belay.yml names, and changes nothing.
     def config
       system = Engine::System.new(settings, log: ->(_) {}, env: @env)
+      system.registries # a mistake there is one for all services, so it is told once
       bad = settings.services.values.reject { proven?(system, it) }
+      system.plugin_host({}).advice.each { say("note     #{it}") }
       bad.empty? ? say("\n#{settings.services.size} services, and Belay can look after all of them.") : 1
     end
 
     def proven?(system, service)
       plugins = system.plugin_host({}) # without the database, because this also runs before the engine ever did
-      troubles = service.plugins.flat_map { |name, settings| plugins.problems(name, settings) }
+      troubles = service.questions.flat_map { |question, name, settings| plugins.problems(name, settings, question:, service:) }.uniq
       raise Fail, troubles.join("; ") if troubles.any?
       system.workshop.candidate(service) unless service.watch?
       say("ok       #{service.id}")

@@ -32,7 +32,7 @@ module Belay
 
       def enter(stage) = storage.runs.change(run.id) { it.enter(stage, at: clock.now) }
 
-      def watch(stack) = Watch.new(stack, clock:, log:, checks: Checks.of(service, @ports.plugins))
+      def watch(stack, moment: "after") = Watch.new(stack, clock:, log:, checks: Checks.of(storage.cares.fetch(service.id).seen(service), @ports.plugins, moment:))
 
       def hop(stack, journal, stage: method(:begin_part)) = Hop.new(stack:, journal:, watch: watch(stack), clock:, log:, stage:)
 
@@ -49,7 +49,7 @@ module Belay
       # the service stops, because people go on using it during the rehearsal, and what they delete is not lost data.
       def healthy_now(live)
         say("looking whether #{service.title} is well now")
-        watch(live).healthy(since: clock.now, ready: 60, stable: 3)
+        watch(live, moment: "before").healthy(since: clock.now, ready: 60, stable: 3)
       rescue Fail => e
         raise Fail, "it is not healthy now, so nothing was started: #{e.message}"
       end

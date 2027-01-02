@@ -14,8 +14,14 @@ module Belay
         Live.new(service, project(service), @daemon).tap { Guard.new(it, @daemon).check }
       end
 
-      # Also refuses one that could never pass its fire drill, so that the owner hears of it before they press the button.
-      def candidate(service) = live(service).tap { Copy.new(it, @daemon, folder: @copies).ensure_possible }
+      # Also refuses one that could never pass its fire drill, and one that something else has changed, so that the owner hears
+      # of it before they press the button.
+      def candidate(service)
+        live(service).tap do |live|
+          live.ensure_pinned
+          Copy.new(live, @daemon, folder: @copies).ensure_possible
+        end
+      end
 
       # For a look that changes nothing.
       def glance(service) = Live.new(service, project(service), @daemon)
