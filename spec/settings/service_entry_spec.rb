@@ -27,6 +27,14 @@ RSpec.describe Belay::Settings::ServiceEntry do
     expect(found.counts.map(&:what)).to eq ["the number of pictures", "the count in db"]
   end
 
+  it "hurries for critical holes only when that is written, and only where updates go in by themselves" do
+    expect(service("mode" => "auto")).not_to be_hurries
+    expect(service("mode" => "auto", "hurry" => "critical")).to be_hurries
+    expect(refused("mode" => "manual", "hurry" => "critical")).to contain_exactly(/hurry needs mode: auto/)
+    expect(refused("mode" => "manual", "hurry" => "high")).to contain_exactly(/hurry must be never or critical/)
+    expect(refused("mode" => "auto", "hurry" => "high")).to contain_exactly(/hurry must be never or critical, not 'high'/)
+  end
+
   it "tells a plugin for warnings what it cannot find out, or to be quiet" do
     found = service("warnings" => {"some-list" => {"product" => "photos"}, "another" => "off", "third" => false})
     expect(found.warnings).to eq("some-list" => {"product" => "photos"}, "another" => nil, "third" => nil)

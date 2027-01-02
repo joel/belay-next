@@ -44,7 +44,7 @@ module APIShape
 
   NEXT = {
     release: TEXT, version: TEXT, rebuild: FLAG, major: FLAG, url: maybe(TEXT), published_at: maybe(TIME),
-    ready_at: TIME, slot: maybe(TIME), because: maybe(TEXT), newest: TEXT, later: list(TEXT),
+    ready_at: TIME, hurried: FLAG, slot: maybe(TIME), because: maybe(TEXT), newest: TEXT, later: list(TEXT),
     blocked: maybe(one("watch", "new", "paused", "held", "asks", "unread", "review", "manual")),
     approval: TEXT, opinion: maybe(OPINION)
   }.freeze
@@ -65,7 +65,7 @@ module APIShape
     back: maybe({run: COUNT, version: TEXT, from: TEXT, at: TIME, data: FLAG, files_changed: FLAG}),
     safety: {
       data: list(TEXT), check: maybe(TEXT), counts: list(TEXT), with: list(TEXT), updates: list(TEXT), plugins: list(TEXT),
-      wait_days: NUMBER, backups: COUNT, keep: COUNT, drilled_at: maybe(TIME)
+      wait_days: NUMBER, hurries: FLAG, backups: COUNT, keep: COUNT, drilled_at: maybe(TIME)
     },
     warnings: list({
       id: TEXT, kind: one("security", "end_of_life"), severity: maybe(one("low", "medium", "high", "critical")), title: TEXT, url: maybe(TEXT), published_at: maybe(TIME),

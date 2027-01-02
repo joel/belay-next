@@ -96,7 +96,7 @@ module Belay
         release = plan.release
         {
           release: plan.id, version: release.version.text, rebuild: release.rebuild, major: plan.major, url: release.url, published_at: time(release.published_at),
-          ready_at: time(plan.ready_at), slot: time(plan.slot), blocked: plan.blocked&.to_s, because: plan.because, newest: plan.newest.version.text,
+          ready_at: time(plan.ready_at), hurried: plan.hurried, slot: time(plan.slot), blocked: plan.blocked&.to_s, because: plan.because, newest: plan.newest.version.text,
           later: plan.later.map(&:text), approval: plan.approval, opinion: opinion(plan.opinion)
         }
       end
@@ -166,7 +166,7 @@ module Belay
         words = check.url ? "#{check.url} answers#{" with '#{check.contains}'" if check.contains}" : ("its containers run and the log shows no error" if check.log_fail)
         {
           data: service.data, check: words, counts: service.counts.map { it.what || "a count in #{it.service}" }, with: service.companions, updates: service.updates,
-          plugins: check.plugins.keys, wait_days: service.wait / 86_400.0, backups: @journals.of(service.id).count(&:backed_up?), keep: service.keep,
+          plugins: check.plugins.keys, wait_days: service.wait / 86_400.0, hurries: service.hurries?, backups: @journals.of(service.id).count(&:backed_up?), keep: service.keep,
           drilled_at: time(@storage.cares.fetch(service.id).drilled_at)
         }
       end

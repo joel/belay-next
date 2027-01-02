@@ -9,7 +9,7 @@ module Belay
         "running" => "which version of a service runs",
         "check" => "whether a service works. It may read what the service answers, and it can hold an update back or undo it",
         "event" => "nothing. It is told what happened, and passes it on",
-        "warnings" => "which versions have a known security hole or reached their last day. That is shown, and never hurries or stops an update"
+        "warnings" => "which versions have a known security hole or reached their last day. That is shown. It never stops an update, and shortens the waiting only for a service with hurry: critical"
       }.freeze
 
       def initialize(manifest) = @manifest = manifest

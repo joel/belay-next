@@ -15,8 +15,9 @@ module Belay
     #   :unread   a major version whose notes the reader has not read yet, or could not read
     #   :review   the reader advises against it, or proposes steps the owner did not allow beforehand
     #   :manual   the owner presses the button for this one
+    # hurried: it waits for one day only, because it closes a critical hole
     # between: everything newer than what runs, up to this release · later: the newest version of each line after it
-    Plan = Data.define(:release, :newest, :major, :blocked, :because, :opinion, :ready_at, :slot, :between, :later, :major_parts) do
+    Plan = Data.define(:release, :newest, :major, :blocked, :because, :opinion, :ready_at, :hurried, :slot, :between, :later, :major_parts) do
       def blocked? = !blocked.nil?
 
       def id = release.id

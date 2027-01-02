@@ -1,11 +1,11 @@
 # Active context — Belay
 
-- Updated: 2027-01-01
+- Updated: 2027-01-02
 - Updated-by: main
 
 ## Current focus
 
-Belay has plugins for everybody, from a public registry and from private ones. Nothing is in progress.
+Belay has plugins for everybody, from a public registry and from private ones. BELAY-0025, `hurry: critical`, waits as a pull request.
 
 ## Recent changes
 

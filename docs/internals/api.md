@@ -30,7 +30,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
   "skips": { "3.1.0": "you skipped it" }, "busy": null,
   "next": {
     "release": "3.0.1", "version": "3.0.1", "rebuild": false, "major": true, "url": "https://example.org/3.0.1", "published_at": "2027-01-07T09:00:00+01:00",
-    "ready_at": "2027-01-10T09:20:00+01:00", "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "because": null,
+    "ready_at": "2027-01-10T09:20:00+01:00", "hurried": false, "slot": "2027-01-11T10:30:00+01:00", "blocked": null, "because": null,
     "newest": "3.0.1", "later": ["4.0.2"], "approval": "5f0c9a7e21d8",
     "opinion": { "decision": "go", "summary": "…", "changes": ["…"], "steps": ["SMTP_HOST renamed to MAIL_HOST"], "read_at": "…" }
   },
@@ -46,7 +46,7 @@ Times are ISO 8601 with an offset. A missing fact is `null`, never an empty stri
 `can`: `adopt`, `drill`, `update`, `skip`, `unskip`, `pause`, `resume`, `go_back`. A page shows exactly these buttons.
 
 `concerns` is what plugins know about the running version: how many security holes, the nearest last day that is less than 90 days away or over (or null), and how many of the holes `next` closes.
-It never changes `next`, `status` or `can` ([ADR-0017](../decisions/0017-warnings-tell-and-never-hurry.md)).
+It never changes `next`, `status` or `can` ([ADR-0017](../decisions/0017-warnings-tell-and-never-hurry.md)), with one exception: `next.hurried` is true when the version waits for one day only, because it closes a critical hole and the owner wants that ([ADR-0019](../decisions/0019-the-owner-may-let-critical-holes-hurry.md)).
 
 `blocked` is one of the reasons in `Domain::Plan`, and `because` a sentence when there is more to say. `approval` stands for exactly what is on offer: these images and these steps.
 `update` must send back the one that the owner saw.
@@ -54,7 +54,7 @@ It never changes `next`, `status` or `can` ([ADR-0017](../decisions/0017-warning
 **More in `service`**: `notes` `[{version, published_at, url, text, breaking, major}]`, newest first ·
 `warnings` `[{id, kind, severity, title, url, published_at, package, fixed, on, plugin, sure, closed}]`, the worst first; `sure` is false when Belay cannot tell whether the running version is meant, `closed` when the next one is no longer concerned ·
 `back` `{run, version, from, at, data, files_changed}` or null ·
-`safety` `{data, check, counts, with, updates, plugins, wait_days, backups, keep, drilled_at}` · `steps` `["in words"]`
+`safety` `{data, check, counts, with, updates, plugins, wait_days, hurries, backups, keep, drilled_at}` · `steps` `["in words"]`
 
 **A run**
 
@@ -93,7 +93,7 @@ type on the server, or null. The reasons are the rules of [ADR-0016](../decision
 | `checking`, `paused`, `quiet`, `reader` | true or false; `quiet` is true during quiet hours, `reader` when somebody reads the notes of major versions |
 | `busy` | `{run, kind, status, stage}` of the run that is waiting or running for this service, or null |
 | `last`, and the runs in `history` and `queue` | a run, as above, without `lines` |
-| `safety` | `data`, `counts`, `with`, `updates`, `plugins`: lists of text · `check`: what has to be true, in words, or null · `wait_days`, `backups`, `keep`: numbers · `drilled_at`: a time or null |
+| `safety` | `data`, `counts`, `with`, `updates`, `plugins`: lists of text · `check`: what has to be true, in words, or null · `wait_days`, `backups`, `keep`: numbers · `hurries`: whether `hurry: critical` is written · `drilled_at`: a time or null |
 | `events` | `[{seq, id, type, subject, at, data}]` |
 | a plugin | `answers`: `versions`, `running`, `check`, `event`, `warnings` · `events`, `hosts`, `secrets`, `used_by` (ids of services): lists of text · `resting`: the time until which it rests, or null · `last_error`: text or null |
 

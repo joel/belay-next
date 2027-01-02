@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# ADR-0017. Otherwise a false alarm would be the way to rush a bad version in, or to keep a good one out.
+# ADR-0017, for every service without hurry: critical (hurry_spec.rb has the others). Otherwise a false alarm would be the way to rush a bad version in, or to keep a good one out.
 RSpec.describe "A warning never hurries an update" do
   let(:clock) { Fakes::Clock.new(Time.new(2027, 1, 10, 9, 0)) }
   let(:settings) { EngineHelpers::Settings.new(services:, check_every: 3600, reader: Struct.new(:enabled).new(false), schedule: Belay::Domain::Schedule.new(at: "10:30")) }

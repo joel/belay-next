@@ -3,7 +3,7 @@
 module Belay
   module Operations
     # Asks the plugins that know warnings, once a day for each service, and tells the owner what is new. It reads and tells, and
-    # that is all: nothing here touches a plan, a run or a service (ADR-0017).
+    # that is all: nothing here touches a plan, a run or a service (ADR-0017). Engine::Hurry reads what is kept (ADR-0019).
     class Warnings
       DAY = 24 * 60 * 60
       HOUR = 60 * 60 # seconds until a plugin is asked again that gave no answer

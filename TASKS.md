@@ -2,6 +2,37 @@
 
 ## Active
 
+### BELAY-0025 — Critical holes may hurry, where the owner wants it
+
+- Status: in-progress
+- Priority: normal
+- Owner: main
+- Created: 2027-01-02
+- Updated: 2027-01-02
+- Requested-by: project-owner
+- Depends-on: none
+- Approval: not-required
+- Approval-packet: none
+- Evidence: spec/engine/hurry_spec.rb
+
+#### Objective
+
+`hurry: critical` for a service: a version that closes a critical hole waits for one day after the owner was told (ADR-0019).
+
+#### Acceptance criteria
+
+- Without the line nothing changes, and nothing uncertain ever hurries
+- The owner is told at least a day before
+- The pull request is merged and released
+
+#### Blockers
+
+- None.
+
+#### Next action
+
+The owner reviews the pull request.
+
 ### BELAY-0022 — The website names a version before it is out
 
 - Status: ready

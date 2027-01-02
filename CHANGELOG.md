@@ -2,6 +2,12 @@
 
 For the people who run Belay. The newest version is at the top.
 
+## Unreleased
+
+- **A version that closes a critical security hole can go in sooner, where you want that.** Write `hurry: critical` for a service with `mode: auto`: it then waits for one day from the moment Belay tells you, and not for three. Without the line, nothing changes.
+  [How it decides](docs/guide/waiting-and-schedule.md#when-a-hole-is-critical).
+  To go back to 1.1.1, take the line `hurry` out of `belay.yml` first, because 1.1.1 does not know it. It can still open the database.
+
 ## 1.1.1
 
 From 1.0.2, read the first lines of 1.1.0 below as well.

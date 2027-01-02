@@ -67,6 +67,6 @@ A plugin that warns knows which versions have a security hole, and when a line o
 
 A warning that Belay cannot match to your version for certain stands apart, under "where Belay cannot tell". Look at it yourself.
 
-**A warning never changes when an update goes in.** A version that closes a hole still [waits for its days](waiting-and-schedule.md#why-wait-at-all), because a hurried version can be a bad one. "Update now" is yours.
+**A warning never changes when an update goes in.** A version that closes a hole still [waits for its days](waiting-and-schedule.md#why-wait-at-all), because a hurried version can be a bad one. "Update now" is yours. The one exception is yours too: a service with [`hurry: critical`](waiting-and-schedule.md#when-a-hole-is-critical).
 
 No warning does not mean that there is no hole. It means that the plugins you have do not know one.
