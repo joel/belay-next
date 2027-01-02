@@ -101,10 +101,11 @@ module Belay
         "Last repairs: #{Words.date(known[:ends])}" if known[:ends]
       end
 
-      # "2.9.2 closes two security holes." It says at once that nothing goes faster because of it.
+      # "2.9.2 closes two security holes." It says at once whether anything goes faster because of it.
       def closes(service)
         return unless service[:concerns][:closes].positive?
         said = "#{service[:next][:version]} #{closing(service[:concerns])}."
+        return "#{said} One is critical, so it waits for one day and not for all of its days." if service[:status] == "planned" && service[:next][:hurried]
         (service[:status] == "planned" && service[:can].include?("update")) ? "#{said} It still waits for its day, unless you press the button." : said
       end
 

@@ -143,7 +143,7 @@ module Belay
             fact("Backed up before each update") { facts[:data].any? ? lines(facts[:data].map { it.sub(/\Avolume:/, "volume ") }) : plain("It stores nothing") }
             fact("It works when") { lines(signs_of_life(facts)) }
             fact("Stops with it") { plain Words.list(facts[:with]) } if facts[:with].any?
-            fact("Waits after a release") { plain @words.count(facts[:wait_days], "day") }
+            fact("Waits after a release") { plain "#{@words.count(facts[:wait_days], "day")}#{", or one when it closes a critical hole" if facts[:hurries]}" }
             fact("Fire drill") { plain facts[:drilled_at] ? "passed #{@words.on(facts[:drilled_at])}" : "not done yet" }
             fact("Backups") { plain "#{facts[:backups]} here, the last #{facts[:keep]} are kept" }
           end

@@ -52,13 +52,14 @@ module Belay
       def alarm = @alarm ||= Alarm.new(File.join(settings.state, "last-alarm"), method(:listeners), clock:, log:)
       def ledger = @ledger ||= Operations::Ledger.new(storage, clock:, subscribers: dispatcher.method(:wanting))
       def agenda = @agenda ||= Agenda.new(settings, storage, clock:)
+      def hurry = @hurry ||= Hurry.new(storage, agenda, ledger:, clock:)
       def history = @history ||= Operations::History.new(storage, journals)
       def ports = @ports ||= Operations::Ports.new(storage:, journals:, workshop:, sources:, reader:, plugins:, ledger:, clock:)
       def worker = @worker ||= Worker.new(ports, services: settings.services, log:)
       def look = @look ||= Operations::Look.new(ports, tells: Tells.new(daemon:, http:, plugins:), log:)
       def rescue_services = Operations::Rescue.new(workshop:, journals:, clock:, say: log).call
       def recover(lost) = Operations::Recover.new(ports, services: settings.services).call(lost)
-      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:, warnings:)
+      def loop = @loop ||= Loop.new(settings:, storage:, agenda:, worker:, look:, ledger:, clock:, warnings:, hurry:)
       def warnings = @warnings ||= Operations::Warnings.new(ports, services: settings.services, log:)
 
       # The way in.

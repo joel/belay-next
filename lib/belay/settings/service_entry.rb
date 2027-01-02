@@ -4,7 +4,7 @@ module Belay
   class Settings
     # One entry under services, turned into a Domain::Service.
     class ServiceEntry
-      KNOWN = %w[title about group link why mode wait_days majors major keep dir file update with data ignore check counts
+      KNOWN = %w[title about group link why mode wait_days hurry majors major keep dir file update with data ignore check counts
         commands may_change ready_seconds stable_seconds image tag only github versions running warnings].freeze
 
       # wait: days between a release and its installation, unless the service has its own
@@ -16,6 +16,7 @@ module Belay
         name_is_simple
         mode = @section.choice("mode", :manual, "auto", "manual", "watch")
         (mode == :watch) ? can_be_watched : can_be_updated
+        can_hurry(mode)
         Domain::Service.new(id: @id, mode:, **looks, **rules, **project, **proof, **sources)
       end
 
@@ -47,6 +48,11 @@ module Belay
         @section.problem("check needs a url (or log_fail), because running is not the same as working")
       end
 
+      def can_hurry(mode)
+        return if mode == :auto || @section.values["hurry"] != "critical"
+        @section.problem("hurry needs mode: auto, because nothing goes in by itself otherwise")
+      end
+
       def looks
         {title: @section.text("title", @id), about: @section.text("about"), group: @section.text("group"),
          link: @section.url("link"), why: @section.text("why")}
@@ -55,6 +61,7 @@ module Belay
       def rules
         {
           wait: (@section.number("wait_days", @wait, from: 0) * 86_400).to_i,
+          hurry: @section.choice("hurry", :never, "never", "critical"),
           majors: @section.choice("majors", :auto, "auto", "ask"),
           major_parts: @section.number("major", from: 1, to: 4, whole: true),
           keep: @section.number("keep", 3, from: 1, whole: true)

@@ -22,6 +22,9 @@ module Belay
         @closed[version] ||= @groups.filter_map { |group| concerning(group) if answer(group, @version) && answer(group, version) == false }
       end
 
+      # The holes among them that are a reason to hurry, where the owner agreed to that.
+      def critical_closed_by(version) = closed_by(version).select { it.security? && it.severity == :critical }
+
       # Those that the owner should hear of.
       def pressing(today) = sure.select { it.pressing?(today) }
 

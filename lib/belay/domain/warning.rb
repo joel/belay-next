@@ -5,7 +5,8 @@ require "date"
 module Belay
   module Domain
     # What somebody says about some versions of a service: a security hole, or the last day on which a version line is looked
-    # after. Which versions are meant is compared here and nowhere else. A warning never changes a plan (ADR-0017).
+    # after. Which versions are meant is compared here and nowhere else. A warning changes no plan
+    # (ADR-0017), unless the owner wrote hurry: critical (ADR-0019).
     Warning = Data.define(:id, :kind, :title, :affected, :severity, :url, :published_at, :package, :fixed, :on) do
       # affected, fixed: texts as the project wrote them; on: the last day, only for :end_of_life
       # The ranges are read here and only once, because every page compares them.

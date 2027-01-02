@@ -69,7 +69,7 @@ module Belay
         def safety
           {
             data: @data, check: "https://#{id}.example.org/health answers", counts: @counts, with: ["db"], updates: ["app"], plugins: [],
-            wait_days: 3, backups: adopted_at ? 3 : 0, keep: 3, drilled_at: @drilled_at&.iso8601
+            wait_days: 3, hurries: false, backups: adopted_at ? 3 : 0, keep: 3, drilled_at: @drilled_at&.iso8601
           }
         end
 
@@ -94,7 +94,7 @@ module Belay
           slot = Time.new(now.year, now.month, now.day, 10, 30, 0, now.utc_offset) + (offer.days || 0) * 86_400
           {
             release: offer.release, version: offer.version, rebuild: offer.rebuild, major: offer.major, url: "https://example.org/#{id}/#{offer.version}",
-            published_at: offer.published_at.iso8601, ready_at: (offer.published_at + 3 * 86_400).iso8601, slot: blocked ? nil : slot.iso8601,
+            published_at: offer.published_at.iso8601, ready_at: (offer.published_at + 3 * 86_400).iso8601, hurried: false, slot: blocked ? nil : slot.iso8601,
             blocked:, because: offer.because, newest: offer.version, later: offer.later,
             approval: offer.approval, opinion: offer.opinion
           }

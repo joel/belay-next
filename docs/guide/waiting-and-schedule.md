@@ -23,6 +23,28 @@ under an old name. The moment Belay saw something is the only date that nobody e
 
 So after the installation everything waits for three days, also versions that have been out for months. That is no mistake. "Update now" is there when you do not want to wait.
 
+## When a hole is critical
+
+Three days can be long when everybody can read about the hole. For a service where you want that, write:
+
+```yaml
+services:
+  photos:
+    dir: /srv/apps/photos
+    update: [web]
+    data: [./files]
+    check: { url: "http://192.0.2.7/" }
+    github: example/photos
+    mode: auto
+    hurry: critical
+```
+
+Then a version that closes a critical hole waits for **one day, from the moment Belay tells you**, and goes in at the next planned time after that. You get a message with the day, so you can still skip it or pause the service. The copy, the backup and
+the checks stay the same, and so does everything else that holds a version back.
+
+Belay must be certain: a [plugin that warns](plugins.md#warnings), such as `github-advisories`, calls the hole critical, your version has it, and the new one does not. The project itself says how bad a hole is. When it says nothing, or "high", the usual
+waiting counts. When it takes the warning back, so does Belay.
+
 ## Which version goes in
 
 - **The newest one that has waited long enough.** With 1.5.0 from Monday and 1.5.1 from yesterday, 1.5.0 goes in first. Otherwise a project with a release every two days would never be updated.
